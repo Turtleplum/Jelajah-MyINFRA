@@ -5,7 +5,7 @@
 <title>Jelajah MyINFRA bersama AMy &amp; AMyIN</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600&family=Bangers&family=Comic+Neue:ital,wght@0,700;1,700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
 <style>
 /* Layout: host stage (mascot + speech bubble) under a road-shaped progress bar; answers as a 2x2 grid. Colours = MyINFRA brand (cyan #0CBCD9, navy #212F63, green #A7CF3A) on the app's zinc surfaces. */
@@ -385,29 +385,29 @@ body { font-size: 1rem; }
 .stage-vn.office::before { content: ""; position: absolute; inset: -30px; background: url(assets/office-bg.webp) center / cover; filter: blur(22px) brightness(1.03); opacity: .9; }
 .scene16 {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  width: min(100cqw, 177.78cqh); aspect-ratio: 16 / 9; overflow: hidden; container-type: inline-size;
+  width: min(100cqw, 170.65cqh); aspect-ratio: 2000 / 1172; overflow: hidden; container-type: inline-size;
   border-radius: 10px; box-shadow: 0 0 0 1px rgba(33,47,99,.12);
 }
 .scene16 .layer, .scene16 .actor { position: absolute; display: block; pointer-events: none; }
 .scene16 .bg { inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.scene16 .desk { left: 0; top: 65.4%; width: 100%; z-index: 4; }
+.scene16 .desk { left: 3%; top: 54.61%; width: 94%; z-index: 4; }
 .actor img { width: 100%; height: auto; display: block; }
-.actor.a-my { left: 60.5%; top: 22.4%; width: 30%; z-index: 2; transform-origin: 50% 85%; }
-.actor.a-in { left: 17.5%; top: 16.3%; width: 70%; z-index: 3; transform-origin: 30% 85%; }
+.actor.a-my { left: 64.4%; top: 13.65%; width: 27.85%; z-index: 2; transform-origin: 52% 90%; }
+.actor.a-in { left: 10.2%; top: 22.87%; width: 34.3%; z-index: 3; transform-origin: 48% 90%; }
 /* speaker grows; listener eases back a little */
 .actor { transition: transform .35s cubic-bezier(.3,1.3,.5,1), filter .3s; }
 .actor.talk { transform: scale(1.09); filter: none; }
 .actor.idle { transform: scale(.97); filter: saturate(.7) brightness(.92); }
 /* speech bubble (the supplied bubble artwork, tail points at the speaker) */
 .cbubble {
-  position: absolute; z-index: 6; top: .5%; width: 31%; aspect-ratio: 474 / 321; left: 54%;
+  position: absolute; z-index: 6; top: .5%; width: 31%; aspect-ratio: 474 / 321; left: 50.5%;
   padding: 2.3cqw 2.5cqw 10cqw; display: flex; flex-direction: column; gap: .3cqw;
   font-size: clamp(13px, 1.58cqw, 32px); line-height: 1.3; color: #1b2552;
 }
 .cbubble::before { content: ""; position: absolute; inset: 0; background: url(assets/bubble.png) center / 100% 100% no-repeat; z-index: -1; }
 /* the artwork's tail slants down-left: mirror it for AMy (right), use it as-is for AMyIN (left) */
 .cbubble::before { transform: scaleX(-1); }
-.cbubble.from-in { left: 30.5%; }
+.cbubble.from-in { left: 13%; }
 .cbubble.from-in::before { transform: none; }
 .cbubble.pop { animation: bubblepop .28s cubic-bezier(.3,1.4,.5,1); transform-origin: 37% 100%; }
 .cbubble.from-in.pop { transform-origin: 63% 100%; }
@@ -436,9 +436,10 @@ body { font-size: 1rem; }
 /* ===== Quiz: office scene on the left, question card + answers on the right ===== */
 .s-quiz { grid-template-rows: auto minmax(0, 1fr); }
 .qgrid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(12px, 1.6vw, 28px); min-height: 0; }
-.qscene.stage-vn { aspect-ratio: 16 / 9; height: auto; max-height: 100%; width: 100%; align-self: center; justify-self: center; min-height: 0; cursor: default; border-radius: 16px; }
+.qscene.stage-vn { aspect-ratio: 2000 / 1172; height: auto; max-height: 100%; width: 100%; align-self: center; justify-self: center; min-height: 0; cursor: default; border-radius: 16px; }
 .qscene .scene16 { border-radius: 0; box-shadow: none; }
-.qscene .cbubble { font-size: clamp(13px, 2.1cqw, 34px); width: 31%; }
+.qscene .cbubble { font-size: clamp(13px, 2.1cqw, 34px); width: 27%; left: 49%; padding-bottom: 8.5cqw; }
+.qscene .cbubble.from-in { left: 15%; }
 .qscene .cbubble .btxt { font-weight: 600; }
 .qpanel { display: flex; flex-direction: column; justify-content: center; gap: clamp(10px, 1.6vh, 18px); min-width: 0; min-height: 0; }
 .qpanel .bubble { margin: 0; max-height: none; overflow: visible; }
@@ -455,6 +456,97 @@ body { font-size: 1rem; }
   .qpanel .bubble::after { top: -10px; border-bottom-color: var(--bubble); }
 }
 @media (max-width: 560px) { .qpanel .answers { grid-template-columns: 1fr; } }
+
+/* ===== Start screen: comic "Tahukah Anda?" style ===== */
+.s-home {
+  --ink: #1b2552; --tag: #f6cf3e; --comic: "Bangers", Impact, "Arial Narrow", sans-serif; --letter: "Comic Neue", "Comic Sans MS", system-ui, sans-serif;
+  background-image: radial-gradient(rgba(12,188,217,.13) 1.3px, transparent 1.4px); background-size: 18px 18px;
+}
+.s-home .ts-center { gap: clamp(8px, 1.4vh, 22px); }
+.comic-card {
+  position: relative; width: min(100%, 780px); background: #f2f2f2; color: var(--ink);
+  border: 3.5px solid var(--ink); border-radius: 30px 38px 28px 36px / 34px 28px 38px 30px;
+  box-shadow: 6px 7px 0 var(--ink); padding: clamp(22px, 3.4vh, 40px) clamp(16px, 3vw, 40px) clamp(12px, 2vh, 26px);
+  display: flex; flex-direction: column; align-items: center; gap: clamp(4px, 1vh, 14px);
+}
+.comic-card::after { content: ""; position: absolute; inset: 7px; border: 1.5px solid var(--ink); border-radius: 24px 32px 22px 30px / 28px 22px 32px 24px; opacity: .35; pointer-events: none; }
+.comic-tag {
+  position: absolute; top: -20px; left: 30px; transform: rotate(-4deg); z-index: 2;
+  background: var(--tag); color: var(--ink); border: 3px solid var(--ink); border-radius: 12px 16px 10px 15px;
+  padding: 3px 16px 1px; font-family: var(--comic); font-size: clamp(1.05rem, .9rem + .5vw, 1.45rem); letter-spacing: .06em; box-shadow: 3px 3px 0 var(--ink);
+}
+.s-home .ts-title { display: flex; flex-direction: column; align-items: center; gap: 2px; white-space: normal; line-height: 1; }
+.ts-jelajah { font-family: var(--comic); font-weight: 400; font-size: clamp(1.5rem, 1rem + 1.5vw, 2.9rem); letter-spacing: .08em; color: var(--ink); text-transform: uppercase; }
+.wordmark { height: clamp(46px, 7.4vh, 108px); width: auto; display: block; }
+.s-home .ts-with { margin: 2px 0 0; font-family: var(--comic); font-style: normal; font-weight: 400; font-size: clamp(1.1rem, .9rem + .6vw, 1.6rem); letter-spacing: .1em; color: #0aa5c4; text-transform: uppercase; }
+.s-home .cast { gap: clamp(40px, 8vw, 140px); }
+.s-home .castcard img { width: clamp(80px, 7.4vw, 165px); display: block; }
+.s-home .castcard figcaption { font-family: var(--comic); font-style: normal; font-weight: 400; letter-spacing: .06em; font-size: 1.05rem; background: var(--tag); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 10px 13px 9px 12px; padding: 1px 14px 0; box-shadow: 2px 2px 0 var(--ink); transform: rotate(-2deg); }
+.s-home .castcard:nth-child(2) figcaption { transform: rotate(2deg); }
+/* interactive cast: zoom + 3D tilt + parallax on hover */
+.s-home .castcard { position: relative; --px: 0; --py: 0; perspective: 700px; cursor: pointer; z-index: 1; }
+.s-home .cast-pic { display: block; transform-style: preserve-3d; transition: transform .35s cubic-bezier(.2,.9,.3,1.3), filter .3s; will-change: transform; }
+.s-home .castcard.hot { z-index: 3; }
+.s-home .castcard.hot .cast-pic {
+  transform: translate(calc(var(--px) * 14px), calc(var(--py) * 10px - 6px)) scale(1.16)
+             rotateY(calc(var(--px) * 16deg)) rotateX(calc(var(--py) * -12deg));
+  transition-duration: .12s, .3s; filter: drop-shadow(0 12px 14px rgba(27,37,82,.28));
+}
+.s-home .cast:has(.castcard.hot) .castcard:not(.hot) .cast-pic { transform: scale(.94); filter: saturate(.6) opacity(.8); }
+.s-home .castcard figcaption { transition: transform .25s cubic-bezier(.2,.9,.3,1.4); }
+.s-home .castcard.hot figcaption { transform: rotate(-4deg) scale(1.12) translateY(3px); }
+.s-home .castcard:nth-child(2).hot figcaption { transform: rotate(4deg) scale(1.12) translateY(3px); }
+.s-home .castcard::before {
+  content: attr(data-hello); position: absolute; left: 50%; top: -6px; z-index: 4; white-space: nowrap; pointer-events: none;
+  font-family: var(--comic); font-size: 1rem; letter-spacing: .05em; color: var(--ink); background: #fff;
+  border: 2.5px solid var(--ink); border-radius: 12px 14px 11px 13px; padding: 2px 12px 0; box-shadow: 2px 2px 0 var(--ink);
+  transform: translate(-50%, 8px) scale(.6); opacity: 0; transition: transform .25s cubic-bezier(.2,.9,.3,1.5), opacity .15s;
+}
+.s-home .castcard.hot::before { transform: translate(-50%, -100%) scale(1); opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .s-home .castcard.hot .cast-pic { transform: scale(1.08); } }
+.s-home .ts-lead { font-family: var(--letter); font-weight: 700; text-transform: uppercase; color: var(--ink); font-size: clamp(.85rem, .75rem + .3vw, 1.05rem); line-height: 1.5; letter-spacing: .02em; max-width: 50ch; line-height: 1.4; margin: 0; }
+.s-home .ts-lead em { color: #0aa5c4; font-style: italic; }
+/* bolder description: Comic Neue tops out at 700, so add a thin stroke in the text colour */
+.s-home .ts-lead { -webkit-text-stroke: .6px currentColor; letter-spacing: .035em; }
+.ftiles { display: flex; align-items: flex-start; justify-content: center; gap: clamp(6px, 1.2vw, 16px); flex-wrap: nowrap; }
+.ftile { display: flex; flex-direction: column; align-items: center; gap: 8px; width: clamp(92px, 10vw, 150px); text-align: center; }
+.ficon { width: clamp(42px, 6vh, 68px); aspect-ratio: 1; display: grid; place-items: center; border: 3px solid var(--ink); border-radius: 14px 17px 13px 16px; box-shadow: 3px 3px 0 var(--ink); }
+/* tiles pop out on hover (or tap): lift, grow, tilt, icon wiggles, deeper comic shadow */
+.ftile { cursor: default; position: relative; }
+.ftile .ficon, .ftile .flabel { transition: transform .28s cubic-bezier(.2,.9,.3,1.5), box-shadow .2s; }
+.ftile:hover .ficon, .ftile.hot .ficon { transform: translate(-3px, -6px) scale(1.18) rotate(-6deg); box-shadow: 7px 9px 0 var(--ink); }
+.t-green:hover .ficon, .t-green.hot .ficon { transform: translate(-3px, -6px) scale(1.18) rotate(5deg); }
+.ftile:hover .flabel, .ftile.hot .flabel { transform: translateY(2px) scale(1.1); }
+.ftile:hover .ficon svg, .ftile.hot .ficon svg { animation: iconwiggle .5s ease; }
+.ftiles:has(.ftile:hover) .ftile:not(:hover) { opacity: .65; transition: opacity .2s; }
+@keyframes iconwiggle { 0%,100% { transform: rotate(0); } 30% { transform: rotate(-12deg) scale(1.1); } 60% { transform: rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .ftile:hover .ficon, .ftile.hot .ficon { transform: scale(1.08); } .ftile:hover .ficon svg { animation: none; } }
+.ficon svg { width: 58%; height: 58%; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(1px 1px 0 var(--ink)); }
+.t-cyan .ficon { background: #1cb5e0; } .t-green .ficon { background: #8cc63f; } .t-navy .ficon { background: #213a7a; }
+.flabel { font-family: var(--comic); font-size: clamp(.95rem, .8rem + .4vw, 1.2rem); letter-spacing: .04em; line-height: 1.05; font-style: italic; }
+.t-cyan .flabel { color: #0aa5c4; } .t-green .flabel { color: #6f9e22; } .t-navy .flabel { color: var(--ink); }
+.fplus { font-family: var(--comic); font-size: 2rem; color: var(--ink); margin-top: clamp(10px, 1.6vh, 18px); line-height: 1; }
+/* Mula: chunky comic button */
+.s-home .play {
+  background: var(--tag); color: var(--ink); border: 3.5px solid var(--ink); border-radius: 18px 22px 16px 21px;
+  box-shadow: 6px 6px 0 var(--ink); padding: .15em 3.2em .4em; transition: transform .12s, box-shadow .12s;
+}
+.s-home .play:hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--ink); }
+.s-home .play:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0 var(--ink); }
+.s-home .play-main { font-family: var(--comic); font-weight: 400; letter-spacing: .08em; font-size: clamp(1.8rem, 1.2rem + 1.5vw, 3.2rem); text-transform: uppercase; }
+.s-home .play-sub { color: var(--ink); font-family: var(--letter); font-weight: 700; font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; }
+.s-home .best { font-family: var(--letter); font-weight: 700; color: var(--muted); }
+/* side cards in the same ink style (always light, like the comic card) */
+.s-home .board {
+  --fg: #1b2552; --muted: #5b6785; --border: #dbe3ee; --surface: #f2f2f2; --surface-2: #e6e9ee; --cyan-ink: #0784a0; --ok: #3f8f1f;
+  background: #f2f2f2; color: var(--fg); border: 3px solid var(--ink); border-radius: 22px 26px 20px 25px / 24px 20px 26px 22px; box-shadow: 5px 5px 0 var(--ink);
+}
+.s-home .board h3 { font-family: var(--comic); font-weight: 400; letter-spacing: .06em; font-size: 1.45rem; text-transform: uppercase; }
+.s-home .qr h3 { color: #0aa5c4; }
+@media (max-width: 620px) {
+  .ftile { width: 84px; } .fplus { font-size: 1.5rem; }
+  .s-home .play { padding: .2em 2em .45em; }
+}
 
 /* Prize wheel banner on the results screen */
 .prize { display: flex; align-items: center; gap: clamp(14px, 2vw, 28px); border-radius: 18px; padding: clamp(14px, 2vh, 22px) clamp(16px, 2.4vw, 32px); }
@@ -473,7 +565,25 @@ body { font-size: 1rem; }
 .prize.miss h2 { font-size: clamp(1.1rem, .9rem + .8vw, 1.6rem); }
 .prize.miss p { color: var(--muted); }
 @keyframes spinwheel { from { transform: rotate(-720deg); } to { transform: rotate(0); } }
-@media (max-width: 560px) { .prize { flex-direction: column; text-align: center; } }
+@media (max-width: 560px) {
+  .prize { flex-direction: column; text-align: center; gap: 14px; padding: 26px 18px 28px; }
+  .prize.win { min-height: 62vh; justify-content: center; border-width: 4px; }
+  .prize .wheel { width: min(58vw, 230px); }
+  .prize.win h2 { font-size: 2.1rem; }
+  .prize.win .prize-kicker { font-size: 1rem; }
+  .prize.win p { font-size: 1.12rem; line-height: 1.45; }
+  .prize.miss .wheel { width: min(34vw, 130px); }
+}
+
+/* Answer confirmation on touch screens */
+.ans.sel { border-color: var(--blue); background: rgba(37,146,235,.12); box-shadow: 0 0 0 3px rgba(37,146,235,.28); }
+.ans.sel .k { background: var(--blue); }
+.confirm-ans {
+  position: sticky; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 5;
+  width: 100%; font-size: 1.15rem; padding: .85em 1em; border-radius: 14px;
+  box-shadow: 0 10px 24px rgba(33,47,99,.28);
+}
+.confirm-ans:disabled { background: var(--surface-2); color: var(--muted); box-shadow: none; cursor: default; }
 
 /* Ya / Tidak inside the speech bubble */
 .choicewrap { display: flex; gap: .6em; margin-top: .5em; }
@@ -653,9 +763,9 @@ function story(route) {
         ${OFFICE ? `
         <div class="scene16">
           <img class="layer bg" src="assets/office-bg.webp" alt="">
-          <div class="actor a-my" id="sp-my"><img alt="AMy" src="assets/office-amy.webp"></div>
-          <div class="actor a-in" id="sp-in"><img alt="AMyIN" src="assets/office-amyin.webp"></div>
-          <img class="layer desk" src="assets/office-desk.webp" alt="">
+          <div class="actor a-my" id="sp-my"><img alt="AMy" src="assets/office-amy.svg"></div>
+          <div class="actor a-in" id="sp-in"><img alt="AMyIN" src="assets/office-amyin.svg"></div>
+          <img class="layer desk" src="assets/office-desk.svg" alt="">
           <div class="cbubble" id="bubble" hidden><span class="bwho" id="bwho"></span><p class="btxt" id="btxt"></p><span class="bmore" id="bmore">▸</span></div>
         </div>` : `
         ${sceneSVG(sc, seed)}
@@ -871,6 +981,8 @@ function nameUsed(n) {
   return usedHere().includes(v) || NET.names.includes(v) || NET.base.some(e => normName(e.n) === v);
 }
 const IS_PHONE = matchMedia("(max-width: 900px) and (pointer: coarse)").matches;
+// Touch screens (phones, tablets): answers need a second "Sahkan" tap. Add ?confirm=1 to the address to try it on a laptop.
+const CONFIRM_TAP = matchMedia("(pointer: coarse)").matches || /[?&]confirm=1\b/.test(location.search);
 const getBoard = () => store.get(BOARD_KEY) || {};
 function addLocal(route, entry) {
   const b = getBoard(); const list = b[route] || [];
@@ -1008,25 +1120,31 @@ function home() {
     <div class="title-screen">
       <aside class="ts-side ts-left"><div id="qrslot"></div></aside>
       <section class="ts-center">
-        ${LOGOS}
-        <span class="ts-kicker">Pengenalan sistem · Kuiz interaktif</span>
-        <h1 class="ts-title">Jelajah <em>MyINFRA</em><span class="ts-with">bersama</span></h1>
-        <div class="cast">
-          <figure class="castcard"><img src="${pose("amyin","wave")}" alt="AMyIN melambai"><figcaption>AMyIN</figcaption></figure>
-          <figure class="castcard"><img src="assets/amy-wave-left.png" alt="AMy melambai"><figcaption>AMy</figcaption></figure>
+        <div class="comic-card">
+          <span class="comic-tag">Kuiz Interaktif!</span>
+          <h1 class="ts-title">
+            <span class="ts-jelajah">Jelajah</span>
+            <img class="wordmark" src="assets/myinfra-wordmark.png" alt="MyINFRA">
+            <span class="ts-with">bersama</span>
+          </h1>
+          <div class="cast">
+            <figure class="castcard" data-hello="Hai! Saya AMyIN"><span class="cast-pic"><img src="${pose("amyin","wave")}" alt="AMyIN melambai"></span><figcaption>AMyIN</figcaption></figure>
+            <figure class="castcard" data-hello="Hai! Saya AMy"><span class="cast-pic"><img src="assets/amy-wave-left.png" alt="AMy melambai"></span><figcaption>AMy</figcaption></figure>
+          </div>
+          <p class="ts-lead">Baru mengenali <em>MyINFRA</em>? AMyIN &amp; AMy akan memperkenalkan <em>asas sistem</em> ini, kemudian menguji anda dengan <em>soalan ringkas</em>.</p>
+          <div class="ftiles">
+            <div class="ftile t-cyan"><span class="ficon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M8 10.5l2.5 2.5L16 8"/></svg></span><span class="flabel">${ROUNDS} Soalan</span></div>
+            <span class="fplus" aria-hidden="true">+</span>
+            <div class="ftile t-green"><span class="ficon"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg></span><span class="flabel">${TIME} Saat<br>Setiap Soalan</span></div>
+            <span class="fplus" aria-hidden="true">+</span>
+            <div class="ftile t-navy"><span class="ficon"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 5v16M4 13h16M6.3 7.3l11.4 11.4M17.7 7.3L6.3 18.7M10 2.5h4l-2 2.5z"/></svg></span><span class="flabel">${PRIZE_MIN}/${ROUNDS} Betul =<br>Roda Hadiah</span></div>
+          </div>
         </div>
-        <p class="ts-lead">Baru mengenali MyINFRA? AMyIN dan AMy akan memperkenalkan asas sistem ini, kemudian menguji anda dengan soalan ringkas.</p>
         <button class="play" id="go">
-          <span class="play-main">Mula ▸</span>
-          <span class="play-sub">E0 · Pengenalan MyINFRA · ${ROUNDS} soalan · ±3 minit</span>
+          <span class="play-main">Mula!</span>
+          <span class="play-sub">E0 · Pengenalan MyINFRA · ±3 minit</span>
         </button>
         ${bestTxt("all")}
-        <div class="rules">
-          <span class="chip"><b>${TIME}s</b> setiap soalan</span>
-          <span class="chip"><b>100</b> mata + bonus kelajuan</span>
-          <span class="chip">Betul berturut-turut = <b>×2</b></span>
-          <span class="chip keys">Kekunci <b>A–D</b> atau <b>1–4</b></span>
-        </div>
       </section>
       <aside class="ts-side ts-right"><div id="boardslot"></div></aside>
     </div>
@@ -1050,6 +1168,22 @@ function home() {
   };
   clearInterval(homeTimer); tickHome(); homeTimer = setInterval(tickHome, 15000);
   document.getElementById("go").onclick = () => story("all");
+  // info tiles: touch screens get the pop on tap
+  document.querySelectorAll(".s-home .ftile").forEach(t => t.addEventListener("pointerdown", e => {
+    if (e.pointerType !== "mouse") { t.classList.add("hot"); setTimeout(() => t.classList.remove("hot"), 900); }
+  }));
+  // AMyIN & AMy react to the pointer: zoom in, tilt in 3D and follow the cursor a little (parallax)
+  document.querySelectorAll(".s-home .castcard").forEach(card => {
+    const set = (x, y) => { card.style.setProperty("--px", x.toFixed(3)); card.style.setProperty("--py", y.toFixed(3)); };
+    card.addEventListener("pointermove", e => {
+      const r = card.getBoundingClientRect();
+      set((e.clientX - r.left) / r.width - .5, (e.clientY - r.top) / r.height - .5);
+    });
+    card.addEventListener("pointerenter", () => card.classList.add("hot"));
+    card.addEventListener("pointerleave", () => { card.classList.remove("hot"); set(0, 0); });
+    // touch: a quick tap gives the same hello + bounce
+    card.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") { card.classList.add("hot"); setTimeout(() => card.classList.remove("hot"), 1200); } });
+  });
 }
 
 function start(route) {
@@ -1092,9 +1226,9 @@ function quizScene(host) {
   const who = host.id === "amyin" ? "in" : "my";
   return `<div class="scene16">
     <img class="layer bg" src="assets/office-bg.webp" alt="">
-    <div class="actor a-my ${who === "my" ? "talk" : "idle"}"><img alt="" src="assets/office-amy.webp"></div>
-    <div class="actor a-in ${who === "in" ? "talk" : "idle"}"><img alt="" src="assets/office-amyin.webp"></div>
-    <img class="layer desk" src="assets/office-desk.webp" alt="">
+    <div class="actor a-my ${who === "my" ? "talk" : "idle"}"><img alt="" src="assets/office-amy.svg"></div>
+    <div class="actor a-in ${who === "in" ? "talk" : "idle"}"><img alt="" src="assets/office-amyin.svg"></div>
+    <img class="layer desk" src="assets/office-desk.svg" alt="">
     <div class="cbubble${who === "in" ? " from-in" : ""}" id="qbubble"><span class="bwho">${host.name}</span><p class="btxt" id="qbtxt"></p></div>
   </div>`;
 }
@@ -1123,10 +1257,24 @@ function ask() {
         <div class="answers">
           ${q.opts.map((o, k) => `<button class="ans" id="ans-${k}" data-k="${k}"><span class="k">${LETTERS[k]}</span><span>${esc(o)}</span></button>`).join("")}
         </div>
+        ${CONFIRM_TAP ? `<button class="btn confirm-ans" id="confirm-ans" disabled>Pilih satu jawapan</button>` : ""}
       </div>
     </section>`;
   hostSay(pick(SAY.ask));
-  $app.querySelectorAll(".ans").forEach(b => b.onclick = () => answer(+b.dataset.k));
+  if (CONFIRM_TAP) {
+    // touch screens: tap to choose, then press "Sahkan" (stops accidental answers while scrolling)
+    const conf = document.getElementById("confirm-ans");
+    S.sel = -1;
+    $app.querySelectorAll(".ans").forEach(b => b.onclick = () => {
+      if (S.locked) return;
+      S.sel = +b.dataset.k;
+      $app.querySelectorAll(".ans").forEach(x => x.classList.toggle("sel", x === b));
+      conf.disabled = false; conf.textContent = `Sahkan jawapan ${LETTERS[S.sel]} ✓`;
+    });
+    conf.onclick = () => { if (S.sel >= 0) { conf.hidden = true; answer(S.sel); } };
+  } else {
+    $app.querySelectorAll(".ans").forEach(b => b.onclick = () => answer(+b.dataset.k));
+  }
   const bar = document.getElementById("bar");
   clearInterval(tick);
   tick = setInterval(() => {
@@ -1134,7 +1282,7 @@ function ask() {
     bar.style.transform = `scaleX(${left / TIME})`;
     bar.classList.toggle("low", left < 5);
     if (left < 8 && !S.thinking) { S.thinking = true; hostSay(pick(SAY.hurry)); }
-    if (left <= 0) answer(-1);
+    if (left <= 0) { const c = document.getElementById("confirm-ans"); if (c) c.hidden = true; answer(-1); }
   }, 100);
   window.scrollTo({ top: 0 });
 }
