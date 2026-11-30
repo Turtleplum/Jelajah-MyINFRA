@@ -237,7 +237,10 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; display: fle
 .sprite { position: absolute; bottom: 0; width: 44%; max-width: 360px; transition: filter .25s, transform .25s, opacity .25s; }
 .sprite img { width: 100%; height: auto; display: block; }
 .sprite.l { left: 1%; } .sprite.r { right: 1%; }
-.sprite.idle { filter: saturate(.35) brightness(.72); transform: translateY(8px) scale(.95); }
+/* speaker is clearly bigger and in front; the listener shrinks back and dims */
+.sprite { transform-origin: 50% 100%; transition: filter .3s, transform .35s cubic-bezier(.3,1.3,.5,1); }
+.sprite.talk { transform: scale(1.1); z-index: 2; }
+.sprite.idle { filter: saturate(.35) brightness(.72); transform: translateY(4px) scale(.78); z-index: 1; }
 .sprite.talk img { animation: pop .3s ease; }
 .dialog {
   position: absolute; left: 3%; right: 3%; bottom: 4%; background: rgba(33,47,99,.94); color: #fff;
@@ -331,7 +334,7 @@ body { font-size: 1rem; }
 .sprite { width: auto; max-width: 38%; height: 62%; bottom: 16%; display: flex; align-items: flex-end; }
 .sprite.l { left: 3%; } .sprite.r { right: 3%; }
 .sprite img { width: auto; height: 100%; max-width: 100%; object-fit: contain; object-position: bottom; }
-.dialog { min-height: 0; padding: 1.1em 1.4em 1em; }
+.dialog { min-height: 0; padding: 1.1em 1.4em 1em; z-index: 5; }
 .dialog .txt { font-size: clamp(1rem, .7rem + 1vw, 1.7rem); }
 .dialog .who { font-size: .95rem; }
 
@@ -376,6 +379,110 @@ body { font-size: 1rem; }
   .grade { grid-template-columns: 1fr; }
 }
 
+/* ===== Office scene (story): layered 16:9 drawing that keeps the artist's composition ===== */
+.stage-vn.office { container-type: size; background: #dfe5f6; overflow: hidden; }
+.stage-vn.office::before { content: ""; position: absolute; inset: -30px; background: url(assets/office-bg.webp) center / cover; filter: blur(22px) brightness(1.03); opacity: .9; }
+.scene16 {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(100cqw, 177.78cqh); aspect-ratio: 16 / 9; overflow: hidden; container-type: inline-size;
+  border-radius: 10px; box-shadow: 0 0 0 1px rgba(33,47,99,.12);
+}
+.scene16 .layer, .scene16 .actor { position: absolute; display: block; pointer-events: none; }
+.scene16 .bg { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scene16 .desk { left: 0; top: 65.4%; width: 100%; z-index: 4; }
+.actor img { width: 100%; height: auto; display: block; }
+.actor.a-my { left: 60.5%; top: 22.4%; width: 30%; z-index: 2; transform-origin: 50% 85%; }
+.actor.a-in { left: 17.5%; top: 16.3%; width: 70%; z-index: 3; transform-origin: 30% 85%; }
+/* speaker grows; listener eases back a little */
+.actor { transition: transform .35s cubic-bezier(.3,1.3,.5,1), filter .3s; }
+.actor.talk { transform: scale(1.09); filter: none; }
+.actor.idle { transform: scale(.97); filter: saturate(.7) brightness(.92); }
+/* speech bubble (the supplied bubble artwork, tail points at the speaker) */
+.cbubble {
+  position: absolute; z-index: 6; top: .5%; width: 31%; aspect-ratio: 474 / 321; left: 54%;
+  padding: 2.3cqw 2.5cqw 10cqw; display: flex; flex-direction: column; gap: .3cqw;
+  font-size: clamp(13px, 1.58cqw, 32px); line-height: 1.3; color: #1b2552;
+}
+.cbubble::before { content: ""; position: absolute; inset: 0; background: url(assets/bubble.png) center / 100% 100% no-repeat; z-index: -1; }
+/* the artwork's tail slants down-left: mirror it for AMy (right), use it as-is for AMyIN (left) */
+.cbubble::before { transform: scaleX(-1); }
+.cbubble.from-in { left: 30.5%; }
+.cbubble.from-in::before { transform: none; }
+.cbubble.pop { animation: bubblepop .28s cubic-bezier(.3,1.4,.5,1); transform-origin: 37% 100%; }
+.cbubble.from-in.pop { transform-origin: 63% 100%; }
+.bwho { font-family: var(--display); font-weight: 800; font-style: italic; font-size: .78em; color: var(--cyan-ink, #0784a0); letter-spacing: .02em; }
+.btxt { margin: 0; font-weight: 500; overflow: hidden; }
+.bmore { position: absolute; right: 9%; bottom: 27%; font-weight: 700; font-size: .85em; color: #0784a0; animation: blink 1s steps(2) infinite; }
+.cbubble.from-in .bmore { right: 9%; }
+@keyframes bubblepop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+/* the old dialog box only appears when the player must type (name / email) */
+.stage-vn.office .dialog:not(.asking) { display: none; }
+.stage-vn.office .dialog.asking { z-index: 8; }
+.stage-vn.office .dialog.asking .txt { display: none; }
+.stage-vn.office .dialog .who { display: none; }
+
+/* phones / narrow: scene on top, plain dialog box underneath (bubble text would be too small) */
+@media (max-width: 700px), (max-height: 520px) {
+  .s-vn .stage-vn.office { aspect-ratio: auto; display: flex; flex-direction: column; gap: 10px; container-type: normal; background: none; overflow: visible; }
+  .stage-vn.office::before { display: none; }
+  .stage-vn.office .scene16 { position: relative; left: auto; top: auto; transform: none; width: 100%; }
+  .stage-vn.office .cbubble { display: none; }
+  .stage-vn.office .dialog, .stage-vn.office .dialog:not(.asking) { display: flex; position: relative; left: auto; right: auto; bottom: auto; }
+  .stage-vn.office .dialog .txt, .stage-vn.office .dialog .who { display: block; }
+  .stage-vn.office .dialog .who { position: absolute; }
+}
+
+/* ===== Quiz: office scene on the left, question card + answers on the right ===== */
+.s-quiz { grid-template-rows: auto minmax(0, 1fr); }
+.qgrid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(12px, 1.6vw, 28px); min-height: 0; }
+.qscene.stage-vn { aspect-ratio: 16 / 9; height: auto; max-height: 100%; width: 100%; align-self: center; justify-self: center; min-height: 0; cursor: default; border-radius: 16px; }
+.qscene .scene16 { border-radius: 0; box-shadow: none; }
+.qscene .cbubble { font-size: clamp(13px, 2.1cqw, 34px); width: 31%; }
+.qscene .cbubble .btxt { font-weight: 600; }
+.qpanel { display: flex; flex-direction: column; justify-content: center; gap: clamp(10px, 1.6vh, 18px); min-width: 0; min-height: 0; }
+.qpanel .bubble { margin: 0; max-height: none; overflow: visible; }
+.qpanel .bubble h2 { font-size: clamp(1.15rem, .75rem + 1.15vw, 2.1rem); }
+.qpanel .answers { grid-template-columns: 1fr 1fr; }
+.qpanel .ans { min-height: clamp(52px, 8vh, 100px); }
+@media (max-width: 1000px) {
+  .s-quiz { display: flex; height: auto; }
+  .qgrid { grid-template-columns: 1fr; }
+  .qscene.stage-vn { height: auto; container-type: normal; overflow: visible; background: none; }
+  .qscene.stage-vn::before { display: none; }
+  .qscene .scene16 { position: relative; left: auto; top: auto; transform: none; width: 100%; }
+  .qpanel .bubble::before, .qpanel .bubble::after { left: 40px; top: -14px; bottom: auto; border: 12px solid transparent; border-bottom: 14px solid var(--cyan); border-top: 0; }
+  .qpanel .bubble::after { top: -10px; border-bottom-color: var(--bubble); }
+}
+@media (max-width: 560px) { .qpanel .answers { grid-template-columns: 1fr; } }
+
+/* ===== Centred pop-up with greyed-out background ===== */
+.modal-back {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: rgba(12, 18, 40, .62); backdrop-filter: blur(4px) grayscale(.6); -webkit-backdrop-filter: blur(4px) grayscale(.6);
+  animation: fadein .2s ease;
+}
+.modal {
+  width: min(460px, 100%); background: var(--surface); color: var(--fg); border-radius: 20px;
+  border: 2px solid var(--cyan); box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+  animation: modalpop .28s cubic-bezier(.3, 1.4, .5, 1);
+}
+.modal-body { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 26px 24px 22px; }
+.modal-face { width: 92px; height: auto; margin-top: -70px; filter: drop-shadow(0 6px 12px rgba(0,0,0,.18)); }
+.modal h2 { font-size: clamp(1.3rem, 1rem + 1vw, 1.7rem); font-weight: 800; }
+.modal-form { display: flex; gap: 8px; width: 100%; flex-wrap: wrap; }
+.modal-form input { flex: 1 1 200px; min-width: 0; font: inherit; font-size: 1.1rem; padding: 12px 14px; border-radius: 12px; border: 2px solid var(--border); background: var(--bg); color: var(--fg); }
+.modal-form input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(12,188,217,.25); }
+.modal-form .btn { flex: 0 0 auto; }
+.modal-note { margin: 0; font-size: .9rem; color: var(--muted); max-width: 40ch; }
+.modal-note.bad { color: var(--bad); font-weight: 600; }
+.modal-choice { display: flex; gap: 12px; width: 100%; justify-content: center; }
+.modal-choice .btn { flex: 1 1 0; max-width: 170px; font-size: 1.15rem; padding: .7em 1em; }
+.modal .linkbtn { font-size: .85rem; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalpop { from { transform: scale(.85) translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 420px) { .modal-form .btn { flex: 1 1 100%; } }
+
 @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
 @keyframes pop { 0%{transform:scale(.92) translateY(6px)} 100%{transform:none} }
 .shake { animation: shake .3s; }
@@ -405,9 +512,9 @@ const ROUTES = {
 
 // [topic, question, [correct, wrong, wrong, wrong], explanation]
 const BANK = [
-  ["pengenalan","Apakah MyINFRA?",["Platform bersepadu untuk mengurus, memantau dan melapor aset infrastruktur awam Malaysia","Sistem tempahan bilik mesyuarat jabatan","Aplikasi pembayaran saman trafik","Portal permohonan jawatan kerajaan"],"MyINFRA ialah platform bersepadu untuk pengurusan, pemantauan dan pelaporan aset infrastruktur awam Malaysia."],
+  ["pengenalan","Apakah MyINFRA?",["Sistem Pengurusan Fasiliti Bersepadu","Sistem tempahan bilik mesyuarat jabatan","Aplikasi pembayaran saman trafik","Portal permohonan jawatan kerajaan"],"MyINFRA ialah Sistem Pengurusan Fasiliti Bersepadu untuk mengurus, memantau dan melapor aset kerajaan."],
   ["pengenalan","MyINFRA dibangunkan oleh…",["Kementerian Kerja Raya (KKR)","Kementerian Pengangkutan","Lembaga Hasil Dalam Negeri","Kementerian Kesihatan"],"MyINFRA ialah portal rasmi Kementerian Kerja Raya (KKR)."],
-  ["pengenalan","Tiga jenis aset tak alih yang diuruskan dalam MyINFRA ialah…",["Bangunan, Jalan dan Cerun","Kenderaan, Komputer dan Perabot","Tanah, Saham dan Bon","Kapal, Pesawat dan Kereta Api"],"MyINFRA menguruskan aset tak alih: bangunan, jalan dan cerun."],
+  ["pengenalan","Buat masa ini, MyINFRA menguruskan dua jenis aset. Apakah ia?",["Bangunan dan Jalan","Kenderaan dan Komputer","Tanah dan Saham","Kapal dan Pesawat"],"Buat masa ini MyINFRA menguruskan dua jenis aset: bangunan dan jalan."],
   ["pengenalan","Bagaimana pengguna log masuk ke MyINFRA?",["Menggunakan ID Pengguna dan Kata Laluan","Dengan nombor telefon sahaja","Melalui imbasan muka di kaunter","Tidak perlu log masuk"],"Halaman log masuk meminta ID Pengguna dan Kata Laluan. Pengguna baharu boleh klik “Daftar Sekarang”."],
   ["pengenalan","Selepas log masuk, halaman utama memaparkan…",["Maklumat Eksekutif: ringkasan aset dan pelaksanaan aktiviti","Peti masuk emel","Kalendar cuti umum","Borang tuntutan perjalanan"],"Dashboard Maklumat Eksekutif meringkaskan aset, pelaksanaan aktiviti dan perbelanjaan aset."],
   ["pengenalan","Setiap aset didaftarkan dengan nombor DPA. Apakah maksud DPA?",["Daftar Premis Aset","Data Pengurusan Awam","Dokumen Perolehan Aset","Daftar Projek Awam"],"DPA = Daftar Premis Aset. Nombor DPA ialah pengenalan unik setiap aset."],
@@ -445,7 +552,8 @@ const SAY = {
   ask:   ["Soalan seterusnya!", "Cuba yang ini!", "Mari kita uji!", "Fikir baik-baik ya!"],
   right: ["Tepat sekali!", "Hebat!", "Betul! Teruskan!", "Bagus, anda memang tahu!"],
   wrong: ["Alamak, bukan yang itu.", "Hampir! Jom semak jawapannya.", "Tak mengapa, belajar dari sini."],
-  late:  ["Masa dah tamat!", "Alamak, lambat sedikit!"]
+  late:  ["Masa dah tamat!", "Alamak, lambat sedikit!"],
+  hurry: ["Cepat, masa hampir tamat!", "Hmm… fikir cepat sikit!", "Tinggal beberapa saat!"]
 };
 
 let S = null, tick = null;
@@ -456,13 +564,13 @@ const nm = () => NAME || "Rakan";
    Line: [speaker "in" (AMyIN, left) | "my" (AMy, right), pose, text]. {nama} = player's name.
    A line with ask:"name" shows the name box. */
 const STORY = {
-  all: { place: "Lobi Ibu Pejabat KKR", time: "8:00 pagi", sky: ["#8fd9ef", "#e6f7fc"], sun: "#ffe08a", lines: [
+  all: { place: "Pejabat MyINFRA, KKR", time: "8:00 pagi", scene: "office", sky: ["#8fd9ef", "#e6f7fc"], sun: "#ffe08a", lines: [
     ["my", "wave", "Selamat datang ke MyINFRA! Saya AMy."],
     ["in", "wave", "Dan saya AMyIN. Kami akan bawa anda berkenalan dengan sistem ini."],
     ["my", "speech", "Sebelum kita mula, boleh kami tahu nama anda?", "name"],
     ["in", "affirm", "Selamat berkenalan, {nama}! Mari mula dengan asas."],
-    ["my", "speech", "MyINFRA ialah platform bersepadu KKR untuk mengurus, memantau dan melapor aset infrastruktur awam Malaysia."],
-    ["in", "speech", "Asetnya ada tiga jenis: bangunan, jalan dan cerun. Setiap aset ada nombor DPA, iaitu Daftar Premis Aset."],
+    ["my", "speech", "MyINFRA ialah Sistem Pengurusan Fasiliti Bersepadu KKR untuk mengurus, memantau dan melapor aset kerajaan."],
+    ["in", "speech", "Buat masa ini ada dua jenis aset: bangunan dan jalan. Setiap aset ada nombor DPA, iaitu Daftar Premis Aset."],
     ["my", "speech", "Selepas log masuk, dashboard Maklumat Eksekutif memberi ringkasan semua aset. Ada juga Peta Jalan dan Carian Pantas DPA."],
     ["in", "thinking", "Kitaran hayat aset pula: Penerimaan & Pendaftaran, Operasi & Penyenggaraan, Penilaian, Naik Taraf, dan akhirnya Pelupusan."],
     ["my", "speech", "Setiap pelan bergerak dari Draf ke Semakan, Pengesahan dan Selesai. Kalau perlu dibaiki, statusnya Pembetulan."],
@@ -502,6 +610,7 @@ function story(route) {
   const ni = lines.findIndex(l => l[3] === "name");
   if (GOOGLE.fields.email && ni >= 0) lines.splice(ni + 1, 0, ["in", "speech", "Satu lagi, {nama}: mahu tinggalkan emel? Ini pilihan sahaja.", "email"]);
   const seed = Object.keys(STORY).indexOf(route) + 3;
+  const OFFICE = sc.scene === "office";
   $app.className = "wrap s-vn";
   $app.innerHTML = `
     <section class="vn">
@@ -509,10 +618,18 @@ function story(route) {
         <span class="scene-tag"><b>E0 · Pengenalan MyINFRA</b> · ${sc.place}, ${sc.time}</span>
         <button class="btn ghost" id="skip" style="padding:6px 12px;font-size:.85rem">Langkau cerita ›</button>
       </div>
-      <div class="stage-vn" id="stage" role="button" tabindex="0" aria-label="Teruskan dialog">
+      <div class="stage-vn${OFFICE ? " office" : ""}" id="stage" role="button" tabindex="0" aria-label="Teruskan dialog">
+        ${OFFICE ? `
+        <div class="scene16">
+          <img class="layer bg" src="assets/office-bg.webp" alt="">
+          <div class="actor a-my" id="sp-my"><img alt="AMy" src="assets/office-amy.webp"></div>
+          <div class="actor a-in" id="sp-in"><img alt="AMyIN" src="assets/office-amyin.webp"></div>
+          <img class="layer desk" src="assets/office-desk.webp" alt="">
+          <div class="cbubble" id="bubble" hidden><span class="bwho" id="bwho"></span><p class="btxt" id="btxt"></p><span class="bmore" id="bmore">▸</span></div>
+        </div>` : `
         ${sceneSVG(sc, seed)}
         <div class="sprite l idle" id="sp-in"><img alt="AMyIN" src="${spriteSrc("in", "wave")}"></div>
-        <div class="sprite r idle" id="sp-my"><img alt="AMy" src="${spriteSrc("my", "wave")}"></div>
+        <div class="sprite r idle" id="sp-my"><img alt="AMy" src="${spriteSrc("my", "wave")}"></div>`}
         <div class="dialog" id="dlg"><span class="who" id="who"></span><div class="txt" id="txt" aria-live="polite"></div><div id="extra"></div><span class="more" id="more">klik / Enter ▸</span></div>
       </div>
       <div class="vn-bar"><div class="dots" id="dots">${lines.map(() => "<i></i>").join("")}</div><span class="hint">Klik pada adegan atau tekan Enter untuk teruskan</span></div>
@@ -525,11 +642,18 @@ function story(route) {
     const [who, p, raw, ask] = lines[i];
     const sp = SPK[who], other = who === "in" ? "my" : "in";
     const el = document.getElementById("sp-" + who), img = el.querySelector("img");
-    img.src = spriteSrc(who, p);
+    if (!OFFICE) img.src = spriteSrc(who, p);   // office scene: one drawing per character
     el.classList.remove("idle", "talk"); void el.offsetWidth; el.classList.add("talk");
-    document.getElementById("sp-" + other).classList.add("idle");
+    const otherEl = document.getElementById("sp-" + other);
+    otherEl.classList.remove("talk"); otherEl.classList.add("idle");
     document.getElementById("who").textContent = sp.name;
     document.getElementById("dlg").classList.toggle("right", sp.side === "r");
+    const bubble = document.getElementById("bubble"), btxt = document.getElementById("btxt"), bmore = document.getElementById("bmore");
+    if (bubble) {
+      bubble.hidden = false; bubble.classList.toggle("from-in", who === "in");
+      bubble.classList.remove("pop"); void bubble.offsetWidth; bubble.classList.add("pop");
+      document.getElementById("bwho").textContent = sp.name;
+    }
     document.querySelectorAll("#dots i").forEach((d, k) => d.classList.toggle("on", k <= i));
     V.full = raw.replace(/\{nama\}/g, nm()).replace(/\{n\}/g, ROUNDS);
     const txt = document.getElementById("txt"), extra = document.getElementById("extra"), more = document.getElementById("more");
@@ -538,34 +662,70 @@ function story(route) {
     more.textContent = last ? "Mula kuiz ▸" : "klik / Enter ▸";
     const done = () => {
       V.typing = false; txt.textContent = V.full;
-      if (V.waitName && ask === "name") {
+      if (btxt) { btxt.textContent = V.full; bmore.hidden = V.waitName; bmore.textContent = last ? "Mula kuiz ▸" : "▸"; }
+      if (V.waitName) {
         more.hidden = true;
-        extra.innerHTML = `<form class="namebox" id="nameform"><input id="name-input" maxlength="24" placeholder="Nama anda" value="${esc(NAME)}" autocomplete="given-name"><button class="btn" type="submit">OK</button><small class="privacy">Nama ini akan dipaparkan di papan pendahulu. Gunakan nama panggilan jika mahu.</small></form>`;
-        const f = document.getElementById("nameform"), inp = document.getElementById("name-input");
-        f.onclick = e => e.stopPropagation();
-        f.onsubmit = e => { e.preventDefault(); NAME = inp.value.trim().slice(0, 24); V.waitName = false; adv(); };
-        inp.focus();
-      } else if (V.waitName) {
-        more.hidden = true;
-        extra.innerHTML = `<form class="namebox" id="emailform" novalidate><input id="email-input" type="email" maxlength="80" placeholder="nama@contoh.com" value="${esc(EMAIL)}" autocomplete="email" inputmode="email"><button class="btn" type="submit">OK</button><button class="btn ghost" type="button" id="email-skip">Langkau</button><small class="privacy" id="email-note">Pilihan. Emel hanya digunakan oleh pasukan MyINFRA untuk menghubungi anda (cth. pemenang hadiah) dan tidak dipaparkan di papan pendahulu.</small></form>`;
-        const f = document.getElementById("emailform"), inp = document.getElementById("email-input");
-        f.onclick = e => e.stopPropagation();
-        const go = v => { EMAIL = v; V.waitName = false; adv(); };
-        document.getElementById("email-skip").onclick = () => go("");
-        f.onsubmit = e => {
-          e.preventDefault(); const v = inp.value.trim();
-          if (v && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { const n = document.getElementById("email-note"); n.textContent = "Format emel tidak sah. Semak semula atau tekan Langkau."; n.classList.add("bad"); inp.focus(); return; }
-          go(v);
-        };
-        inp.focus();
+        const lineNo = i;
+        // let the player read the question in the bubble, then open the pop-up
+        setTimeout(() => { if (VN && V.i === lineNo && V.waitName) (ask === "name" ? askName : askEmail)(); }, reduce ? 0 : 450);
       } else more.hidden = false;
     };
     clearInterval(V.timer);
     if (reduce) return done();
     V.typing = true; more.hidden = true; let n = 0; txt.textContent = "";
-    V.timer = setInterval(() => { n += 2; txt.textContent = V.full.slice(0, n); if (n >= V.full.length) { clearInterval(V.timer); done(); } }, 22);
+    if (btxt) { btxt.textContent = ""; bmore.hidden = true; }
+    V.timer = setInterval(() => { n += 2; const t = V.full.slice(0, n); txt.textContent = t; if (btxt) btxt.textContent = t; if (n >= V.full.length) { clearInterval(V.timer); done(); } }, 22);
     V.done = done;
   }
+  // ---- centred pop-ups (greyed-out background) for the name and the optional email ----
+  const finishAsk = () => { closeModal(); V.waitName = false; adv(); };
+  function askName() {
+    const m = openModal(`
+      <img class="modal-face" src="${pose("amy", "speech")}" alt="">
+      <h2 id="modal-title">Siapa nama anda?</h2>
+      <form id="nameform" class="modal-form">
+        <input id="name-input" maxlength="24" placeholder="Nama anda" value="${esc(NAME)}" autocomplete="given-name" aria-labelledby="modal-title">
+        <button class="btn" type="submit">Teruskan ▸</button>
+      </form>
+      <p class="modal-note">Nama ini akan dipaparkan di papan pendahulu. Gunakan nama panggilan jika mahu.</p>`);
+    const inp = m.querySelector("#name-input");
+    m.querySelector("#nameform").onsubmit = e => { e.preventDefault(); NAME = inp.value.trim().slice(0, 24); finishAsk(); };
+    inp.focus(); inp.select();
+  }
+  function askEmail() {
+    const m = openModal(`
+      <img class="modal-face" src="${pose("amyin", "speech")}" alt="">
+      <h2 id="modal-title">Mahu tinggalkan emel anda?</h2>
+      <p class="modal-note">Pilihan sahaja. Emel hanya digunakan oleh pasukan MyINFRA untuk menghubungi anda (cth. pemenang hadiah) dan tidak dipaparkan di papan pendahulu.</p>
+      <div class="modal-choice">
+        <button class="btn" type="button" id="email-yes">Ya</button>
+        <button class="btn ghost" type="button" id="email-no">Tidak</button>
+      </div>`);
+    m.querySelector("#email-no").onclick = () => { EMAIL = ""; finishAsk(); };
+    m.querySelector("#email-yes").onclick = () => {
+      m.querySelector(".modal-body").innerHTML = `
+        <img class="modal-face" src="${pose("amyin", "up")}" alt="">
+        <h2 id="modal-title">Masukkan emel anda</h2>
+        <form id="emailform" class="modal-form" novalidate>
+          <input id="email-input" type="email" maxlength="80" placeholder="nama@contoh.com" value="${esc(EMAIL)}" autocomplete="email" inputmode="email" aria-labelledby="modal-title">
+          <button class="btn" type="submit">Simpan ▸</button>
+        </form>
+        <p class="modal-note" id="email-note">Tidak dipaparkan di papan pendahulu.</p>
+        <button class="linkbtn" type="button" id="email-back">Tak jadi, teruskan tanpa emel</button>`;
+      const inp = m.querySelector("#email-input");
+      m.querySelector("#email-back").onclick = () => { EMAIL = ""; finishAsk(); };
+      m.querySelector("#emailform").onsubmit = e => {
+        e.preventDefault(); const v = inp.value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) {
+          const n = m.querySelector("#email-note"); n.textContent = "Format emel tidak sah. Contoh: nama@contoh.com"; n.classList.add("bad"); inp.focus(); return;
+        }
+        EMAIL = v; finishAsk();
+      };
+      inp.focus();
+    };
+    m.querySelector("#email-yes").focus();
+  }
+
   function adv() {
     if (V.waitName) return;
     if (V.typing) { clearInterval(V.timer); V.done(); return; }
@@ -577,6 +737,17 @@ function story(route) {
   adv();
 }
 let VN = null;
+
+// Centred pop-up over a greyed-out screen (used for the name and email questions)
+function openModal(html) {
+  closeModal();
+  const back = document.createElement("div");
+  back.className = "modal-back"; back.id = "modal";
+  back.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-body">${html}</div></div>`;
+  document.body.appendChild(back);
+  return back;
+}
+function closeModal() { const m = document.getElementById("modal"); if (m) m.remove(); }
 
 /* ---------- Leaderboard: Google Form (write) + Google Sheet (read) ----------
    Fill in GOOGLE below (see PANDUAN-SETUP.md). Until it is filled in, or when there is no
@@ -721,7 +892,7 @@ function toggleFS() {
 
 let homeTimer = null;
 function home() {
-  clearInterval(tick); clearInterval(homeTimer); VN = null; S = null; $app.className = "wrap s-home";
+  clearInterval(tick); clearInterval(homeTimer); closeModal(); VN = null; S = null; $app.className = "wrap s-home";
   const bestTxt = k => { const top = currentList(k)[0]; return top ? `<span class="best" id="champ">Juara: <b>${top.s}</b> mata · ${esc(top.n)}</span>` : `<span class="best" id="champ"></span>`; };
   $app.innerHTML = `
     <div class="topbar"><button class="smallbtn" id="fs">⛶ Skrin penuh</button></div>
@@ -773,6 +944,7 @@ function home() {
 }
 
 function start(route) {
+  closeModal();
   let pool = route === "all" ? BANK : BANK.filter(q => q[0] === route);
   pool = shuffle(pool).slice(0, ROUNDS);
   const first = Math.floor(Math.random() * 2);
@@ -806,11 +978,22 @@ function carSVG() {
   return `<svg width="40" height="22" viewBox="0 0 40 22"><rect x="1" y="4" width="36" height="14" rx="6" fill="#0cbcd9"/><rect x="21" y="6" width="10" height="10" rx="2" fill="#212f63"/><rect x="7" y="6" width="9" height="10" rx="2" fill="#212f63" opacity=".6"/><rect x="35" y="6" width="4" height="3" rx="1" fill="#fff"/><rect x="35" y="13" width="4" height="3" rx="1" fill="#fff"/><rect x="5" y="1" width="8" height="3" rx="1" fill="#111"/><rect x="5" y="18" width="8" height="3" rx="1" fill="#111"/><rect x="25" y="1" width="8" height="3" rx="1" fill="#111"/><rect x="25" y="18" width="8" height="3" rx="1" fill="#111"/></svg>`;
 }
 
-function setPose(p) {
-  const img = document.getElementById("hostimg");
-  if (!img) return;
-  img.src = pose(S.qs[S.i].host.id, p);
-  img.classList.remove("pop"); void img.offsetWidth; img.classList.add("pop");
+// Office scene beside each question: the host who asks is bigger and speaks in a comic bubble
+function quizScene(host) {
+  const who = host.id === "amyin" ? "in" : "my";
+  return `<div class="scene16">
+    <img class="layer bg" src="assets/office-bg.webp" alt="">
+    <div class="actor a-my ${who === "my" ? "talk" : "idle"}"><img alt="" src="assets/office-amy.webp"></div>
+    <div class="actor a-in ${who === "in" ? "talk" : "idle"}"><img alt="" src="assets/office-amyin.webp"></div>
+    <img class="layer desk" src="assets/office-desk.webp" alt="">
+    <div class="cbubble${who === "in" ? " from-in" : ""}" id="qbubble"><span class="bwho">${host.name}</span><p class="btxt" id="qbtxt"></p></div>
+  </div>`;
+}
+function hostSay(text) {
+  const b = document.getElementById("qbubble"), t = document.getElementById("qbtxt");
+  if (!b || !t) return;
+  t.textContent = text;
+  b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
 }
 
 function ask() {
@@ -819,21 +1002,21 @@ function ask() {
   $app.className = "wrap s-quiz";
   $app.innerHTML = `
     ${roadHTML()}
-    <section class="stage">
-      <div class="host">
-        <div class="pic"><img id="hostimg" class="pop" src="${pose(q.host.id, "speech")}" alt="${q.host.name}"></div>
-        <span class="name">${q.host.name} bertanya…</span>
+    <section class="qgrid">
+      <div class="stage-vn office qscene" aria-hidden="true">${quizScene(q.host)}</div>
+      <div class="qpanel">
+        <div class="bubble" id="bubble" aria-live="polite">
+          <div class="qtop"><span class="cat">${q.host.name} bertanya · ${ROUTES[q.cat].name}</span><span class="ch">CH ${S.i}+000</span></div>
+          <h2>${esc(q.q)}</h2>
+          <div class="timer"><i id="bar"></i></div>
+          <div id="fb"></div>
+        </div>
+        <div class="answers">
+          ${q.opts.map((o, k) => `<button class="ans" id="ans-${k}" data-k="${k}"><span class="k">${LETTERS[k]}</span><span>${esc(o)}</span></button>`).join("")}
+        </div>
       </div>
-      <div class="bubble" id="bubble" aria-live="polite">
-        <div class="qtop"><span class="cat">${ROUTES[q.cat].name}</span><span class="ch">CH ${S.i}+000</span></div>
-        <h2>${esc(q.q)}</h2>
-        <div class="timer"><i id="bar"></i></div>
-        <div id="fb"></div>
-      </div>
-    </section>
-    <div class="answers">
-      ${q.opts.map((o, k) => `<button class="ans" id="ans-${k}" data-k="${k}"><span class="k">${LETTERS[k]}</span><span>${esc(o)}</span></button>`).join("")}
-    </div>`;
+    </section>`;
+  hostSay(pick(SAY.ask));
   $app.querySelectorAll(".ans").forEach(b => b.onclick = () => answer(+b.dataset.k));
   const bar = document.getElementById("bar");
   clearInterval(tick);
@@ -841,7 +1024,7 @@ function ask() {
     const left = Math.max(0, TIME - (Date.now() - S.t0) / 1000);
     bar.style.transform = `scaleX(${left / TIME})`;
     bar.classList.toggle("low", left < 5);
-    if (left < 8 && !S.thinking) { S.thinking = true; setPose("thinking"); }
+    if (left < 8 && !S.thinking) { S.thinking = true; hostSay(pick(SAY.hurry)); }
     if (left <= 0) answer(-1);
   }, 100);
   window.scrollTo({ top: 0 });
@@ -861,7 +1044,7 @@ function answer(k) {
   } else S.streak = 0;
   S.log.push({ q: q.q, picked: k >= 0 ? q.opts[k] : null, right: q.opts[q.correct], ok });
 
-  setPose(ok ? "up" : "down");
+  hostSay(pick(ok ? SAY.right : k < 0 ? SAY.late : SAY.wrong));
   $app.querySelectorAll(".ans").forEach((b, j) => {
     b.disabled = true;
     if (j === q.correct) b.classList.add("right");
@@ -871,7 +1054,6 @@ function answer(k) {
   if (!ok) document.getElementById("bubble").classList.add("shake");
   document.getElementById("score").textContent = S.score;
   document.getElementById("streak").textContent = streakTxt();
-  document.querySelector(".host .name").textContent = `${q.host.name}: “${pick(ok ? SAY.right : k < 0 ? SAY.late : SAY.wrong)}”`;
 
   const last = S.i === S.qs.length - 1;
   document.querySelector(".timer").hidden = true;
