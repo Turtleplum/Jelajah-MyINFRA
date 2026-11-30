@@ -69,10 +69,9 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 .hero h1 { font-size: clamp(2.4rem, 7.5vw, 4rem); font-weight: 800; line-height: 1; letter-spacing: -.01em; }
 .hero h1 em { font-style: italic; color: var(--cyan-ink); }
 .hero p { margin: 0; max-width: 56ch; color: var(--muted); }
-.duo { display: flex; align-items: flex-end; }
-.duo img { width: 150px; height: auto; }
-.duo img + img { margin-left: -28px; }
-@media (max-width: 620px) { .hero { grid-template-columns: 1fr; } .duo { justify-content: center; } .duo img { width: 130px; } }
+.duo { display: flex; align-items: flex-end; gap: clamp(10px, 1.5vw, 24px); }
+.duo img { width: 130px; height: auto; }
+@media (max-width: 620px) { .hero { grid-template-columns: 1fr; } .duo { justify-content: center; } .duo img { width: 112px; } }
 .rules { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { font-size: .85rem; font-weight: 500; padding: 4px 10px; border: 1px solid var(--border); background: var(--surface); border-radius: 999px; }
 .chip b { color: var(--cyan-ink); }
@@ -259,7 +258,7 @@ footer { color: var(--muted); font-size: .8rem; text-align: center; display: fle
 @media (max-width: 620px) {
   .stage-vn { aspect-ratio: 4 / 5; }
   .sprite { width: 62%; bottom: 30%; }
-  .sprite.l { left: -6%; } .sprite.r { right: -6%; }
+  .sprite.l { left: 1%; } .sprite.r { right: 1%; }
   .dialog { min-height: 0; }
 }
 @keyframes blink { 50% { opacity: 0; } }
@@ -281,18 +280,56 @@ body { font-size: 1rem; }
 .home-main { display: flex; flex-direction: column; gap: clamp(12px, 2vh, 24px); min-width: 0; }
 .home-side { min-width: 0; }
 .hero h1 { font-size: clamp(2.4rem, 3.2rem + 2vw, 6rem); }
-.duo img { width: clamp(130px, 14vw, 280px); }
+.duo img { width: clamp(112px, 11vw, 220px); }
 .route h3 { font-size: 1.15rem; } .route small { font-size: .88rem; }
 @media (min-width: 1100px) {
   .home-grid { grid-template-columns: minmax(0, 1fr) minmax(320px, 30%); }
   .home-side { position: sticky; top: 16px; }
 }
 
+/* ===== Title screen: everything centred, QR left, leaderboard right ===== */
+.s-home { min-height: 100%; }
+.title-screen { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(16px, 2.5vw, 40px); align-items: center; justify-items: center; }
+.ts-center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: clamp(8px, 1.6vh, 20px); min-width: 0; max-width: 900px; }
+.ts-center .logo { align-self: center; height: clamp(52px, 7vh, 96px); }
+.ts-kicker { display: flex; align-items: center; gap: 12px; font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .14em; font-size: .75rem; color: var(--muted); }
+.ts-kicker::before, .ts-kicker::after { content: ""; width: clamp(24px, 5vw, 72px); height: 2px; border-radius: 2px; background: var(--cyan); }
+.ts-title { font-size: clamp(2.3rem, 1.4rem + 3vw, 4.6rem); white-space: nowrap; font-weight: 800; line-height: .95; letter-spacing: -.015em; }
+.ts-title em { font-style: italic; color: var(--cyan-ink); }
+.cast { display: flex; justify-content: center; align-items: flex-end; gap: clamp(18px, 4vw, 64px); }
+.castcard { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.castcard img { width: clamp(112px, 11vw, 210px); height: auto; display: block; }
+.castcard figcaption { font-family: var(--display); font-weight: 800; font-style: italic; font-size: .85rem; letter-spacing: .03em; background: var(--road); color: #fff; padding: 3px 16px; border-radius: 999px; }
+.ts-lead { margin: 0; max-width: 50ch; color: var(--muted); text-wrap: balance; }
+.play {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  background: var(--road); color: #fff; border: 2px solid var(--cyan); border-radius: 18px;
+  padding: .55em 2.8em .7em; box-shadow: 0 0 0 5px var(--bg), 0 0 0 7px rgba(12,188,217,.45), 0 12px 28px rgba(33,47,99,.25);
+  transition: transform .15s, box-shadow .15s;
+}
+.play:hover { transform: translateY(-2px); }
+.play:focus-visible { outline: 3px solid var(--green); outline-offset: 8px; }
+.play-main { font-family: var(--display); font-weight: 800; font-size: clamp(1.6rem, 1.1rem + 1.4vw, 2.6rem); letter-spacing: .05em; line-height: 1.1; }
+.play-sub { font-size: .82rem; color: #c9d3ea; }
+.ts-center .best { font-size: .9rem; }
+.ts-center .rules { justify-content: center; }
+.ts-side { width: 100%; max-width: 360px; min-width: 0; }
+.ts-side .board { width: 100%; }
+@media (min-width: 1100px) {
+  .title-screen { grid-template-columns: minmax(240px, 1fr) minmax(0, 900px) minmax(240px, 1fr); }
+  .ts-left { justify-self: end; } .ts-right { justify-self: start; }
+}
+@media (max-width: 1099px) {
+  .ts-left { order: 2; } .ts-right { order: 3; }
+}
+@media (pointer: coarse) { .rules .keys, #fs { display: none; } }
+
 /* Story: stage fills the screen height */
 .s-vn { height: 100%; }
 .s-vn .vn { flex: 1; min-height: 0; }
 .s-vn .stage-vn { flex: 1; min-height: 320px; aspect-ratio: auto; }
-.sprite { width: auto; max-width: 46%; height: 82%; display: flex; align-items: flex-end; }
+.sprite { width: auto; max-width: 38%; height: 62%; bottom: 16%; display: flex; align-items: flex-end; }
+.sprite.l { left: 3%; } .sprite.r { right: 3%; }
 .sprite img { width: auto; height: 100%; max-width: 100%; object-fit: contain; object-position: bottom; }
 .dialog { min-height: 0; padding: 1.1em 1.4em 1em; }
 .dialog .txt { font-size: clamp(1rem, .7rem + 1vw, 1.7rem); }
@@ -334,7 +371,8 @@ body { font-size: 1rem; }
   .s-quiz .host .pic { width: 120px; height: 110px; }
   .s-quiz .bubble { margin-bottom: 0; max-height: none; }
   .s-vn .stage-vn { flex: none; aspect-ratio: 4 / 5; min-height: 0; }
-  .sprite { height: 52%; bottom: 30%; max-width: 60%; }
+  .sprite { height: 40%; bottom: 30%; max-width: 47%; }
+  .sprite.l { left: 1%; } .sprite.r { right: 1%; }
   .grade { grid-template-columns: 1fr; }
 }
 
@@ -687,33 +725,31 @@ function home() {
   const bestTxt = k => { const top = currentList(k)[0]; return top ? `<span class="best" id="champ">Juara: <b>${top.s}</b> mata · ${esc(top.n)}</span>` : `<span class="best" id="champ"></span>`; };
   $app.innerHTML = `
     <div class="topbar"><button class="smallbtn" id="fs">⛶ Skrin penuh</button></div>
-    <div class="home-grid"><div class="home-main">
-    <section class="hero">
-      <div class="hero-text">
+    <div class="title-screen">
+      <aside class="ts-side ts-left"><div id="qrslot"></div></aside>
+      <section class="ts-center">
         ${LOGOS}
-        <span class="label">Pengenalan sistem · Kuiz interaktif</span>
-        <h1>Jelajah <em>MyINFRA</em></h1>
-        <p>Baru mengenali MyINFRA? AMyIN dan AMy akan memperkenalkan asas sistem ini, kemudian menguji anda dengan soalan ringkas. Setiap jawapan membawa anda dari KM 0 ke destinasi.</p>
-      </div>
-      <div class="duo">
-        <img src="${pose("amyin","wave")}" alt="AMyIN melambai">
-        <img src="assets/amy-wave-left.png" alt="AMy melambai">
-      </div>
-    </section>
-    <div class="rules">
-      <span class="chip"><b>${TIME}s</b> setiap soalan</span>
-      <span class="chip"><b>100</b> mata + bonus kelajuan</span>
-      <span class="chip">Betul berturut-turut = <b>×2</b></span>
-      <span class="chip">Kekunci <b>A–D</b> atau <b>1–4</b></span>
+        <span class="ts-kicker">Pengenalan sistem · Kuiz interaktif</span>
+        <h1 class="ts-title">Jelajah <em>MyINFRA</em></h1>
+        <div class="cast">
+          <figure class="castcard"><img src="${pose("amyin","wave")}" alt="AMyIN melambai"><figcaption>AMyIN</figcaption></figure>
+          <figure class="castcard"><img src="assets/amy-wave-left.png" alt="AMy melambai"><figcaption>AMy</figcaption></figure>
+        </div>
+        <p class="ts-lead">Baru mengenali MyINFRA? AMyIN dan AMy akan memperkenalkan asas sistem ini, kemudian menguji anda dengan soalan ringkas.</p>
+        <button class="play" id="go">
+          <span class="play-main">Mula ▸</span>
+          <span class="play-sub">E0 · Pengenalan MyINFRA · ${ROUNDS} soalan · ±5 minit</span>
+        </button>
+        ${bestTxt("all")}
+        <div class="rules">
+          <span class="chip"><b>${TIME}s</b> setiap soalan</span>
+          <span class="chip"><b>100</b> mata + bonus kelajuan</span>
+          <span class="chip">Betul berturut-turut = <b>×2</b></span>
+          <span class="chip keys">Kekunci <b>A–D</b> atau <b>1–4</b></span>
+        </div>
+      </section>
+      <aside class="ts-side ts-right"><div id="boardslot"></div></aside>
     </div>
-    <button class="route main start" id="go">
-      <span class="rno">E0</span>
-      <h3>Pengenalan MyINFRA</h3>
-      <small>Cerita ringkas bersama AMyIN &amp; AMy, kemudian ${ROUNDS} soalan · lebih kurang 5 minit</small>
-      ${bestTxt("all")}
-      <span class="go">Mula ▸</span>
-    </button>
-    </div><aside class="home-side"><div id="qrslot"></div><div id="boardslot"></div></aside></div>
     <footer><span>Soalan berdasarkan modul sistem MyINFRA · Untuk latihan pengguna sahaja</span><span id="resetwrap"><button class="linkbtn" id="reset">Kosongkan papan peranti ini</button></span></footer>`;
   document.getElementById("qrslot").replaceWith(qrWidget());
   document.getElementById("boardslot").replaceWith(boardWidget("all"));
@@ -733,7 +769,7 @@ function home() {
     if (c) c.innerHTML = top ? `Juara: <b>${top.s}</b> mata · ${esc(top.n)}` : "";
   };
   clearInterval(homeTimer); tickHome(); homeTimer = setInterval(tickHome, 15000);
-  const go = document.getElementById("go"); go.onclick = () => story("all"); go.focus({ preventScroll: true });
+  document.getElementById("go").onclick = () => story("all");
 }
 
 function start(route) {
@@ -941,6 +977,8 @@ function setRank(rank, online, total) {
 }
 
 document.addEventListener("keydown", e => {
+  // start screen: Enter starts the game (no focus ring needed on the Mula button)
+  if (!S && !VN && e.key === "Enter" && document.getElementById("go") && !/^(BUTTON|INPUT|A)$/.test(e.target.tagName)) { e.preventDefault(); story("all"); return; }
   if (VN) {
     if ((e.key === "Enter" || e.key === " ") && e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") { e.preventDefault(); VN.adv(); }
     return;
