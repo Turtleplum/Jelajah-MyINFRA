@@ -19,6 +19,9 @@ You need about 15 minutes and a Google account that will own the data, ideally a
    | 4 | Peranti | telefon / laptop |
    | 5 | Acara   | Roadshow MyINFRA 2026 |
    | 6 | Emel    | siti@contoh.com (optional, never shown on the leaderboard) |
+   | 7 | Pernah dengar MyINFRA | Ya / Tidak |
+   | 8 | Dari mana | Rakan sekerja (optional) |
+   | 9 | Jabatan | JKR Daerah Seremban (optional) |
 
    Leave them all **not required**. Add **Emel** as a normal question. Do **not** switch on "Collect email addresses" in Settings, because that forces visitors to sign in to Google.
 3. Open **Settings → Responses** and set:
@@ -60,7 +63,12 @@ You need about 15 minutes and a Google account that will own the data, ideally a
    =QUERY('Form Responses 1'!A:F, "select B, C, D, A where B is not null and D <= 10 and C >= D*100 and C <= D*300 and F = '"&G2&"' order by C desc, A asc limit 10", 1)
    ```
 
-   If the responses tab has a different name, for example `Respons Borang 1`, change it in both formulas.
+   | **I1** | `Nama` |
+   | **I2** | `=IFERROR(UNIQUE(FILTER(LOWER(TRIM('Form Responses 1'!B2:B)), 'Form Responses 1'!F2:F=G2, 'Form Responses 1'!B2:B<>"")), "")` |
+
+   Column I lists every name that has played the current event. The game uses it so **each name can only play once**, across all phones and the booth laptop. It's published with the Papan tab, so these names (not emails) are publicly readable, the same way the leaderboard names are.
+
+   If the responses tab has a different name, for example `Respons Borang 1`, change it in all the formulas.
 
    The `C >= D*100 and C <= D*300` part **hides impossible scores** automatically. Each correct answer is worth 100–300 points.
 

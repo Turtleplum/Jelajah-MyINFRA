@@ -2,7 +2,7 @@
 <html lang="ms">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Jelajah MyINFRA</title>
+<title>Jelajah MyINFRA bersama AMy &amp; AMyIN</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600&display=swap">
@@ -298,10 +298,11 @@ body { font-size: 1rem; }
 .ts-kicker { display: flex; align-items: center; gap: 12px; font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .14em; font-size: .75rem; color: var(--muted); }
 .ts-kicker::before, .ts-kicker::after { content: ""; width: clamp(24px, 5vw, 72px); height: 2px; border-radius: 2px; background: var(--cyan); }
 .ts-title { font-size: clamp(2.3rem, 1.4rem + 3vw, 4.6rem); white-space: nowrap; font-weight: 800; line-height: .95; letter-spacing: -.015em; }
+.ts-with { display: block; margin-top: .25em; font-size: .38em; font-weight: 700; font-style: italic; letter-spacing: .02em; color: var(--muted); }
 .ts-title em { font-style: italic; color: var(--cyan-ink); }
-.cast { display: flex; justify-content: center; align-items: flex-end; gap: clamp(18px, 4vw, 64px); }
+.cast { display: flex; justify-content: center; align-items: flex-end; gap: clamp(40px, 9vw, 160px); }
 .castcard { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.castcard img { width: clamp(112px, 11vw, 210px); height: auto; display: block; }
+.castcard img { width: clamp(104px, 10.2vw, 200px); height: auto; display: block; }
 .castcard figcaption { font-family: var(--display); font-weight: 800; font-style: italic; font-size: .85rem; letter-spacing: .03em; background: var(--road); color: #fff; padding: 3px 16px; border-radius: 999px; }
 .ts-lead { margin: 0; max-width: 50ch; color: var(--muted); text-wrap: balance; }
 .play {
@@ -455,7 +456,34 @@ body { font-size: 1rem; }
 }
 @media (max-width: 560px) { .qpanel .answers { grid-template-columns: 1fr; } }
 
+/* Prize wheel banner on the results screen */
+.prize { display: flex; align-items: center; gap: clamp(14px, 2vw, 28px); border-radius: 18px; padding: clamp(14px, 2vh, 22px) clamp(16px, 2.4vw, 32px); }
+.prize .wheel { width: clamp(72px, 8vw, 120px); height: auto; flex: none; }
+.prize-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.prize-kicker { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: .8rem; }
+.prize h2 { font-size: clamp(1.3rem, 1rem + 1.2vw, 2.2rem); font-weight: 800; line-height: 1.15; }
+.prize p { margin: 0; }
+.prize.win { background: linear-gradient(135deg, #212f63, #1a3f73); color: #fff; border: 3px solid var(--green); box-shadow: 0 0 0 5px rgba(167,207,58,.25), 0 14px 30px rgba(33,47,99,.25); }
+.prize.win .prize-kicker { color: var(--green); }
+.prize.win p { color: #d9e3f7; }
+.prize.win .wheel { animation: spinwheel 4s cubic-bezier(.2,.7,.2,1) 1; }
+.prize.miss { background: var(--surface); border: 1.5px dashed var(--border); }
+.prize.miss .wheel { opacity: .45; filter: grayscale(.6); }
+.prize.miss .prize-kicker { color: var(--muted); }
+.prize.miss h2 { font-size: clamp(1.1rem, .9rem + .8vw, 1.6rem); }
+.prize.miss p { color: var(--muted); }
+@keyframes spinwheel { from { transform: rotate(-720deg); } to { transform: rotate(0); } }
+@media (max-width: 560px) { .prize { flex-direction: column; text-align: center; } }
+
+/* Ya / Tidak inside the speech bubble */
+.choicewrap { display: flex; gap: .6em; margin-top: .5em; }
+.choicewrap .btn { font-size: .95em; padding: .45em 1.6em; border-radius: 10px; }
+.cbubble .choicewrap .btn.ghost { color: #1b2552; border-color: #b8c4dc; background: #fff; }
+.dialog .choicewrap .btn.ghost { color: #fff; border-color: rgba(255,255,255,.45); }
 /* ===== Centred pop-up with greyed-out background ===== */
+.chips-pick { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.pick { background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: .92rem; }
+.pick:hover, .pick:focus-visible { border-color: var(--cyan); background: rgba(12,188,217,.12); }
 .modal-back {
   position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
   padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
@@ -502,40 +530,38 @@ const pose = (h, p) => `assets/${h}-${p}.png`;
 // preload all poses so swaps are instant
 HOSTS.forEach(h => ["wave","speech","thinking","up","down","affirm"].forEach(p => { const i = new Image(); i.src = pose(h.id, p); }));
 
-const ROUNDS = 10;   // questions per game
+const ROUNDS = 5;    // questions per game
+const PRIZE_MIN = 3; // correct answers needed for a chance to spin the prize wheel
 // Topic chips shown on each question
 const ROUTES = {
   pengenalan: { name: "Pengenalan" },
-  modul:      { name: "Modul Utama" },
-  aliran:     { name: "Aliran Kerja" }
+  modul:      { name: "Modul MyINFRA" },
+  amalan:     { name: "Pengurusan Aset" }
 };
 
-// [topic, question, [correct, wrong, wrong, wrong], explanation]
+// "Jom Kenali MyINFRA!" — kuiz santai untuk pengguna yang pertama kali mengenali sistem MyINFRA.
+// [topic, question, [correct, wrong, wrong, wrong], explanation]   (answer order is shuffled every game)
 const BANK = [
-  ["pengenalan","Apakah MyINFRA?",["Sistem Pengurusan Fasiliti Bersepadu","Sistem tempahan bilik mesyuarat jabatan","Aplikasi pembayaran saman trafik","Portal permohonan jawatan kerajaan"],"MyINFRA ialah Sistem Pengurusan Fasiliti Bersepadu untuk mengurus, memantau dan melapor aset kerajaan."],
-  ["pengenalan","MyINFRA dibangunkan oleh…",["Kementerian Kerja Raya (KKR)","Kementerian Pengangkutan","Lembaga Hasil Dalam Negeri","Kementerian Kesihatan"],"MyINFRA ialah portal rasmi Kementerian Kerja Raya (KKR)."],
-  ["pengenalan","Buat masa ini, MyINFRA menguruskan dua jenis aset. Apakah ia?",["Bangunan dan Jalan","Kenderaan dan Komputer","Tanah dan Saham","Kapal dan Pesawat"],"Buat masa ini MyINFRA menguruskan dua jenis aset: bangunan dan jalan."],
-  ["pengenalan","Bagaimana pengguna log masuk ke MyINFRA?",["Menggunakan ID Pengguna dan Kata Laluan","Dengan nombor telefon sahaja","Melalui imbasan muka di kaunter","Tidak perlu log masuk"],"Halaman log masuk meminta ID Pengguna dan Kata Laluan. Pengguna baharu boleh klik “Daftar Sekarang”."],
-  ["pengenalan","Selepas log masuk, halaman utama memaparkan…",["Maklumat Eksekutif: ringkasan aset dan pelaksanaan aktiviti","Peti masuk emel","Kalendar cuti umum","Borang tuntutan perjalanan"],"Dashboard Maklumat Eksekutif meringkaskan aset, pelaksanaan aktiviti dan perbelanjaan aset."],
-  ["pengenalan","Setiap aset didaftarkan dengan nombor DPA. Apakah maksud DPA?",["Daftar Premis Aset","Data Pengurusan Awam","Dokumen Perolehan Aset","Daftar Projek Awam"],"DPA = Daftar Premis Aset. Nombor DPA ialah pengenalan unik setiap aset."],
-  ["pengenalan","Carian Pantas DPA di dashboard boleh mencari aset menggunakan…",["No. DPA, nama premis atau nama laluan","Nombor kad pengenalan pegawai","Nombor plat kenderaan","Nombor akaun bank"],"Taip No. DPA, nama premis atau nama laluan dalam Carian Pantas DPA."],
-  ["pengenalan","Untuk melihat aset jalan di atas peta, buka menu…",["Peta Jalan","Kewangan","Audit Dalaman","Pengurusan Pengguna"],"Peta Jalan memaparkan aset jalan mengikut jenis: Lebuhraya, Jalan Persekutuan, Jalan Negeri dan Lain-lain."],
-  ["pengenalan","Apakah MyINFRA Insight?",["Pembantu AI yang menjawab soalan berdasarkan data MyINFRA","Majalah bulanan KKR","Modul latihan video","Aplikasi peta 3D"],"MyINFRA Insight membolehkan anda bertanya tentang aset, pengguna, organisasi dan perbelanjaan."],
-  ["pengenalan","Di mana anda boleh merujuk garis panduan rasmi (cth. MARRIS)?",["Menu Garis Panduan","Menu Kewangan","Peta Jalan","MyINFRA Insight"],"Menu Garis Panduan menyimpan dokumen rujukan rasmi untuk dipapar atau dimuat turun."],
-
-  ["modul","Kitaran hayat aset dalam MyINFRA bermula dengan modul…",["Penerimaan & Pendaftaran","Pelupusan Aset","Penilaian Aset","Kewangan"],"Aset mesti diterima dan didaftarkan dahulu sebelum disenggara, dinilai atau dilupuskan."],
-  ["modul","Kerja penyenggaraan aset dirancang dalam modul…",["Operasi & Penyenggaraan","Penerimaan & Pendaftaran","Pelupusan Aset","Pengurusan Pelanggan"],"Operasi & Penyenggaraan merangkumi perancangan dan pelaksanaan kerja penyenggaraan."],
-  ["modul","Untuk menilai keadaan dan prestasi aset, gunakan modul…",["Penilaian Aset","Kewangan","Peta Jalan","Garis Panduan"],"Modul Penilaian menilai keadaan fizikal dan kefungsian aset."],
-  ["modul","Sebuah bangunan perlu diubah suai dan dinaik taraf. Modul mana digunakan?",["Pemulihan / Pemuliharaan / Ubah Suai / Naik Taraf","Penerimaan & Pendaftaran","Audit Dalaman","Pengurusan Pelanggan"],"Modul PPUN = Pemulihan, Pemuliharaan, Ubah Suai dan Naik Taraf."],
-  ["modul","Aset yang tidak lagi diperlukan diuruskan melalui modul…",["Pelupusan Aset","Penilaian Aset","Operasi & Penyenggaraan","Peta Jalan"],"Pelupusan Aset (bersama Kehilangan & Hapus Kira) menguruskan aset di hujung hayatnya."],
-  ["modul","Maklumat peruntukan dan perbelanjaan aset terdapat dalam modul…",["Kewangan","Penilaian Aset","Garis Panduan","Pengurusan Pelanggan"],"Modul Kewangan meringkaskan peruntukan yang dipohon, diterima, diagihkan dan dibelanjakan."],
-  ["modul","Urutan kitaran hayat aset yang betul ialah…",["Daftar → Senggara → Nilai → Lupus","Lupus → Daftar → Nilai → Senggara","Nilai → Lupus → Senggara → Daftar","Senggara → Daftar → Lupus → Nilai"],"Aset didaftar, kemudian disenggara dan dinilai sepanjang hayat, dan akhirnya dilupuskan."],
-
-  ["aliran","Setiap modul utama mempunyai tiga peringkat. Apakah ia?",["Penyediaan Pelan → Pelaksanaan Pelan → Pelaporan Pelan","Daftar Masuk → Rehat → Daftar Keluar","Mohon → Bayar → Terima","Draf → Cetak → Simpan"],"Setiap modul bermula dengan menyediakan pelan, melaksanakannya, kemudian melaporkan hasilnya."],
-  ["aliran","Pelan baharu yang belum dihantar berada pada status…",["Draf","Selesai","Pengesahan","Semakan"],"Setiap pelan bermula sebagai Draf sebelum dihantar untuk Semakan."],
-  ["aliran","Aliran status pelan yang betul ialah…",["Draf → Semakan → Pengesahan → Selesai","Selesai → Draf → Semakan → Pengesahan","Semakan → Selesai → Draf → Pengesahan","Pengesahan → Draf → Selesai → Semakan"],"Draf → Semakan → Pengesahan → Selesai. Jika perlu dibaiki, pelan masuk status Pembetulan."],
-  ["aliran","Penyemak memulangkan pelan untuk dibaiki. Statusnya menjadi…",["Pembetulan","Selesai","Draf","Pengesahan"],"Pembetulan bermaksud pelan perlu dibaiki dan dihantar semula."],
-  ["aliran","Pelan yang telah lengkap disahkan akan berstatus…",["Selesai","Semakan","Pembetulan","Draf"],"Selesai ialah status akhir selepas pelan disahkan."]
+  ["pengenalan","MyINFRA diwujudkan untuk membantu pengurusan aset yang bagaimana?",["Aset tak alih kerajaan","Aset peribadi","Aset kenderaan persendirian","Aset milik syarikat swasta sahaja"],"MyINFRA membantu pengurusan aset tak alih kerajaan, iaitu bangunan dan jalan."],
+  ["pengenalan","Antara berikut, yang manakah contoh aset yang boleh diuruskan melalui MyINFRA?",["Bangunan pejabat kerajaan dan jalan raya","Telefon bimbit peribadi","Komputer riba milik individu","Perabot rumah persendirian"],"Bangunan pejabat kerajaan dan jalan raya ialah aset tak alih kerajaan yang diurus dalam MyINFRA."],
+  ["modul","MyINFRA mempunyai pelbagai modul bagi membantu pengurusan aset. Apakah tujuan modul-modul ini?",["Menguruskan aset mengikut fungsi dan proses pengurusan masing-masing","Menguruskan akaun media sosial jabatan","Menguruskan jadual cuti pegawai","Menguruskan aktiviti sukan jabatan"],"Setiap modul menyokong satu fungsi dan proses pengurusan aset, contohnya penerimaan, penyenggaraan dan penilaian."],
+  ["modul","Jika ingin merekodkan maklumat penerimaan dan pendaftaran aset, modul manakah yang berkaitan?",["PTRA – Penerimaan & Pendaftaran","PNA – Penilaian","KWGN – Kewangan","PLPH – Pelupusan"],"Maklumat penerimaan dan pendaftaran aset direkodkan dalam modul PTRA – Penerimaan & Pendaftaran."],
+  ["modul","Jika ingin mengetahui maklumat berkaitan operasi dan penyenggaraan aset, modul manakah yang perlu dirujuk?",["OPA – Operasi & Penyenggaraan","PGSN – Pengurusan","PNA – Penilaian","PTRA – Penerimaan & Pendaftaran"],"Maklumat operasi dan penyenggaraan aset dirujuk dalam modul OPA – Operasi & Penyenggaraan."],
+  ["pengenalan","Dalam MyINFRA, aset jalan dan aset bangunan dikategorikan sebagai…",["Aset tak alih","Aset alih","Aset persendirian","Aset sementara"],"Jalan dan bangunan tidak boleh dipindahkan, jadi kedua-duanya ialah aset tak alih."],
+  ["amalan","Mengapa maklumat aset dalam MyINFRA perlu sentiasa dikemas kini?",["Supaya maklumat aset lebih tepat dan mudah dirujuk","Supaya pengguna perlu log masuk lebih kerap","Supaya semua rekod lama boleh dihapuskan","Supaya sistem mempunyai lebih banyak data tanpa tujuan"],"Maklumat yang dikemas kini menjadikan rekod aset tepat dan mudah dirujuk untuk membuat keputusan."],
+  ["pengenalan","Siapakah yang boleh menggunakan sistem MyINFRA?",["Pengguna yang diberikan akses mengikut peranan dan tanggungjawab","Semua orang tanpa sebarang kawalan akses","Pengguna media sosial sahaja","Orang awam tanpa pendaftaran"],"Akses MyINFRA diberikan kepada pengguna berdaftar mengikut peranan dan tanggungjawab masing-masing."],
+  ["modul","Jika sesuatu aset perlu melalui proses pelupusan, kehilangan atau hapus kira, modul manakah yang berkaitan?",["PKH – Pelupusan, Kehilangan & Hapus Kira","PGSN – Pengurusan","PNA – Penilaian","PTRA – Penerimaan & Pendaftaran"],"Proses pelupusan, kehilangan dan hapus kira aset diuruskan dalam modul PKH – Pelupusan, Kehilangan & Hapus Kira."],
+  ["amalan","Apakah manfaat MyINFRA kepada pegawai yang menguruskan aset?",["Membolehkan pengurusan maklumat aset dilakukan secara lebih sistematik","Menghapuskan keperluan pegawai menguruskan aset","Menggantikan semua proses pengurusan aset tanpa tindakan pengguna","Membolehkan semua aset dilupuskan secara automatik"],"MyINFRA membantu pegawai mengurus maklumat aset dengan lebih sistematik; pegawai masih memainkan peranan utama."],
+  ["pengenalan","Jika terdapat jalan raya yang berada di bawah seliaan JKR, apakah jenis aset yang boleh direkodkan dalam MyINFRA?",["Aset Jalan","Aset Perabot","Aset ICT","Aset Kenderaan"],"Jalan raya direkodkan sebagai Aset Jalan dalam MyINFRA."],
+  ["pengenalan","Apakah maksud DPA dalam pengurusan aset jalan?",["Daftar Premis Aset","Daftar Pengguna Aset","Daftar Pengurusan Awam","Daftar Pengurusan Aset"],"DPA bermaksud Daftar Premis Aset. Setiap aset didaftarkan dengan nombor DPA supaya mudah dikenal pasti dan dirujuk."],
+  ["pengenalan","Apakah tujuan rekod aset diwujudkan dalam sistem MyINFRA?",["Untuk menyimpan maklumat aset bagi tujuan pengurusan dan rujukan","Untuk menyimpan maklumat peribadi pegawai sahaja","Untuk merekodkan kehadiran mesyuarat","Untuk menyimpan rekod tuntutan perjalanan"],"Rekod aset menyimpan maklumat aset supaya ia boleh diurus dan dirujuk."],
+  ["modul","Jika ingin melihat atau menguruskan maklumat kewangan berkaitan aset, modul manakah yang berkaitan?",["KWGN – Kewangan","OPA – Operasi & Penyenggaraan","PTRA – Penerimaan & Pendaftaran","PGSN – Pengurusan"],"Maklumat kewangan berkaitan aset diuruskan dalam modul KWGN – Kewangan."],
+  ["pengenalan","Antara berikut, yang manakah merupakan contoh aset bangunan?",["Bangunan pejabat kerajaan","Lebuh raya","Jalan persekutuan","Lorong jalan"],"Bangunan pejabat kerajaan ialah aset bangunan; lebuh raya, jalan persekutuan dan lorong ialah aset jalan."],
+  ["amalan","Apakah kepentingan penyenggaraan aset?",["Memastikan aset berada dalam keadaan baik dan berfungsi","Mengurangkan rekod aset dalam sistem","Mengelakkan semua pegawai daripada menggunakan aset","Memastikan aset sentiasa ditukar setiap tahun"],"Penyenggaraan memastikan aset kekal dalam keadaan baik dan berfungsi."],
+  ["amalan","Apakah yang perlu dilakukan sekiranya maklumat aset yang dipaparkan dalam sistem tidak tepat?",["Semak dan lakukan pembetulan atau kemas kini mengikut prosedur yang ditetapkan","Abaikan maklumat tersebut","Padam semua maklumat aset","Buat rekod aset baharu tanpa semakan"],"Maklumat yang tidak tepat perlu disemak dan dibetulkan atau dikemas kini mengikut prosedur yang ditetapkan."],
+  ["modul","Apakah fungsi modul PNA – Penilaian dalam MyINFRA?",["Menguruskan penilaian aset","Menguruskan rekod cuti","Menguruskan akaun emel","Menguruskan rekod kehadiran"],"Modul PNA – Penilaian menguruskan penilaian aset."],
+  ["pengenalan","Mengapa pengguna MyINFRA diberikan peranan dan akses yang berbeza?",["Untuk memastikan fungsi sistem dapat diakses mengikut tanggungjawab pengguna","Untuk mengehadkan penggunaan sistem kepada satu modul sahaja","Untuk mengelakkan semua pengguna daripada melihat rekod aset","Untuk membolehkan semua pengguna mempunyai akses pentadbir"],"Peranan dan akses yang berbeza memastikan setiap pengguna menggunakan fungsi yang sesuai dengan tanggungjawabnya."],
+  ["pengenalan","MyINFRA membantu pengurusan aset kerajaan melalui…",["Pengurusan maklumat aset secara berpusat dan sistematik","Pengurusan permainan digital","Pengurusan media sosial","Pengurusan pembelian peribadi"],"MyINFRA mengurus maklumat aset kerajaan secara berpusat dan sistematik."]
 ];
 
 const $app = document.getElementById("app");
@@ -557,7 +583,8 @@ const SAY = {
 };
 
 let S = null, tick = null;
-let NAME = "", EMAIL = "";  // per player, memory only (shared roadshow laptop)
+let NAME = "", EMAIL = "", HEARD = "", SOURCE = "", DEPT = "";  // per player, memory only (shared roadshow laptop)
+const resetPlayer = () => { NAME = ""; EMAIL = ""; HEARD = ""; SOURCE = ""; DEPT = ""; };
 const nm = () => NAME || "Rakan";
 
 /* ---------- Visual-novel scenes ----------
@@ -568,12 +595,12 @@ const STORY = {
     ["my", "wave", "Selamat datang ke MyINFRA! Saya AMy."],
     ["in", "wave", "Dan saya AMyIN. Kami akan bawa anda berkenalan dengan sistem ini."],
     ["my", "speech", "Sebelum kita mula, boleh kami tahu nama anda?", "name"],
-    ["in", "affirm", "Selamat berkenalan, {nama}! Mari mula dengan asas."],
-    ["my", "speech", "MyINFRA ialah Sistem Pengurusan Fasiliti Bersepadu KKR untuk mengurus, memantau dan melapor aset kerajaan."],
-    ["in", "speech", "Buat masa ini ada dua jenis aset: bangunan dan jalan. Setiap aset ada nombor DPA, iaitu Daftar Premis Aset."],
-    ["my", "speech", "Selepas log masuk, dashboard Maklumat Eksekutif memberi ringkasan semua aset. Ada juga Peta Jalan dan Carian Pantas DPA."],
-    ["in", "thinking", "Kitaran hayat aset pula: Penerimaan & Pendaftaran, Operasi & Penyenggaraan, Penilaian, Naik Taraf, dan akhirnya Pelupusan."],
-    ["my", "speech", "Setiap pelan bergerak dari Draf ke Semakan, Pengesahan dan Selesai. Kalau perlu dibaiki, statusnya Pembetulan."],
+    ["in", "affirm", "Terima kasih, {nama}! Mari mula dengan asas."],
+    ["my", "speech", "MyINFRA ialah Sistem Pengurusan Fasiliti Bersepadu KKR. Ia membantu mengurus aset tak alih kerajaan secara berpusat dan sistematik."],
+    ["in", "speech", "Buat masa ini ada dua jenis aset: bangunan, seperti bangunan pejabat kerajaan, dan jalan, seperti jalan raya."],
+    ["my", "speech", "Setiap modul ada fungsinya: PTRA – Penerimaan & Pendaftaran, OPA – Operasi & Penyenggaraan dan PNA – Penilaian."],
+    ["in", "thinking", "Ada juga KWGN – Kewangan, serta PKH – Pelupusan, Kehilangan & Hapus Kira untuk aset di hujung hayatnya."],
+    ["my", "speech", "Pengguna diberi akses mengikut peranan masing-masing. Maklumat aset pula mesti sentiasa dikemas kini supaya tepat."],
     ["in", "up", "Sekarang giliran {nama}! {n} soalan, {n} hentian dari KM 0 ke destinasi."],
     ["my", "affirm", "Jawab cepat untuk bonus, dan jawab betul berturut-turut untuk mata berganda. Sedia, {nama}?"]
   ]}
@@ -608,7 +635,10 @@ function story(route) {
   const sc = STORY[route];
   let lines = sc.lines.slice();
   const ni = lines.findIndex(l => l[3] === "name");
-  if (GOOGLE.fields.email && ni >= 0) lines.splice(ni + 1, 0, ["in", "speech", "Satu lagi, {nama}: mahu tinggalkan emel? Ini pilihan sahaja.", "email"]);
+  if (ni >= 0) lines.splice(ni + 1, 0,
+    ["in", "speech", "Satu lagi: mahu tinggalkan emel? Ini untuk penjanaan sijil sahaja sekiranya {nama} inginkan sijil!", "email"],
+    ["my", "speech", "{nama}, pernah dengar tentang MyINFRA sebelum ini?", "heard"],
+    ["in", "speech", "Akhir sekali, anda dari jabatan mana? Ini pun pilihan sahaja.", "dept"]);
   const seed = Object.keys(STORY).indexOf(route) + 3;
   const OFFICE = sc.scene === "office";
   $app.className = "wrap s-vn";
@@ -641,6 +671,7 @@ function story(route) {
   function show(i) {
     const [who, p, raw, ask] = lines[i];
     const sp = SPK[who], other = who === "in" ? "my" : "in";
+    document.querySelectorAll(".choicewrap").forEach(n => n.remove());
     const el = document.getElementById("sp-" + who), img = el.querySelector("img");
     if (!OFFICE) img.src = spriteSrc(who, p);   // office scene: one drawing per character
     el.classList.remove("idle", "talk"); void el.offsetWidth; el.classList.add("talk");
@@ -657,7 +688,7 @@ function story(route) {
     document.querySelectorAll("#dots i").forEach((d, k) => d.classList.toggle("on", k <= i));
     V.full = raw.replace(/\{nama\}/g, nm()).replace(/\{n\}/g, ROUNDS);
     const txt = document.getElementById("txt"), extra = document.getElementById("extra"), more = document.getElementById("more");
-    extra.innerHTML = ""; V.waitName = ask === "name" || ask === "email";
+    extra.innerHTML = ""; V.waitName = !!ask;
     const last = i === lines.length - 1;
     more.textContent = last ? "Mula kuiz ▸" : "klik / Enter ▸";
     const done = () => {
@@ -667,7 +698,7 @@ function story(route) {
         more.hidden = true;
         const lineNo = i;
         // let the player read the question in the bubble, then open the pop-up
-        setTimeout(() => { if (VN && V.i === lineNo && V.waitName) (ask === "name" ? askName : askEmail)(); }, reduce ? 0 : 450);
+        setTimeout(() => { if (VN && V.i === lineNo && V.waitName) ({ name: askName, email: askEmail, heard: askHeard, dept: askDept })[ask](); }, reduce ? 0 : 450);
       } else more.hidden = false;
     };
     clearInterval(V.timer);
@@ -687,31 +718,47 @@ function story(route) {
         <input id="name-input" maxlength="24" placeholder="Nama anda" value="${esc(NAME)}" autocomplete="given-name" aria-labelledby="modal-title">
         <button class="btn" type="submit">Teruskan ▸</button>
       </form>
-      <p class="modal-note">Nama ini akan dipaparkan di papan pendahulu. Gunakan nama panggilan jika mahu.</p>`);
-    const inp = m.querySelector("#name-input");
-    m.querySelector("#nameform").onsubmit = e => { e.preventDefault(); NAME = inp.value.trim().slice(0, 24); finishAsk(); };
+      <p class="modal-note" id="name-note">Nama ini akan dipaparkan di papan pendahulu. Setiap nama hanya boleh bermain sekali.</p>`);
+    const inp = m.querySelector("#name-input"), note = m.querySelector("#name-note"), btn = m.querySelector("#nameform .btn");
+    const bad = msg => { note.textContent = msg; note.classList.add("bad"); inp.focus(); inp.select(); };
+    m.querySelector("#nameform").onsubmit = async e => {
+      e.preventDefault();
+      const v = inp.value.trim().replace(/\s+/g, " ").slice(0, 24);
+      if (v.length < 2) return bad("Sila masukkan nama anda (sekurang-kurangnya 2 huruf).");
+      btn.disabled = true; btn.textContent = "Menyemak…";
+      if (CONFIGURED) await refreshBoard();          // pick up names already in the Google Sheet
+      btn.disabled = false; btn.textContent = "Teruskan ▸";
+      if (nameUsed(v)) return bad(`Nama “${v}” sudah pernah bermain. Setiap peserta hanya boleh bermain sekali.`);
+      NAME = v; markNameUsed(v); finishAsk();
+    };
     inp.focus(); inp.select();
   }
+  // Ya / Tidak shown right in the speech bubble (and in the text box on phones) — no pop-up
+  function clearChoices() { document.querySelectorAll(".choicewrap").forEach(n => n.remove()); }
+  function inlineChoice(onYes, onNo) {
+    clearChoices();
+    [document.getElementById("bubble"), document.getElementById("extra")].filter(Boolean).forEach(t => {
+      const w = document.createElement("div"); w.className = "choicewrap";
+      w.innerHTML = `<button class="btn" type="button" data-c="y">Ya</button><button class="btn ghost" type="button" data-c="n">Tidak</button>`;
+      w.onclick = e => e.stopPropagation();
+      w.querySelectorAll("button").forEach(btn => btn.onclick = e => { e.stopPropagation(); clearChoices(); (btn.dataset.c === "y" ? onYes : onNo)(); });
+      t.appendChild(w);
+    });
+    const vis = [...document.querySelectorAll(".choicewrap .btn")].find(x => x.offsetParent);
+    if (vis) vis.focus({ preventScroll: true });
+  }
+
   function askEmail() {
-    const m = openModal(`
-      <img class="modal-face" src="${pose("amyin", "speech")}" alt="">
-      <h2 id="modal-title">Mahu tinggalkan emel anda?</h2>
-      <p class="modal-note">Pilihan sahaja. Emel hanya digunakan oleh pasukan MyINFRA untuk menghubungi anda (cth. pemenang hadiah) dan tidak dipaparkan di papan pendahulu.</p>
-      <div class="modal-choice">
-        <button class="btn" type="button" id="email-yes">Ya</button>
-        <button class="btn ghost" type="button" id="email-no">Tidak</button>
-      </div>`);
-    m.querySelector("#email-no").onclick = () => { EMAIL = ""; finishAsk(); };
-    m.querySelector("#email-yes").onclick = () => {
-      m.querySelector(".modal-body").innerHTML = `
+    inlineChoice(() => {
+      const m = openModal(`
         <img class="modal-face" src="${pose("amyin", "up")}" alt="">
         <h2 id="modal-title">Masukkan emel anda</h2>
         <form id="emailform" class="modal-form" novalidate>
           <input id="email-input" type="email" maxlength="80" placeholder="nama@contoh.com" value="${esc(EMAIL)}" autocomplete="email" inputmode="email" aria-labelledby="modal-title">
           <button class="btn" type="submit">Simpan ▸</button>
         </form>
-        <p class="modal-note" id="email-note">Tidak dipaparkan di papan pendahulu.</p>
-        <button class="linkbtn" type="button" id="email-back">Tak jadi, teruskan tanpa emel</button>`;
+        <p class="modal-note" id="email-note">Emel ini untuk penjanaan sijil sahaja dan tidak dipaparkan di papan pendahulu.</p>
+        <button class="linkbtn" type="button" id="email-back">Tak jadi, teruskan tanpa emel</button>`);
       const inp = m.querySelector("#email-input");
       m.querySelector("#email-back").onclick = () => { EMAIL = ""; finishAsk(); };
       m.querySelector("#emailform").onsubmit = e => {
@@ -722,8 +769,44 @@ function story(route) {
         EMAIL = v; finishAsk();
       };
       inp.focus();
-    };
-    m.querySelector("#email-yes").focus();
+    }, () => { EMAIL = ""; finishAsk(); });
+  }
+
+  function askHeard() {
+    inlineChoice(() => {
+      HEARD = "Ya";
+      const opts = ["Taklimat / latihan", "Rakan sekerja", "Emel / pekeliling rasmi", "Media sosial", "Laman web KKR / JKR", "Roadshow / pameran"];
+      const m = openModal(`
+        <img class="modal-face" src="${pose("amy", "up")}" alt="">
+        <h2 id="modal-title">Dari mana anda mengetahuinya?</h2>
+        <p class="modal-note">Pilihan sahaja.</p>
+        <div class="chips-pick">${opts.map(o => `<button class="pick" type="button" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+        <form id="srcform" class="modal-form">
+          <input id="src-input" maxlength="60" placeholder="Lain-lain (nyatakan)" aria-label="Lain-lain, nyatakan">
+          <button class="btn" type="submit">Teruskan ▸</button>
+        </form>
+        <button class="linkbtn" type="button" id="src-skip">Langkau</button>`);
+      m.querySelectorAll(".pick").forEach(b => b.onclick = () => { SOURCE = b.dataset.v; finishAsk(); });
+      m.querySelector("#src-skip").onclick = () => { SOURCE = ""; finishAsk(); };
+      m.querySelector("#srcform").onsubmit = e => { e.preventDefault(); SOURCE = m.querySelector("#src-input").value.trim().slice(0, 60); finishAsk(); };
+      m.querySelector(".pick").focus();
+    }, () => { HEARD = "Tidak"; SOURCE = ""; finishAsk(); });
+  }
+
+  function askDept() {
+    const m = openModal(`
+      <img class="modal-face" src="${pose("amyin", "speech")}" alt="">
+      <h2 id="modal-title">Anda dari jabatan mana?</h2>
+      <form id="deptform" class="modal-form">
+        <input id="dept-input" maxlength="80" placeholder="cth. JKR Daerah Seremban" value="${esc(DEPT)}" autocomplete="organization" aria-labelledby="modal-title">
+        <button class="btn" type="submit">Teruskan ▸</button>
+      </form>
+      <p class="modal-note">Pilihan sahaja. Tidak dipaparkan di papan pendahulu.</p>
+      <button class="linkbtn" type="button" id="dept-skip">Langkau</button>`);
+    const inp = m.querySelector("#dept-input");
+    m.querySelector("#deptform").onsubmit = e => { e.preventDefault(); DEPT = inp.value.trim().slice(0, 80); finishAsk(); };
+    m.querySelector("#dept-skip").onclick = () => { DEPT = ""; finishAsk(); };
+    inp.focus();
   }
 
   function adv() {
@@ -757,7 +840,8 @@ const GOOGLE = {
   formUrl: "https://docs.google.com/forms/d/e/1FAIpQLSfEZnKPbtAoPNIdjh4xrXM2IX6osZ8hpKHuMygAUMtTESSHEQ/formResponse",
   // entry IDs of the form questions (from the pre-filled link)
   fields: { name: "entry.754652057", score: "entry.784871634", correct: "entry.1033911577",
-            device: "entry.1655919683", event: "entry.799767730", email: "entry.1218792969" },
+            device: "entry.1655919683", event: "entry.799767730", email: "entry.1218792969",
+            heard: "entry.1837552198", source: "entry.1191455934", dept: "entry.1601937594" },
   // The "Papan" tab of the response Sheet, published to the web as CSV
   boardCsv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQs-uoZlzqvXH-wCxP5-RGwH-uVMHxRXYZKn-y2MAGY1ABPUmU0-Ss0oddGxbLqqx9z2hJZW6_f_7_U/pub?gid=176256613&single=true&output=csv",
   event: "Roadshow MyINFRA 2026"    // used until the Sheet's own event name (Papan!G2) has loaded
@@ -766,7 +850,21 @@ const CONFIGURED = !!(GOOGLE.formUrl && GOOGLE.boardCsv && GOOGLE.fields.name &&
 const HOSTED = /^https?:$/.test(location.protocol);
 const BOARD_KEY = "myinfra-intro-board", QUEUE_KEY = "myinfra-intro-queue", PENDING_KEY = "myinfra-intro-pending";
 const PENDING_MS = 15 * 60 * 1000;   // the published Sheet refreshes every ~5 min; show our own new scores meanwhile
-const NET = { online: false, base: [], list: [], total: 0, shownTotal: 0, event: GOOGLE.event };
+const NET = { online: false, base: [], list: [], total: 0, shownTotal: 0, event: GOOGLE.event, names: [] };
+
+// One game per name: names used on this device + every name already in the Sheet (Papan column I)
+const USED_KEY = "myinfra-used-names";
+const normName = n => String(n || "").trim().replace(/\s+/g, " ").toLowerCase();
+function usedHere() { const u = store.get(USED_KEY) || {}; return u[NET.event] || []; }
+function markNameUsed(n) {
+  const u = store.get(USED_KEY) || {}, k = NET.event, list = u[k] || [], v = normName(n);
+  if (!list.includes(v)) list.push(v);
+  u[k] = list.slice(-2000); store.set(USED_KEY, u);
+}
+function nameUsed(n) {
+  const v = normName(n);
+  return usedHere().includes(v) || NET.names.includes(v) || NET.base.some(e => normName(e.n) === v);
+}
 const IS_PHONE = matchMedia("(max-width: 900px) and (pointer: coarse)").matches;
 const getBoard = () => store.get(BOARD_KEY) || {};
 function addLocal(route, entry) {
@@ -814,6 +912,8 @@ async function refreshBoard() {
       .map(c => ({ n: c[0].trim().slice(0, 24), s: Math.round(+c[1]), p: Math.round((+c[2] || 0) / ROUNDS * 100) }));
     NET.total = parseInt((rows[1] || [])[4], 10) || NET.base.length;
     NET.event = ((rows[1] || [])[6] || "").trim() || GOOGLE.event;
+    // Papan column I: every name that has played this event (optional; see PANDUAN-SETUP.md)
+    NET.names = rows.slice(1).map(c => normName(c[8])).filter(Boolean);
     NET.online = true; mergeBoard(); flushQueue();
   } catch { NET.online = false; }
   return NET.online;
@@ -824,6 +924,9 @@ async function postForm(e) {
   if (f.device) body.append(f.device, e.d || (IS_PHONE ? "telefon" : "laptop"));
   if (f.event) body.append(f.event, e.e || NET.event);
   if (f.email && e.m) body.append(f.email, e.m);
+  if (f.heard && e.h) body.append(f.heard, e.h);
+  if (f.source && e.src) body.append(f.source, e.src);
+  if (f.dept && e.dp) body.append(f.dept, e.dp);
   // Google Forms gives no readable reply to other sites ("no-cors"): a resolved fetch means it was sent.
   await timedFetch(GOOGLE.formUrl, { method: "POST", mode: "no-cors", body });
 }
@@ -836,7 +939,8 @@ function addPending(e) {
 async function submitScore(entry, email) {
   if (!CONFIGURED) return false;
   entry.d = IS_PHONE ? "telefon" : "laptop"; entry.e = NET.event;
-  const payload = Object.assign({}, entry, email ? { m: email } : {});   // email goes to the form only
+  // personal details go to the form only (never into the on-device leaderboard)
+  const payload = Object.assign({}, entry, { m: email || "", h: HEARD, src: SOURCE, dp: DEPT });
   try { await postForm(payload); addPending(entry); return true; }
   catch { queueEntry(payload); return false; }   // kept on this device only until it can be sent
 }
@@ -901,7 +1005,7 @@ function home() {
       <section class="ts-center">
         ${LOGOS}
         <span class="ts-kicker">Pengenalan sistem · Kuiz interaktif</span>
-        <h1 class="ts-title">Jelajah <em>MyINFRA</em></h1>
+        <h1 class="ts-title">Jelajah <em>MyINFRA</em><span class="ts-with">bersama</span></h1>
         <div class="cast">
           <figure class="castcard"><img src="${pose("amyin","wave")}" alt="AMyIN melambai"><figcaption>AMyIN</figcaption></figure>
           <figure class="castcard"><img src="assets/amy-wave-left.png" alt="AMy melambai"><figcaption>AMy</figcaption></figure>
@@ -909,7 +1013,7 @@ function home() {
         <p class="ts-lead">Baru mengenali MyINFRA? AMyIN dan AMy akan memperkenalkan asas sistem ini, kemudian menguji anda dengan soalan ringkas.</p>
         <button class="play" id="go">
           <span class="play-main">Mula ▸</span>
-          <span class="play-sub">E0 · Pengenalan MyINFRA · ${ROUNDS} soalan · ±5 minit</span>
+          <span class="play-sub">E0 · Pengenalan MyINFRA · ${ROUNDS} soalan · ±3 minit</span>
         </button>
         ${bestTxt("all")}
         <div class="rules">
@@ -926,8 +1030,8 @@ function home() {
   document.getElementById("boardslot").replaceWith(boardWidget("all"));
   document.getElementById("fs").onclick = toggleFS;
   document.getElementById("reset").onclick = () => {
-    document.getElementById("resetwrap").innerHTML = `<span class="confirm">Padam markah yang disimpan di peranti ini? (Papan pusat diurus dalam Google Sheet) <button class="smallbtn" id="yes">Ya, padam</button><button class="smallbtn" id="no">Batal</button></span>`;
-    document.getElementById("yes").onclick = () => { store.set(BOARD_KEY, {}); home(); };
+    document.getElementById("resetwrap").innerHTML = `<span class="confirm">Padam markah dan senarai nama yang disimpan di peranti ini? (Papan pusat diurus dalam Google Sheet) <button class="smallbtn" id="yes">Ya, padam</button><button class="smallbtn" id="no">Batal</button></span>`;
+    document.getElementById("yes").onclick = () => { store.set(BOARD_KEY, {}); store.set(USED_KEY, {}); home(); };
     document.getElementById("no").onclick = home;
   };
   // live board + QR: refresh now and every 15 s while the start screen is showing
@@ -1076,6 +1180,17 @@ function next() {
   if (S.i < S.qs.length) ask(); else finish();
 }
 
+// Prize wheel badge in MyINFRA colours (decorative; the real wheel is at the booth)
+function wheelSVG() {
+  const cols = ["#0cbcd9", "#212f63", "#a7cf3a", "#2592eb", "#0cbcd9", "#212f63", "#a7cf3a", "#2592eb"];
+  const seg = cols.map((c, i) => {
+    const a0 = (i / 8) * 2 * Math.PI - Math.PI / 2, a1 = ((i + 1) / 8) * 2 * Math.PI - Math.PI / 2;
+    const p = (a) => `${(50 + 44 * Math.cos(a)).toFixed(2)} ${(50 + 44 * Math.sin(a)).toFixed(2)}`;
+    return `<path d="M50 50 L${p(a0)} A44 44 0 0 1 ${p(a1)} Z" fill="${c}"/>`;
+  }).join("");
+  return `<svg class="wheel" viewBox="0 0 100 108" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#fff" stroke="#212f63" stroke-width="3"/>${seg}<circle cx="50" cy="50" r="9" fill="#fff" stroke="#212f63" stroke-width="3"/><path d="M50 1 L43 -9 L57 -9 Z" transform="translate(0 10)" fill="#d64545" stroke="#212f63" stroke-width="2"/></svg>`;
+}
+
 function finish() {
   const n = S.qs.length, right = S.log.filter(l => l.ok).length, pct = Math.round(right / n * 100);
   const entry = { n: nm(), s: S.score, p: pct, t: Date.now(), c: right, q: n };
@@ -1091,6 +1206,23 @@ function finish() {
   $app.innerHTML = `
     <section class="result">
       <span class="label">Destinasi tercapai · Pengenalan MyINFRA</span>
+      ${right >= PRIZE_MIN ? `
+      <div class="prize win" role="status">
+        ${wheelSVG()}
+        <div class="prize-txt">
+          <span class="prize-kicker">${right}/${n} betul · Tahniah, ${esc(nm())}!</span>
+          <h2>Anda layak memutar Roda Hadiah!</h2>
+          <p>Tunjukkan skrin ini kepada petugas MyINFRA di kaunter untuk memutar roda.</p>
+        </div>
+      </div>` : `
+      <div class="prize miss" role="status">
+        ${wheelSVG()}
+        <div class="prize-txt">
+          <span class="prize-kicker">${right}/${n} betul</span>
+          <h2>Hampir! Perlu ${PRIZE_MIN} daripada ${n} jawapan betul untuk memutar Roda Hadiah.</h2>
+          <p>Terima kasih kerana mencuba! Semak penjelasan setiap jawapan di bawah.</p>
+        </div>
+      </div>`}
       <div class="res-top"><div class="res-main">
       <div class="grade">
         <img class="pop" src="${pose(host.id, p)}" alt="${host.name}">
@@ -1109,7 +1241,6 @@ function finish() {
       </div>
       <div class="row">
         <button class="btn" id="nextp">Pemain seterusnya</button>
-        <button class="btn ghost" id="again">Main semula</button>
         <button class="btn ghost" id="menu">Halaman utama</button>
       </div>
       </div><aside><div id="boardslot"></div></aside></div>
@@ -1123,9 +1254,8 @@ function finish() {
           </div>`).join("")}
       </div>
     </section>`;
-  document.getElementById("again").onclick = () => start(S.route);
   document.getElementById("menu").onclick = home;
-  document.getElementById("nextp").onclick = () => { NAME = ""; EMAIL = ""; home(); };
+  document.getElementById("nextp").onclick = () => { resetPlayer(); home(); };
   document.getElementById("boardslot").replaceWith(boardWidget(S.route, { t: entry.t }));
   window.scrollTo({ top: 0 });
 
@@ -1177,7 +1307,7 @@ document.addEventListener("keydown", e => {
 const IDLE_MS = 120000; let lastInput = Date.now();
 ["pointerdown", "keydown", "wheel", "touchstart"].forEach(ev => document.addEventListener(ev, () => lastInput = Date.now(), { passive: true }));
 setInterval(() => {
-  if ((S || VN) && Date.now() - lastInput > IDLE_MS) { NAME = ""; EMAIL = ""; home(); lastInput = Date.now(); }
+  if ((S || VN) && Date.now() - lastInput > IDLE_MS) { resetPlayer(); home(); lastInput = Date.now(); }
 }, 5000);
 
 home();
