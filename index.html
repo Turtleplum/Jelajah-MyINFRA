@@ -595,12 +595,13 @@ const STORY = {
     ["my", "wave", "Selamat datang ke MyINFRA! Saya AMy."],
     ["in", "wave", "Dan saya AMyIN. Kami akan bawa anda berkenalan dengan sistem ini."],
     ["my", "speech", "Sebelum kita mula, boleh kami tahu nama anda?", "name"],
-    ["in", "affirm", "Terima kasih, {nama}! Mari mula dengan asas."],
-    ["my", "speech", "MyINFRA ialah Sistem Pengurusan Fasiliti Bersepadu KKR. Ia membantu mengurus aset tak alih kerajaan secara berpusat dan sistematik."],
-    ["in", "speech", "Buat masa ini ada dua jenis aset: bangunan, seperti bangunan pejabat kerajaan, dan jalan, seperti jalan raya."],
-    ["my", "speech", "Setiap modul ada fungsinya: PTRA – Penerimaan & Pendaftaran, OPA – Operasi & Penyenggaraan dan PNA – Penilaian."],
-    ["in", "thinking", "Ada juga KWGN – Kewangan, serta PKH – Pelupusan, Kehilangan & Hapus Kira untuk aset di hujung hayatnya."],
-    ["my", "speech", "Pengguna diberi akses mengikut peranan masing-masing. Maklumat aset pula mesti sentiasa dikemas kini supaya tepat."],
+    ["in", "affirm", "Terima kasih, {nama}! Anda sudah kenal MyINFRA, jadi kita terus ke kuiz!", "", "known"],
+    ["in", "affirm", "Terima kasih, {nama}! Mari mula dengan asas.", "", "learn"],
+    ["my", "speech", "MyINFRA ialah Sistem Pengurusan Fasiliti Bersepadu KKR. Ia membantu mengurus aset tak alih kerajaan secara berpusat dan sistematik.", "", "learn"],
+    ["in", "speech", "Buat masa ini ada dua jenis aset: bangunan, seperti bangunan pejabat kerajaan, dan jalan, seperti jalan raya.", "", "learn"],
+    ["my", "speech", "Setiap modul ada fungsinya: PTRA – Penerimaan & Pendaftaran, OPA – Operasi & Penyenggaraan dan PNA – Penilaian.", "", "learn"],
+    ["in", "thinking", "Ada juga KWGN – Kewangan, serta PKH – Pelupusan, Kehilangan & Hapus Kira untuk aset di hujung hayatnya.", "", "learn"],
+    ["my", "speech", "Pengguna diberi akses mengikut peranan masing-masing. Maklumat aset pula mesti sentiasa dikemas kini supaya tepat.", "", "learn"],
     ["in", "up", "Sekarang giliran {nama}! {n} soalan, {n} hentian dari KM 0 ke destinasi."],
     ["my", "affirm", "Jawab cepat untuk bonus, dan jawab betul berturut-turut untuk mata berganda. Sedia, {nama}?"]
   ]}
@@ -812,8 +813,12 @@ function story(route) {
   function adv() {
     if (V.waitName) return;
     if (V.typing) { clearInterval(V.timer); V.done(); return; }
-    if (V.i >= lines.length - 1) { VN = null; start(route); return; }
-    show(++V.i);
+    // skip the basics for players who already know MyINFRA (and the "known" line for those who don't)
+    const skip = l => (l[4] === "learn" && HEARD === "Ya") || (l[4] === "known" && HEARD !== "Ya");
+    let nxt = V.i + 1;
+    while (nxt < lines.length && skip(lines[nxt])) nxt++;
+    if (nxt >= lines.length) { VN = null; start(route); return; }
+    V.i = nxt; show(nxt);
   }
   document.getElementById("stage").onclick = adv;
   document.getElementById("skip").onclick = () => { VN = null; start(route); };
