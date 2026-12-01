@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Roda Pintar MyINFRA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:ital,wght@0,700;1,700&display=swap">
+<style>
+:root{
+  --cyan:#0CBCD9; --navy:#212F63; --green:#A7CF3A; --ink:#1b2552; --tag:#f6cf3e; --paper:#dfe4ec; --gold:#f5b81c;
+  --comic:"Bangers",Impact,"Arial Narrow",sans-serif; --letter:"Comic Neue","Comic Sans MS",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{
+  background:#eef2f7; color:var(--ink); font-family:var(--letter); font-weight:700;
+  background-image:radial-gradient(rgba(12,188,217,.16) 1.4px,transparent 1.5px); background-size:18px 18px;
+  display:flex; flex-direction:column; align-items:center; padding:1.4vh 2vw 1.6vh; user-select:none; -webkit-user-select:none;
+}
+/* ---------- header ---------- */
+header{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(2px,.6vh,8px);z-index:2;text-align:center;
+  background:#fff;border:3.5px solid var(--ink);border-radius:22px 28px 20px 26px/26px 20px 28px 22px;box-shadow:5px 6px 0 var(--ink);
+  padding:clamp(8px,1.3vh,14px) clamp(18px,2.6vw,34px) clamp(6px,1vh,12px)}
+.htag{position:absolute;top:-17px;left:22px;transform:rotate(-4deg);background:var(--tag);border:3px solid var(--ink);
+  border-radius:10px 14px 9px 13px;padding:1px 14px 0;font-family:var(--comic);font-size:clamp(.95rem,2.2vh,1.3rem);letter-spacing:.06em;box-shadow:3px 3px 0 var(--ink)}
+header img{height:clamp(40px,8vh,84px);width:auto;display:block}
+header h1{font-family:var(--comic);font-weight:400;letter-spacing:.12em;font-size:clamp(1.2rem,3.6vh,2.1rem);line-height:1;color:var(--ink);text-transform:uppercase}
+header h1 em{font-style:normal;color:#0aa5c4}
+.sub{font-family:var(--letter);font-size:clamp(.75rem,1.7vh,1rem);color:#0784a0;letter-spacing:.04em;margin-top:2px;text-transform:uppercase}
+
+/* ---------- stage ---------- */
+#stage{position:relative;flex:1;width:100%;min-height:0;display:flex;align-items:center;justify-content:center;gap:clamp(4px,2vw,40px);z-index:1}
+.mascot{height:min(56vh,46vw);width:auto;flex:0 0 auto;pointer-events:none;
+  filter:drop-shadow(0 0 1.5px rgba(27,37,82,.6)) drop-shadow(0 6px 8px rgba(27,37,82,.2));transition:transform .35s cubic-bezier(.2,.9,.3,1.4)}
+.mascot.bump{transform:translateY(-10px) scale(1.05)}
+#wrap{position:relative;flex:0 0 auto;touch-action:none}
+#wheel{display:block;border-radius:50%;cursor:grab;touch-action:none;transition:transform .6s cubic-bezier(.2,.9,.3,1.2)}
+#wheel.grab{cursor:grabbing}
+#wrap::after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:8px 10px 0 var(--ink);z-index:-1}
+/* pointer sits on the RIGHT, pointing left — labels there read horizontally */
+#pointer{position:absolute;right:0;top:50%;width:12%;transform:translate(96%,-50%) rotate(90deg);transform-origin:50% 38%;z-index:3;pointer-events:none;
+  overflow:visible;filter:drop-shadow(3px -3px 0 var(--ink))}
+#pointer.hit{animation:wob .14s}
+@keyframes wob{50%{transform:translate(96%,-50%) rotate(74deg)}}
+#hint{position:absolute;left:50%;bottom:-2px;transform:translate(-50%,40%) rotate(-2deg);z-index:4;white-space:nowrap;pointer-events:none;
+  font-family:var(--comic);letter-spacing:.06em;font-size:clamp(.95rem,2.3vh,1.3rem);background:#fff;border:3px solid var(--ink);border-radius:12px 15px 11px 14px;
+  padding:2px 14px 0;box-shadow:3px 3px 0 var(--ink);transition:opacity .25s, transform .25s}
+#hint.hide{opacity:0;transform:translate(-50%,60%) rotate(-2deg)}
+#hint.warn{background:var(--tag);animation:shake .4s}
+@keyframes shake{25%{transform:translate(-54%,40%) rotate(-4deg)}75%{transform:translate(-46%,40%) rotate(1deg)}}
+
+/* ---------- button ---------- */
+#spin{z-index:2;font-family:var(--comic);font-size:clamp(1.6rem,4.6vh,2.6rem);letter-spacing:.08em;color:var(--ink);background:var(--tag);
+  border:3.5px solid var(--ink);border-radius:16px 20px 15px 19px;padding:.15em 1.6em 0;cursor:pointer;box-shadow:5px 5px 0 var(--ink);
+  transform:rotate(-2deg);transition:transform .12s, box-shadow .12s;margin-top:clamp(10px,2.4vh,24px)}
+#spin:hover:not(:disabled){transform:rotate(-2deg) translate(-2px,-2px);box-shadow:7px 7px 0 var(--ink)}
+#spin:active:not(:disabled){transform:rotate(-2deg) translate(3px,3px);box-shadow:2px 2px 0 var(--ink)}
+#spin:disabled{filter:grayscale(.7);opacity:.6;cursor:not-allowed}
+#sound{position:fixed;top:1.2vh;right:1.2vw;z-index:6;background:#fff;border:3px solid var(--ink);border-radius:10px;box-shadow:2px 2px 0 var(--ink);
+  font-size:18px;padding:2px 8px;cursor:pointer}
+
+/* ---------- slow motion ---------- */
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:0;transition:opacity .8s;
+  background:radial-gradient(ellipse at 50% 55%,transparent 30%,rgba(27,37,82,.55) 70%,rgba(10,14,35,.85) 100%)}
+body.slowmo #vignette{opacity:1}
+body.slowmo #wheel{transform:scale(1.07)}
+body.slowmo #pointer{filter:drop-shadow(3px -3px 0 var(--ink)) drop-shadow(0 0 14px #ffd84a)}
+body.slowmo #spin{visibility:hidden}
+#slowtxt{position:fixed;left:50%;bottom:1.2vh;z-index:7;pointer-events:none;font-family:var(--comic);letter-spacing:.08em;white-space:nowrap;
+  font-size:clamp(1.6rem,6vh,3.6rem);color:var(--tag);-webkit-text-stroke:2px var(--ink);text-shadow:4px 4px 0 var(--ink);
+  transform:translate(-50%,0) scale(.4) rotate(-5deg);opacity:0;transition:transform .5s cubic-bezier(.2,.9,.3,1.5),opacity .3s}
+body.slowmo #slowtxt{opacity:1;transform:translate(-50%,0) scale(1) rotate(-5deg);animation:throb .9s ease-in-out infinite .5s}
+@keyframes throb{50%{transform:translate(-50%,0) scale(1.08) rotate(-3deg)}}
+body.slowmo .mascot{transform:scale(1.04) translateY(-4px)}
+
+/* ---------- modal ---------- */
+#modal{position:fixed;inset:0;background:rgba(27,37,82,.55);display:none;align-items:center;justify-content:center;z-index:10;padding:2vh 3vw}
+#modal.show{display:flex}
+.card{position:relative;background:var(--paper);color:var(--ink);border:3.5px solid var(--ink);border-radius:30px 38px 28px 36px/34px 28px 38px 30px;
+  box-shadow:7px 8px 0 var(--ink);width:min(880px,96vw);max-height:94vh;overflow:auto;padding:4.4vh 3vw 3vh;text-align:center;animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
+.card::after{content:"";position:absolute;inset:7px;border:1.5px solid var(--ink);border-radius:24px 32px 22px 30px/28px 22px 32px 24px;opacity:.3;pointer-events:none}
+.card.gold{background:linear-gradient(160deg,#fff6cf,#f6cf3e)}
+@keyframes pop{from{transform:scale(.6) rotate(-4deg);opacity:0}}
+.tag{display:inline-block;transform:rotate(-3deg);background:var(--tag);color:var(--ink);border:3px solid var(--ink);border-radius:10px 14px 9px 13px;
+  font-family:var(--comic);letter-spacing:.07em;padding:2px 16px 0;font-size:clamp(1rem,2.4vh,1.4rem);box-shadow:3px 3px 0 var(--ink);margin-bottom:1.8vh}
+.card.gold .tag{background:#fff}
+.q{font-size:clamp(1.05rem,3vh,1.7rem);line-height:1.35;margin-bottom:1.8vh}
+.opt{display:flex;gap:.7em;align-items:center;width:100%;text-align:left;font-family:var(--letter);font-weight:700;font-size:clamp(.95rem,2.6vh,1.45rem);color:var(--ink);
+  background:#fff;border:3px solid var(--ink);border-radius:14px 17px 13px 16px;box-shadow:3px 3px 0 var(--ink);padding:1.2vh 1.2vw;margin:1.2vh 0;cursor:pointer;transition:transform .12s}
+.opt:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
+.opt b{flex:0 0 auto;display:grid;place-items:center;width:1.8em;height:1.8em;border:2.5px solid var(--ink);border-radius:8px;background:var(--cyan);color:#fff;font-family:var(--comic);font-weight:400}
+.opt.ok{background:var(--green)}
+.opt.bad{background:#f39a9a}
+.opt:disabled{cursor:default}
+.big{font-family:var(--comic);font-weight:400;letter-spacing:.05em;font-size:clamp(2rem,7vh,4rem);line-height:1.05;margin:1vh 0}
+.win{color:var(--ink)}
+.lose{color:#0784a0}
+.msg{font-size:clamp(1rem,2.8vh,1.5rem);margin:1vh 0 2.2vh;line-height:1.4}
+.res-row{display:flex;align-items:center;justify-content:center;gap:2vw}
+.res-row img{height:clamp(110px,24vh,230px);width:auto;filter:drop-shadow(0 0 1.5px rgba(27,37,82,.6))}
+.btn{font-family:var(--comic);font-size:clamp(1.3rem,3.6vh,2rem);letter-spacing:.07em;color:var(--ink);background:var(--tag);border:3.5px solid var(--ink);
+  border-radius:14px 18px 13px 17px;padding:.15em 1.2em 0;cursor:pointer;margin:.8vh .6vw;box-shadow:4px 4px 0 var(--ink)}
+.card.gold .btn{background:#fff}
+.btn.alt{background:var(--green)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:20}
+
+@media (max-aspect-ratio:1/1){
+  .mascot{display:none}
+  header{max-width:100%;padding:12px 16px 8px}
+  header img{height:clamp(34px,11vw,60px)}
+}
+.mascot{max-width:24vw;object-fit:contain}
+@media (prefers-reduced-motion:reduce){ body.slowmo #slowtxt{animation:none} }
+</style>
+</head>
+<body>
+<div id="vignette"></div>
+<button id="sound" title="Bunyi">🔊</button>
+<header>
+  <span class="htag">BOOTH MyINFRA</span>
+  <img src="assets/myinfra-wordmark.png" alt="MyINFRA">
+  <h1>Roda <em>Pintar</em></h1>
+</header>
+<div id="stage">
+  <img class="mascot" id="mL" src="assets/amyin-wave.png" alt="AMyIN">
+  <div id="wrap">
+    <svg id="pointer" viewBox="0 -10 60 90" overflow="visible" aria-hidden="true">
+      <path d="M30 76 L6 22 A26 26 0 1 1 54 22 Z" fill="#f6cf3e" stroke="#1b2552" stroke-width="5" stroke-linejoin="round"/>
+      <circle cx="30" cy="24" r="9" fill="#0CBCD9" stroke="#1b2552" stroke-width="4"/>
+    </svg>
+    <canvas id="wheel" aria-label="Roda hadiah — leret untuk memutar"></canvas>
+    <div id="hint">👆 Leret roda untuk memutar!</div>
+  </div>
+  <img class="mascot" id="mR" src="assets/amy-wave-left.png" alt="AMy">
+</div>
+<button id="spin">PUTAR!</button>
+<div id="slowtxt"></div>
+<div id="modal"><div class="card" id="card"></div></div>
+<canvas id="fx"></canvas>
+
+<script>
+// ============ SETTINGS ============
+const EXCL_PCT = 2;          // peluang Hadiah Eksklusif (%). Asal: 5%
+const NEAR_MISS = 0.35;      // kebarangkalian roda "hampir" kena Eksklusif bila jatuh di petak sebelah (untuk drama)
+const SLOWMO_MS = 3800;      // tempoh gerak perlahan sebelum/merentasi Hadiah Eksklusif
+
+// ============ DATA ============
+const SEG=[
+ {t:["★ HADIAH ★","EKSKLUSIF"],c:"#f6cf3e",fg:"#1b2552",type:"win",excl:true},
+ {t:["SOALAN KILAT","Kenali Aset"],c:"#0CBCD9",fg:"#fff",type:"quiz",cat:0},
+ {t:["CENDERAHATI","Misteri"],c:"#212F63",fg:"#fff",type:"win"},
+ {t:["SOALAN KILAT","Visi MyINFRA"],c:"#A7CF3A",fg:"#1b2552",type:"quiz",cat:1},
+ {t:["PUTAR","Sekali Lagi!"],c:"#ffffff",fg:"#1b2552",type:"bonus"},
+ {t:["SOALAN KILAT","Integriti Aset"],c:"#0CBCD9",fg:"#fff",type:"quiz",cat:2},
+ {t:["CABARAN","Tagline!"],c:"#212F63",fg:"#fff",type:"tagline"},
+ {t:["HADIAH","Saguhati"],c:"#A7CF3A",fg:"#1b2552",type:"consol"}
+];
+const EXCL=SEG.findIndex(s=>s.excl);
+const CATS=["Kenali Aset","Visi MyINFRA","Integriti Aset"];
+const Q=[[
+ ["Manakah antara berikut merupakan contoh Aset Tak Alih di bawah fokus MyINFRA?","Bangunan, jalan raya, dan jambatan","Komputer riba dan projektor","Kenderaan rasmi pejabat"],
+ ["Apakah nama kod rasmi untuk melabel komponen bangunan seperti lif dan sistem pendingin hawa berpusat?","Kod DAK (Daftar Aset Khusus)","Kod Harta Modal","Kod Siri Perabot"],
+ ["Apakah jenis bahan label yang wajib digunakan untuk aset di bilik enjin bersuhu tinggi atau kawasan luar yang lembap?","Plat aluminium atau besi tahan karat","Pelekat kertas biasa","Penanda dakwat kekal"],
+ ["Dalam pengurusan aset kerajaan, haiwan ternakan, tumbuhan, dan anjing pengesan dikategorikan sebagai apa?","Aset Hidup","Aset Alih","Aset Tak Alih"],
+ ["Apakah dokumen pekeliling yang mentadbir pengurusan Aset Tak Alih Kerajaan?","TPATA (Tatacara Pengurusan Aset Tak Alih)","TPA (Tatacara Pengurusan Aset Alih)","Akta Pengangkutan Jalan"]
+],[
+ ["Apakah maksud singkatan MyINFRA?","Sistem Pengurusan Fasiliti Bersepadu","Sistem Pengurusan Kewangan Awam","Sistem Pendaftaran Trafik Negara"],
+ ["Sebelum dijenamakan semula sebagai MyINFRA, apakah nama sistem rintis yang dibangunkan oleh KKR untuk kuarters?","Sistem eQKKR","Sistem e-Perolehan","Sistem MyTax"],
+ ["Apakah fasa pembangunan MyINFRA yang sedang berjalan secara aktif dari tahun 2024 hingga 2027?","MyINFRA 2.0","MyINFRA 1.0","MyINFRA 3.0"],
+ ["Apakah teknologi utama yang akan diintegrasikan dalam fasa MyINFRA 3.0 (2028–2030)?","Teknologi BIM (Building Information Modelling)","Rekod fail kertas manual","Sistem tiket automatik"],
+ ["Kementerian Kewangan melaksanakan peralihan rekod data jalan negeri ke MyINFRA daripada sistem lama yang bernama apa?","MARRIS","MyEG","HRMIS"]
+],[
+ ["Jika berlaku kehilangan atau kecurian aset kerajaan, laporan polis wajib dibuat dalam tempoh berapa lama?","24 Jam","7 Hari","1 Bulan"],
+ ["Mengikut Akta 133, premis kerajaan yang mencecah usia berapa tahun wajib diperiksa oleh jurutera struktur profesional?","10 Tahun","3 Tahun","25 Tahun"],
+ ["Apakah syarat paling penting semasa melantik Jawatankuasa Penyiasat bagi kes kehilangan aset?","Mestilah daripada unit lain dan tiada kaitan dengan kejadian","Mesti diketuai oleh penjaga bilik tersebut","Boleh dilantik sesiapa sahaja dari unit yang sama"],
+ ["Bagi premis sedia ada yang baru disewa atau diambil alih, pemeriksaan fizikal mesti dibuat sekurang-kurangnya berapa lama sebelum diduduki?","2 Minggu","1 Hari","6 Bulan"],
+ ["Apakah tindakan wajib terhadap perabot dan komputer (aset alih) sebelum sesebuah bangunan kerajaan yang usang dirobohkan?","Dikeluarkan dan diasingkan terlebih dahulu","Dirobohkan bersama bangunan","Ditinggalkan kepada kontraktor"]
+]];
+const bags=[[],[],[]];
+function nextQ(c){ if(!bags[c].length) bags[c]=[...Q[c].keys()].sort(()=>Math.random()-.5); return Q[c][bags[c].pop()]; }
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+// ============ AUDIO ============
+let AC=null,muted=false;
+function ac(){ if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}} if(AC&&AC.state==="suspended")AC.resume(); return AC; }
+function tone(f,d,type="sine",v=.2,delay=0,slide){
+  const a=ac(); if(!a||muted)return;
+  const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t); if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02);
+}
+let slowAudio=false;
+const tick=()=>{ if(slowAudio){tone(700,.09,"square",.12,0,300);tone(120,.12,"triangle",.25);} else {tone(1400,.04,"square",.12,0,700);tone(300,.03,"triangle",.15);} };
+const chime=()=>[523,659,784,1047,1319].forEach((f,i)=>{tone(f,.5,"sine",.22,i*.11);tone(f*2,.4,"triangle",.07,i*.11)});
+const fanfare=()=>{[392,523,659,784,1047,1319,1568].forEach((f,i)=>{tone(f,.6,"square",.09,i*.09);tone(f,.7,"sine",.2,i*.09)});[1047,1319,1568,2093].forEach((f,i)=>tone(f,1.2,"triangle",.12,.75+i*.02));};
+const sad=()=>{tone(330,.3,"sine",.2);tone(262,.5,"sine",.2,.25)};
+const aww=()=>{tone(440,.25,"triangle",.2,0,400);tone(392,.6,"triangle",.2,.25,300)};
+let beatT=null;
+function heartbeat(on){ clearInterval(beatT); if(!on)return; const b=()=>{tone(70,.18,"sine",.5,0,45);tone(65,.2,"sine",.4,.2,40)}; b(); beatT=setInterval(b,850); }
+document.getElementById("sound").onclick=e=>{muted=!muted;e.currentTarget.textContent=muted?"🔇":"🔊";};
+
+// ============ MASCOTS ============
+const mL=document.getElementById("mL"),mR=document.getElementById("mR");
+function pose(p){ // wave | speech | thinking | up | down | affirm
+  mL.src=`assets/amyin-${p}.png`; mR.src=`assets/amy-${p}-left.png`;
+  [mL,mR].forEach(m=>{m.classList.remove("bump");void m.offsetWidth;m.classList.add("bump");setTimeout(()=>m.classList.remove("bump"),350);});
+}
+["speech","thinking","up","down","affirm"].forEach(p=>{new Image().src=`assets/amyin-${p}.png`;new Image().src=`assets/amy-${p}-left.png`;});
+
+// ============ WHEEL DRAWING ============
+const cv=document.getElementById("wheel"),ctx=cv.getContext("2d"),N=SEG.length,A=2*Math.PI/N,TAU=Math.PI*2;
+const mod=(x,m)=>((x%m)+m)%m;
+let rot=0,size=500,lights=0,slowmo=false;
+const logo=new Image(); logo.src="assets/myinfra-wordmark.png"; logo.onload=()=>draw();
+const INK="#1b2552";
+function resize(){
+  const st=document.getElementById("stage"),showM=getComputedStyle(mL).display!=="none";
+  const wAvail=st.clientWidth*(showM?.56:.86);
+  size=Math.floor(Math.min(st.clientHeight*.9,wAvail));
+  // the pointer sticks out on the right: shift the wheel left so wheel + pointer stay centred
+  document.getElementById("wrap").style.marginRight=Math.round(size*.12)+"px";
+  const d=window.devicePixelRatio||1;
+  cv.width=cv.height=size*d;cv.style.width=cv.style.height=size+"px";
+  ctx.setTransform(d,0,0,d,0,0);draw();
+}
+function draw(){
+  const R=size/2,cx=R,cy=R,rim=R*.085,Rin=R-rim;
+  ctx.clearRect(0,0,size,size);
+  // rim
+  ctx.beginPath();ctx.arc(cx,cy,R-2,0,TAU);ctx.fillStyle=INK;ctx.fill();
+  // segments
+  for(let i=0;i<N;i++){
+    const a0=rot+i*A,s=SEG[i];
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,Rin,a0,a0+A);ctx.closePath();
+    ctx.fillStyle=s.c;ctx.fill();
+    if(s.excl){ // sunburst + sparkle on the exclusive slice
+      ctx.save();ctx.clip();
+      const g=ctx.createRadialGradient(cx,cy,R*.2,cx,cy,Rin);g.addColorStop(0,"#fff6cf");g.addColorStop(1,"#f5b81c");ctx.fillStyle=g;ctx.fill();
+      ctx.globalAlpha=.25;ctx.fillStyle="#fff";
+      for(let k=0;k<7;k++){const a=a0+(k+.25)*A/7;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,Rin,a,a+A/16);ctx.closePath();ctx.fill();}
+      ctx.restore();
+    } else if(s.c==="#ffffff"){ // halftone dots on the white slice
+      ctx.save();ctx.clip();ctx.fillStyle="rgba(12,188,217,.18)";
+      for(let y=0;y<size;y+=R*.06)for(let x=0;x<size;x+=R*.06){ctx.beginPath();ctx.arc(x,y,R*.008,0,TAU);ctx.fill();}
+      ctx.restore();
+    }
+    ctx.lineWidth=Math.max(3,R*.018);ctx.strokeStyle=INK;ctx.lineJoin="round";
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,Rin,a0,a0+A);ctx.closePath();ctx.stroke();
+    // label
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(a0+A/2);ctx.textAlign="right";ctx.textBaseline="middle";
+    const fs=R*.088,x=Rin-R*.06;
+    ctx.fillStyle=s.fg;
+    ctx.font=`400 ${fs*1.05}px Bangers, Impact, sans-serif`;
+    if(s.excl){ctx.lineWidth=R*.012;ctx.strokeStyle="#fff";}
+    s.t.forEach((l,k)=>{
+      const y=(k-(s.t.length-1)/2)*fs*1.12;
+      if(k===0){ctx.font=`400 ${fs*(s.type==="quiz"?.78:1.05)}px Bangers, Impact, sans-serif`;}
+      else{ctx.font=`700 ${fs*.9}px "Comic Neue","Comic Sans MS",sans-serif`;}
+      if(s.excl){ctx.font=`400 ${fs*1.08}px Bangers, Impact, sans-serif`;ctx.strokeText(l,x,y);}
+      ctx.fillText(l,x,y);
+    });
+    ctx.restore();
+  }
+  // rim bulbs (chase while spinning, flash gold in slow motion)
+  const nb=N*3;
+  for(let i=0;i<nb;i++){
+    const a=rot+i*TAU/nb+TAU/nb/2,on=slowmo?(Math.floor(lights*2)%2===i%2):((i+Math.floor(lights))%3===0);
+    const bx=cx+Math.cos(a)*(R-rim/2-1),by=cy+Math.sin(a)*(R-rim/2-1);
+    ctx.beginPath();ctx.arc(bx,by,rim*.27,0,TAU);
+    ctx.fillStyle=on?(slowmo?"#ffd84a":"#fff"):"#5b6aa3";ctx.fill();
+    if(on){ctx.beginPath();ctx.arc(bx,by,rim*.42,0,TAU);ctx.fillStyle=slowmo?"rgba(255,216,74,.35)":"rgba(255,255,255,.25)";ctx.fill();}
+  }
+  // hub
+  const h=R*.2;
+  ctx.beginPath();ctx.arc(cx,cy,h,0,TAU);ctx.fillStyle="#fff";ctx.fill();ctx.lineWidth=Math.max(4,R*.025);ctx.strokeStyle=INK;ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,cy,h*.84,0,TAU);ctx.lineWidth=Math.max(2,R*.01);ctx.strokeStyle="#0CBCD9";ctx.stroke();
+  if(logo.complete&&logo.naturalWidth){const w=h*1.45,hh=w*logo.naturalHeight/logo.naturalWidth;ctx.drawImage(logo,cx-w/2,cy-hh/2,w,hh);}
+  else{ctx.fillStyle=INK;ctx.textAlign="center";ctx.textBaseline="middle";ctx.font=`400 ${R*.08}px Bangers, Impact`;ctx.fillText("MyINFRA",cx,cy);}
+}
+
+// ============ SPIN LOGIC ============
+// pointer is on the right (0°). x = position under the pointer in "segment units".
+const PTR_ANG=0;
+const xAt=r=>mod(PTR_ANG-r,TAU)/A;
+const idxAt=r=>Math.floor(xAt(r));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function pickTarget(){
+  const f=new URLSearchParams(location.search).get("paksa"); // ujian sahaja: ?paksa=0
+  if(f!==null&&SEG[+f])return +f;
+  const rest=(100-EXCL_PCT)/(N-1);
+  let r=Math.random()*100;
+  for(let i=0;i<N;i++){r-=(i===EXCL?EXCL_PCT:rest);if(r<=0)return i;}
+  return N-1;
+}
+const ptr=document.getElementById("pointer"),btn=document.getElementById("spin"),hint=document.getElementById("hint"),slowtxt=document.getElementById("slowtxt");
+let spinning=false;
+
+function spin(dir=1,speed=rnd(.022,.03)){ // speed: rad/ms
+  if(spinning)return; ac(); spinning=true; btn.disabled=true; hint.classList.add("hide"); pose("speech");
+  speed=Math.min(Math.max(speed,.012),.07);
+  const target=pickTarget();
+  // where inside the target slice do we land? near-miss next to the exclusive slice for drama
+  const small=()=>rnd(.04,.12),large=()=>rnd(.88,.96);
+  let f=rnd(.18,.82),near=false;
+  const before=mod(EXCL+dir,N),after=mod(EXCL-dir,N);   // slice passed just before / just after the exclusive one
+  if(target===before&&Math.random()<NEAR_MISS){f=dir>0?small():large();near=true;}       // stops just short
+  if(target===after&&Math.random()<NEAR_MISS){f=dir>0?large():small();near=true;}        // creeps just past
+  if(target===EXCL)f=rnd(.35,.65);
+  const xEnd=target+f, desired=mod(PTR_ANG-xEnd*A,TAU);
+  const turns=3+Math.round((speed-.012)/(.07-.012)*5);
+  const D=turns*TAU+mod(dir*(desired-rot),TAU);
+  // slow motion if the exclusive slice crosses the pointer in the last stretch, or the wheel stops right next to it
+  const s=1.6*A; let slow=near||target===EXCL;
+  for(let r=0;r<=s*.6&&!slow;r+=A*.02) if(Math.floor(mod(xEnd+dir*r/A,N))===EXCL) slow=true;
+  // build motion: phase 1 (fast, decelerating) → phase 2 (slow-mo crawl, constant decel)
+  const n=3, T2=slow?SLOWMO_MS:0, v1=slow?2*s/T2:0, D1=slow?D-s:D;
+  let T1=D1*n/(speed+v1*(n-1)); T1=Math.min(Math.max(T1,slow?2800:3200),slow?7500:8000);
+  const lam=Math.min(v1*T1/D1,1);
+  const start=rot,t0=performance.now(); let last=idxAt(rot),inSlow=false;
+  function pos(t){
+    if(t<T1||!T2){const u=Math.min(t/T1,1);return D1*((1-lam)*(1-Math.pow(1-u,n))+lam*u);}
+    const u=Math.min((t-T1)/T2,1);return D1+s*(1-(1-u)*(1-u));
+  }
+  (function frame(now){
+    const t=now-t0, total=T1+T2;
+    rot=start+dir*pos(Math.min(t,total));
+    lights+=slowmo?.08:Math.max(.05,.6*(1-t/total));
+    if(slow&&!inSlow&&t>=T1-250){inSlow=true;enterSlow();}
+    const ix=idxAt(rot);
+    if(ix!==last){last=ix;tick();ptr.classList.remove("hit");void ptr.offsetWidth;ptr.classList.add("hit");
+      if(slowmo&&ix===EXCL){slowtxt.textContent="HADIAH EKSKLUSIF?!";}}
+    draw();
+    if(t<total)requestAnimationFrame(frame);
+    else{
+      setTimeout(()=>{exitSlow();spinning=false;result(target,near);},slow?900:400);
+    }
+  })(t0);
+}
+function enterSlow(){
+  slowmo=true;slowAudio=true;document.body.classList.add("slowmo");pose("thinking");heartbeat(true);
+  slowtxt.textContent=idxAt(rot)===EXCL?"HADIAH EKSKLUSIF?!":"ADAKAH…?";
+}
+function exitSlow(){slowmo=false;slowAudio=false;heartbeat(false);document.body.classList.remove("slowmo");draw();}
+
+btn.onclick=()=>spin(1);
+
+// ============ DRAG TO SPIN ============
+let drag=null;
+const angAt=e=>{const b=cv.getBoundingClientRect();return Math.atan2(e.clientY-(b.top+b.height/2),e.clientX-(b.left+b.width/2));};
+cv.addEventListener("pointerdown",e=>{
+  if(spinning||modal.classList.contains("show"))return;
+  ac(); cv.setPointerCapture(e.pointerId); cv.classList.add("grab");
+  drag={id:e.pointerId,a:angAt(e),samples:[{t:performance.now(),r:rot}]};
+});
+cv.addEventListener("pointermove",e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const a=angAt(e);let d=a-drag.a;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;drag.a=a;
+  const before=idxAt(rot);rot+=d;if(idxAt(rot)!==before)tick();
+  const now=performance.now();drag.samples.push({t:now,r:rot});
+  while(drag.samples.length>2&&now-drag.samples[0].t>110)drag.samples.shift();
+  draw();
+});
+function endDrag(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  cv.classList.remove("grab");
+  const now=performance.now(),S=drag.samples,first=S[0],lastS=S[S.length-1];drag=null;
+  const dt=Math.max(now-first.t,16), w=(lastS.r-first.r)/dt; // rad/ms
+  const stale=now-lastS.t>90;
+  if(!stale&&Math.abs(w)>=.006){spin(Math.sign(w),Math.abs(w)*1.15);}
+  else{hint.textContent="💨 Leret lebih laju!";hint.classList.remove("hide","warn");void hint.offsetWidth;hint.classList.add("warn");}
+}
+cv.addEventListener("pointerup",endDrag);
+cv.addEventListener("pointercancel",endDrag);
+
+// ============ RESULTS ============
+const modal=document.getElementById("modal"),card=document.getElementById("card");
+function show(html,gold){card.className="card"+(gold?" gold":"");card.innerHTML=html;modal.classList.add("show");}
+function next(){modal.classList.remove("show");btn.disabled=false;spinning=false;pose("wave");
+  hint.textContent="👆 Leret roda untuk memutar!";hint.classList.remove("hide","warn");}
+window.next=next;
+const NEXT='<button class="btn" onclick="next()">PEMAIN SETERUSNYA</button>';
+const pics=p=>[`<img src="assets/amyin-${p}.png" alt="">`,`<img src="assets/amy-${p}-left.png" alt="">`];
+function win(title,msg,gold){
+  pose("up"); gold?fanfare():chime(); confetti(gold);
+  const [l,r]=pics("up");
+  show(`<div class="tag">${gold?"★ JACKPOT ★":"KEPUTUSAN"}</div><div class="res-row">${l}<div><div class="big win">${title}</div><div class="msg">${msg}</div></div>${r}</div>${NEXT}`,gold);
+}
+function result(i,near){
+  const s=SEG[i];
+  if(s.excl)return win("🎁 HADIAH EKSKLUSIF!","Luar biasa! Anda antara yang terpilih. Sila tuntut hadiah eksklusif anda di kaunter MyINFRA.",true);
+  if(near){aww();pose("down");}
+  const pre=near?`<div class="msg lose">Aduh! Hampir-hampir dapat Hadiah Eksklusif! 😱</div>`:"";
+  setTimeout(()=>{
+    if(s.type==="quiz")return quiz(s.cat,pre);
+    if(s.type==="win")return win("🎉 CENDERAHATI MISTERI!",(near?"Hampir dapat Eksklusif — tapi tetap menang! ":"")+"Tahniah! Sila tuntut hadiah anda di kaunter MyINFRA.");
+    if(s.type==="bonus"){tone(660,.15,"square",.15);tone(880,.25,"square",.15,.15);pose("affirm");
+      return show(`<div class="tag">BONUS</div>${pre}<div class="big win">🔄 PUTAR SEKALI LAGI!</div><div class="msg">Anda mendapat satu putaran percuma!</div><button class="btn" onclick="next()">PUTAR LAGI!</button>`);}
+    if(s.type==="tagline"){tone(520,.2,"square",.15);pose("speech");
+      return show(`<div class="tag">CABARAN TAGLINE</div>${pre}<div class="big lose">📣 Jerit dengan lantang!</div><div class="q">“Digitalisasi Aset, Nadi Solusi Teras!”</div><div class="msg">Jerit tagline ini untuk menuntut hadiah anda.</div><button class="btn alt" onclick="tagDone()">BERJAYA MENJERIT! ✔</button>`);}
+    win("🎀 HADIAH SAGUHATI",(near?"Hampir sangat dengan Hadiah Eksklusif! ":"")+"Terima kasih kerana mengambil bahagian! Sila tuntut hadiah saguhati anda.");
+  },near?700:0);
+}
+window.tagDone=()=>win("TAHNIAH! ANDA MENANG!","Suara anda hebat! Sila tuntut hadiah anda di kaunter.");
+function quiz(c,pre=""){
+  pose("thinking");
+  const q=nextQ(c),opts=shuffle([{t:q[1],ok:1},{t:q[2]},{t:q[3]}]);
+  show(`<div class="tag">SOALAN KILAT: ${CATS[c].toUpperCase()}</div>${pre}<div class="q">${q[0]}</div><div id="opts">`+
+    opts.map((o,k)=>`<button class="opt" data-ok="${o.ok?1:0}"><b>${"ABC"[k]}</b><span>${o.t}</span></button>`).join("")+`</div><div id="res"></div>`);
+  card.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    const ok=b.dataset.ok==="1";
+    card.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.dataset.ok==="1")x.classList.add("ok");});
+    if(!ok)b.classList.add("bad");
+    document.getElementById("res").innerHTML=ok
+      ?`<div class="big win">TAHNIAH! ANDA MENANG!</div>${NEXT}`
+      :`<div class="msg"><span class="lose">Jawapan betul:</span> ${q[1]}</div><div class="msg">Terima kasih kerana mencuba! Sila tuntut hadiah saguhati.</div>${NEXT}`;
+    if(ok){chime();confetti();pose("up");}else{sad();pose("down");}
+    card.scrollTo({top:card.scrollHeight,behavior:"smooth"});
+  });
+}
+
+// ============ CONFETTI ============
+const fx=document.getElementById("fx"),fc=fx.getContext("2d");let P=[],run=false;
+function confetti(gold){
+  fx.width=innerWidth;fx.height=innerHeight;
+  const cols=gold?["#f6cf3e","#f5b81c","#fff6cf","#fff","#0CBCD9"]:["#0CBCD9","#A7CF3A","#f6cf3e","#212F63","#fff"];
+  const n=gold?320:160;
+  for(let i=0;i<n;i++)P.push({x:innerWidth/2+(Math.random()-.5)*(gold?innerWidth*.6:200),y:innerHeight*.45,vx:(Math.random()-.5)*18,vy:-Math.random()*18-4,
+    s:6+Math.random()*8,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[Math.random()*cols.length|0],l:1});
+  if(!run){run=true;requestAnimationFrame(cf);}
+}
+function cf(){
+  fc.clearRect(0,0,fx.width,fx.height);
+  P.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.l-=.006;
+    fc.save();fc.globalAlpha=Math.max(p.l,0);fc.translate(p.x,p.y);fc.rotate(p.r);fc.fillStyle=p.c;fc.strokeStyle="#1b2552";fc.lineWidth=1;
+    fc.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);fc.strokeRect(-p.s/2,-p.s/4,p.s,p.s/2);fc.restore();});
+  P=P.filter(p=>p.l>0&&p.y<fx.height+40);
+  if(P.length)requestAnimationFrame(cf);else{run=false;fc.clearRect(0,0,fx.width,fx.height);}
+}
+
+// idle: gentle light chase
+(function idle(){ if(!spinning&&!drag){lights+=.03;draw();} setTimeout(()=>requestAnimationFrame(idle),120); })();
+addEventListener("resize",resize);
+resize();
+if(document.fonts)document.fonts.ready.then(draw);
+</script>
+</body>
+</html>
