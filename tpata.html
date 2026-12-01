@@ -325,7 +325,12 @@ const SIGN = { x: 26 * TS + 8, y: 17 * TS - 2 };
 
 /* ============================== art ============================== */
 const IMG = {};
-const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+// load an image; if it fails (e.g. a phone cached a 404 while files were still uploading) retry once, bypassing the cache
+const loadImg = src => new Promise(res => {
+  const i = new Image(); i.onload = () => res(i);
+  i.onerror = () => { const j = new Image(); j.onload = () => res(j); j.onerror = () => res(null); j.src = src + (src.includes("?") ? "&" : "?") + "r=" + Date.now(); };
+  i.src = src;
+});
 // walk rows: r1 front (frames 0-5 only: the last frames in the source sheet are drawn from behind), r6 back, r3 side facing LEFT
 const ROW = { down: [1, 6], up: [6, 8], left: [3, 8], right: [3, 8] };
 // new chibi town walk (assets/sprites/<hero>-tw-<dir>-0..3.png): frames 1 and 3 are the standing poses; no mirroring needed
@@ -665,8 +670,9 @@ function startTalk(n) {
   else lines = stamps.has(n.m.id)
     ? [T(`Anda sudah ada cop ${n.m.acr}. Ingat: ${NM(n.m)}!`, `You already have the ${n.m.acr} stamp. Remember: ${NM(n.m)}!`)]
     : (LANG === "en" ? n.m.en : n.m.ms).slice();
+  const firstMeet = n.kind === "guide" && !metGuide;   // the arrival briefing doesn't offer the swap; later chats do
   if (n.kind === "guide") metGuide = true;
-  talk = { npc: n, lines: lines.map(l => l.replace(/\{nama\}/g, esc(disp(PLAYER.name) || T("kawan", "friend")))), i: 0, quiz: n.kind === "mod" && !stamps.has(n.m.id), summary: n.kind === "mod", swap: n.kind === "guide" };
+  talk = { npc: n, lines: lines.map(l => l.replace(/\{nama\}/g, esc(disp(PLAYER.name) || T("kawan", "friend")))), i: 0, quiz: n.kind === "mod" && !stamps.has(n.m.id), summary: n.kind === "mod", swap: n.kind === "guide" && !firstMeet };
   document.body.classList.add("talking"); keys.clear();
   $("dlg").hidden = false; $("hint").hidden = true;
   $("face").innerHTML = ""; $("face").appendChild(faceCanvas(n)); $("face").hidden = n.kind === "sign";
@@ -1000,8 +1006,11 @@ function draw() {
         ctx.fillStyle = `rgba(255,255,255,${(1 - t).toFixed(2)})`;
         for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, x = (me.x - camX) * Z + Math.cos(a) * rad, y = (me.y - 16 - camY) * Z + Math.sin(a) * rad * .8; ctx.fillRect(Math.round(x) - Z, Math.round(y) - Z, Z * 2, Z * 2); }
       }
-      const tw = IMG[`${PLAYER.hero}-tw-${me.dir}-0`];
-      if (tw) { const f = me.moving ? Math.floor(me.t / 140) % 4 : 1; drawSprite(IMG[`${PLAYER.hero}-tw-${me.dir}-${f}`], me.x, me.y, false, S); }
+      // new chibi walk; if one direction's frames are missing, mirror the opposite side rather than showing the old sprites
+      const has = d => [0, 1, 2, 3].every(f => IMG[`${PLAYER.hero}-tw-${d}-${f}`]);
+      const opp = { left: "right", right: "left" }[me.dir];
+      const [dir, mirror] = has(me.dir) ? [me.dir, false] : opp && has(opp) ? [opp, true] : [has("down") ? "down" : null, false];
+      if (dir) { const f = me.moving ? Math.floor(me.t / 140) % 4 : 1; drawSprite(IMG[`${PLAYER.hero}-tw-${dir}-${f}`], me.x, me.y, mirror, S); }
       else { const [r, cnt] = ROW[me.dir], f = me.moving ? Math.floor(me.t / 110) % cnt : (me.dir === "left" || me.dir === "right" ? 4 : 0); drawSprite(IMG[`${PLAYER.hero}-${r}-${f}`], me.x, me.y, me.dir === "right", S); }
     } }
   ].sort((a, b) => a.y - b.y);
