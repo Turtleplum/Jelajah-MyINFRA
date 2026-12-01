@@ -716,7 +716,8 @@ const STORY = {
     ["my", "speech", "Setiap modul ada fungsinya: PTRA – Penerimaan & Pendaftaran, OPA – Operasi & Penyenggaraan dan PNA – Penilaian.", "", "learn"],
     ["in", "thinking", "Ada juga KWGN – Kewangan, serta PKH – Pelupusan, Kehilangan & Hapus Kira untuk aset di hujung hayatnya.", "", "learn"],
     ["my", "speech", "Pengguna diberi akses mengikut peranan masing-masing. Maklumat aset pula mesti sentiasa dikemas kini supaya tepat.", "", "learn"],
-    ["in", "up", "Sekarang giliran {nama}! {n} soalan, {n} hentian dari KM 0 ke destinasi."],
+    ["in", "up", "Mari kita bayangkan perjalanan {nama} dalam KM, dan satu soalan bersamaan 1 KM! Mari kita mulakan!"],
+    ["my", "speech", "Kalau jawab {p}/{n} atau lebih dengan betul, {nama} ada peluang untuk memenangi hadiah dari Roda Pintar!"],
     ["my", "affirm", "Jawab cepat untuk bonus, dan jawab betul berturut-turut untuk mata berganda. Sedia, {nama}?"]
   ]}
 };
@@ -801,15 +802,18 @@ function story(route) {
       document.getElementById("bwho").textContent = sp.name;
     }
     document.querySelectorAll("#dots i").forEach((d, k) => d.classList.toggle("on", k <= i));
-    V.full = raw.replace(/\{nama\}/g, nm()).replace(/\{n\}/g, ROUNDS);
+    V.full = raw.replace(/\{nama\}/g, nm()).replace(/\{n\}/g, ROUNDS).replace(/\{p\}/g, PRIZE_MIN);
     const txt = document.getElementById("txt"), extra = document.getElementById("extra"), more = document.getElementById("more");
     extra.innerHTML = ""; V.waitName = !!ask;
     const last = i === lines.length - 1;
     more.textContent = last ? "Mula kuiz ▸" : "klik / Enter ▸";
     const done = () => {
       V.typing = false; txt.textContent = V.full;
-      if (btxt) { btxt.textContent = V.full; bmore.hidden = V.waitName; bmore.textContent = last ? "Mula kuiz ▸" : "▸"; }
-      if (V.waitName) {
+      if (btxt) { btxt.textContent = V.full; bmore.hidden = V.waitName && ask !== "name"; bmore.textContent = last ? "Mula kuiz ▸" : "▸"; }
+      if (V.waitName && ask === "name") {
+        // wait for the player to click / press Enter before the name pop-up opens
+        V.nameReady = true; more.hidden = false; more.textContent = "klik / Enter ▸";
+      } else if (V.waitName) {
         more.hidden = true;
         const lineNo = i;
         // let the player read the question in the bubble, then open the pop-up
@@ -925,6 +929,7 @@ function story(route) {
   }
 
   function adv() {
+    if (V.nameReady) { V.nameReady = false; document.getElementById("more").hidden = true; if (document.getElementById("bmore")) document.getElementById("bmore").hidden = true; askName(); return; }
     if (V.waitName) return;
     if (V.typing) { clearInterval(V.timer); V.done(); return; }
     // skip the basics for players who already know MyINFRA (and the "known" line for those who don't)
