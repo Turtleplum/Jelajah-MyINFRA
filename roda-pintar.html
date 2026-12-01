@@ -19,7 +19,8 @@ body{
   display:flex; flex-direction:column; align-items:center; padding:1.4vh 2vw 1.6vh; user-select:none; -webkit-user-select:none;
 }
 /* ---------- header ---------- */
-header{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(2px,.6vh,8px);z-index:2;text-align:center;
+/* title card pinned top-left so the wheel can use the full height */
+header{position:absolute;top:clamp(20px,3vh,30px);left:clamp(12px,2vw,30px);display:flex;flex-direction:column;align-items:center;gap:clamp(2px,.6vh,8px);z-index:2;text-align:center;
   background:#fff;border:3.5px solid var(--ink);border-radius:22px 28px 20px 26px/26px 20px 28px 22px;box-shadow:5px 6px 0 var(--ink);
   padding:clamp(8px,1.3vh,14px) clamp(18px,2.6vw,34px) clamp(6px,1vh,12px)}
 .htag{position:absolute;top:-17px;left:22px;transform:rotate(-4deg);background:var(--tag);border:3px solid var(--ink);
@@ -31,7 +32,7 @@ header h1 em{font-style:normal;color:#0aa5c4}
 
 /* ---------- stage ---------- */
 #stage{position:relative;flex:1;width:100%;min-height:0;display:flex;align-items:center;justify-content:center;gap:clamp(4px,2vw,40px);z-index:1}
-.mascot{height:min(56vh,46vw);width:auto;flex:0 0 auto;pointer-events:none;
+.mascot{height:min(44vh,36vw);width:auto;flex:0 0 auto;pointer-events:none;
   filter:drop-shadow(0 0 1.5px rgba(27,37,82,.6)) drop-shadow(0 6px 8px rgba(27,37,82,.2));transition:transform .35s cubic-bezier(.2,.9,.3,1.4)}
 .mascot.bump{transform:translateY(-10px) scale(1.05)}
 #wrap{position:relative;flex:0 0 auto;touch-action:none}
@@ -107,10 +108,10 @@ body.slowmo .mascot{transform:scale(1.04) translateY(-4px)}
 
 @media (max-aspect-ratio:1/1){
   .mascot{display:none}
-  header{max-width:100%;padding:12px 16px 8px}
+  header{position:relative;top:auto;left:auto;margin-top:14px;max-width:100%;padding:12px 16px 8px}
   header img{height:clamp(34px,11vw,60px)}
 }
-.mascot{max-width:24vw;object-fit:contain}
+.mascot{max-width:19vw;object-fit:contain}
 @media (prefers-reduced-motion:reduce){ body.slowmo #slowtxt{animation:none} }
 </style>
 </head>
@@ -217,8 +218,8 @@ const logo=new Image(); logo.src="assets/myinfra-wordmark.png"; logo.onload=()=>
 const INK="#1b2552";
 function resize(){
   const st=document.getElementById("stage"),showM=getComputedStyle(mL).display!=="none";
-  const wAvail=st.clientWidth*(showM?.56:.86);
-  size=Math.floor(Math.min(st.clientHeight*.9,wAvail));
+  const wAvail=st.clientWidth*(showM?.6:.86);
+  size=Math.floor(Math.min(st.clientHeight*.97,wAvail));
   // the pointer sticks out on the right: shift the wheel left so wheel + pointer stay centred
   document.getElementById("wrap").style.marginRight=Math.round(size*.12)+"px";
   const d=window.devicePixelRatio||1;
