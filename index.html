@@ -837,18 +837,28 @@ function story(route) {
         <input id="name-input" maxlength="24" placeholder="Nama anda" value="${esc(NAME)}" autocomplete="given-name" aria-labelledby="modal-title">
         <button class="btn" type="submit">Teruskan ▸</button>
       </form>
-      <p class="modal-note" id="name-note">Nama ini akan dipaparkan di papan pendahulu. Setiap nama hanya boleh bermain sekali.</p>`);
+      <p class="modal-note" id="name-note">Nama ini akan dipaparkan di papan pendahulu. Jika nama yang sama sudah digunakan, nombor akan ditambah (cth. Siti #4821).</p>`);
     const inp = m.querySelector("#name-input"), note = m.querySelector("#name-note"), btn = m.querySelector("#nameform .btn");
     const bad = msg => { note.textContent = msg; note.classList.add("bad"); inp.focus(); inp.select(); };
+    let offered = null;   // "Name #1234" already shown to the player for confirmation
+    inp.addEventListener("input", () => { offered = null; btn.textContent = "Teruskan ▸"; note.classList.remove("bad"); });
     m.querySelector("#nameform").onsubmit = async e => {
       e.preventDefault();
-      const v = inp.value.trim().replace(/\s+/g, " ").slice(0, 24);
+      if (offered) { NAME = offered; markNameUsed(offered); return finishAsk(); }
+      const v = inp.value.trim().replace(/\s+/g, " ").replace(/\s*#\d{1,4}$/, "").slice(0, 18);
       if (v.length < 2) return bad("Sila masukkan nama anda (sekurang-kurangnya 2 huruf).");
       btn.disabled = true; btn.textContent = "Menyemak…";
       if (CONFIGURED) await refreshBoard();          // pick up names already in the Google Sheet
       btn.disabled = false; btn.textContent = "Teruskan ▸";
-      if (nameUsed(v)) return bad(`Nama “${v}” sudah pernah bermain. Setiap peserta hanya boleh bermain sekali.`);
-      NAME = v; markNameUsed(v); finishAsk();
+      if (!nameUsed(v)) { NAME = v; markNameUsed(v); return finishAsk(); }
+      // same name already played: add a 4-digit number so each player stays identifiable
+      let tagged = v;
+      for (let i = 0; i < 50 && nameUsed(tagged); i++) tagged = `${v} #${1000 + Math.floor(Math.random() * 9000)}`;
+      offered = tagged;
+      note.classList.remove("bad");
+      note.innerHTML = `Nama “${esc(v)}” sudah digunakan. Anda akan dipaparkan sebagai <b>${esc(tagged)}</b>.`;
+      btn.textContent = `Teruskan sebagai ${tagged} ▸`;
+      btn.focus();
     };
     inp.focus(); inp.select();
   }
