@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="ms">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tanah TPATA · MyINFRA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
+<style>
+/* Tanah TPATA — top-down pixel world. Walk around, talk to the officer at each module building,
+   answer their question and collect all 5 module stamps. Same pixel look as battle.html. */
+:root { --ink: #1b2552; --cyan: #0cbcd9; --cyan-ink: #0784a0; --yellow: #f6cf3e; --red: #e0483e; --green: #8cc63f; --muted: #5b6785;
+  --pix: "Press Start 2P", "Courier New", monospace; --term: "VT323", "Courier New", monospace; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1b2552; color: var(--ink); font: 22px/1.15 var(--term); }
+canvas#world { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.ink { background: #f4f6fa; border: 4px solid var(--ink); box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--ink), 8px 8px 0 4px rgba(27,37,82,.35); }
+.btn { background: var(--yellow); color: var(--ink); border: 4px solid var(--ink); font-family: var(--pix); font-size: .7rem; padding: .9em 1.1em .8em;
+  box-shadow: inset -4px -4px 0 rgba(0,0,0,.18), inset 4px 4px 0 rgba(255,255,255,.45), 4px 4px 0 var(--ink); }
+.btn:hover { transform: translate(-2px,-2px); } .btn:active { transform: translate(3px,3px); box-shadow: inset 4px 4px 0 rgba(0,0,0,.18); }
+.btn.cyan { background: var(--cyan); color: #fff; text-shadow: 2px 2px 0 var(--ink); } .btn.alt { background: #fff; }
+
+/* HUD */
+.hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; pointer-events: none; z-index: 5; }
+.hud > * { pointer-events: auto; }
+.place { padding: 8px 12px; font-family: var(--pix); font-size: .7rem; line-height: 1.5; }
+.place small { display: block; font-family: var(--term); font-size: 1.05rem; color: var(--muted); }
+.stamps { display: flex; gap: 6px; padding: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 60vw; }
+.stamp { width: 52px; height: 52px; display: grid; place-items: center; border: 3px dashed #9aa5bd; font-family: var(--pix); font-size: .45rem; color: #9aa5bd; background: #fff; }
+.stamp.got { border: 3px solid var(--ink); color: #fff; text-shadow: 1px 1px 0 var(--ink); transform: rotate(-6deg); animation: thunk .35s steps(3); }
+@keyframes thunk { 0% { transform: scale(1.8) rotate(-20deg); opacity: 0; } 100% { transform: rotate(-6deg); opacity: 1; } }
+.topbtns { display: flex; gap: 8px; align-items: center; }
+.lang { display: inline-flex; border: 3px solid var(--ink); background: #fff; box-shadow: 3px 3px 0 var(--ink); }
+.lang button { font-family: var(--pix); font-size: .55rem; padding: 7px 9px 6px; border: 0; background: #fff; }
+.lang button + button { border-left: 3px solid var(--ink); }
+.lang button[aria-pressed="true"] { background: var(--cyan); color: #fff; }
+.hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 8px 14px; font-family: var(--pix); font-size: .6rem; z-index: 4; white-space: nowrap; }
+
+/* dialogue */
+.dlg { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(960px, calc(100% - 24px)); display: grid; grid-template-columns: auto 1fr; gap: 14px; padding: 14px 16px; z-index: 6; }
+.dlg .face { width: 104px; height: 104px; border: 4px solid var(--ink); background: linear-gradient(#cfe0f2, #eef3f9); overflow: hidden; position: relative; }
+.dlg .face canvas { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); image-rendering: pixelated; }
+.dlg .who { font-family: var(--pix); font-size: .7rem; color: var(--cyan-ink); margin-bottom: 6px; }
+.dlg .txt { font-size: clamp(1.25rem, 1rem + .7vw, 1.65rem); min-height: 2.4em; }
+.dlg .txt b { font-weight: 400; color: var(--cyan-ink); }
+.dlg .more { font-family: var(--pix); font-size: .55rem; color: var(--muted); text-align: right; margin-top: 4px; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.opt { text-align: left; background: #fff; border: 4px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 8px 10px; font-family: var(--term); font-size: 1.3rem; line-height: 1.05; display: flex; gap: 8px; align-items: center; }
+.opt .k { flex: none; width: 26px; height: 26px; display: grid; place-items: center; background: var(--ink); color: #fff; font-family: var(--pix); font-size: .6rem; }
+.opt:hover:not(:disabled) { background: #fff7d1; }
+.opt.right { background: #dff3c4; } .opt.wrong { background: #ffd9d3; } .opt:disabled { cursor: default; }
+
+/* module summary card (inside the dialogue box) */
+.sum { border: 4px solid var(--ink); background: #fff; }
+.sum-h { background: var(--c); color: #fff; text-shadow: 2px 2px 0 var(--ink); padding: 6px 10px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; border-bottom: 4px solid var(--ink); }
+.sum-h b { font-family: var(--pix); font-size: .8rem; font-weight: 400; color: #fff !important; }
+.sum-h span { font-size: 1.3rem; }
+.sum ul { margin: 8px 0; padding-left: 30px; } .sum li { margin: 2px 0; font-size: clamp(1.15rem, .95rem + .55vw, 1.5rem); }
+.sum-f { padding: 0 10px 8px; color: var(--muted); font-size: 1.15rem; }
+.sum-n { padding: 6px 10px; background: #fff7d1; border-top: 3px dashed #c3cbd9; font-size: 1.15rem; }
+
+/* end card */
+.cover { position: fixed; inset: 0; background: rgba(27,37,82,.6); display: grid; place-items: center; z-index: 8; padding: 16px; }
+.card { width: min(640px, 100%); padding: 26px 22px; text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.card h2 { margin: 0; font-family: var(--pix); font-size: clamp(.9rem, .7rem + 1vw, 1.3rem); line-height: 1.5; }
+.card p { margin: 0; font-size: 1.35rem; }
+.card .stamps { justify-content: center; max-width: none; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+/* touch d-pad */
+.pad { position: fixed; left: 14px; bottom: 14px; width: 150px; height: 150px; z-index: 5; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 4px; touch-action: none; }
+.pad button { background: rgba(255,255,255,.85); border: 3px solid var(--ink); font-family: var(--pix); font-size: .8rem; touch-action: none; }
+.pad .u { grid-area: 1 / 2; } .pad .l { grid-area: 2 / 1; } .pad .r { grid-area: 2 / 3; } .pad .d { grid-area: 3 / 2; }
+.abtn { position: fixed; right: 18px; bottom: 34px; width: 74px; height: 74px; border-radius: 50%; z-index: 5; background: var(--yellow); border: 4px solid var(--ink); font-family: var(--pix); font-size: 1rem; box-shadow: 3px 3px 0 var(--ink); }
+body.talking .pad, body.talking .abtn, body.talking .joy { display: none; }
+/* drag joystick (optional, instead of the D-pad) */
+.joy { position: fixed; left: 18px; bottom: 18px; width: 140px; height: 140px; border-radius: 50%; z-index: 5; touch-action: none;
+  background: radial-gradient(circle, rgba(255,255,255,.55) 0 55%, rgba(255,255,255,.3) 56%); border: 4px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.joy .knob { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%;
+  background: var(--cyan); border: 4px solid var(--ink); box-shadow: inset -4px -4px 0 rgba(0,0,0,.18), inset 4px 4px 0 rgba(255,255,255,.45); pointer-events: none; }
+#gear, #mute { font-size: .6rem; padding: .8em .9em .7em; }
+/* phones: compact HUD so the map stays visible */
+@media (max-width: 600px) {
+  .place { font-size: .5rem; padding: 6px 8px; max-width: 46vw; } .place small { font-size: .9rem; line-height: 1.05; }
+  .stamps { gap: 3px; padding: 5px; max-width: 52vw; } .stamp { width: 30px; height: 30px; font-size: .3rem; border-width: 2px; }
+  #gear, #mute { font-size: .5rem; padding: .7em .7em .6em; }
+  .hint { font-size: .45rem; bottom: 170px; white-space: normal; max-width: 80vw; text-align: center; }
+  .dlg { grid-template-columns: 1fr; } .dlg .face { display: none; } .opts { grid-template-columns: 1fr; }
+}
+.set { width: min(520px, 100%); align-items: stretch; text-align: left; }
+.srow { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 3px dashed #c3cbd9; font-size: 1.35rem; }
+.srow .lang button { font-size: .55rem; padding: 9px 10px 8px; white-space: nowrap; }
+.srow > span { min-width: 0; }
+.snote { margin: 0; font-size: 1.1rem; color: var(--muted); }
+.set .row { margin-top: 6px; }
+</style>
+
+<canvas id="world"></canvas>
+<div class="hud">
+  <div class="place ink" id="place"></div>
+  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px">
+    <div class="topbtns"><button class="btn alt" id="mute" aria-label="Muzik"></button><button class="btn" id="gear"></button></div>
+    <div class="stamps ink" id="stamps"></div>
+  </div>
+</div>
+<div class="hint ink" id="hint" hidden></div>
+<div class="dlg ink" id="dlg" hidden><div class="face" id="face"></div><div><div class="who" id="who"></div><div class="txt" id="txt"></div><div id="opts"></div><div class="more" id="more">▼</div></div></div>
+<div class="pad" id="pad" hidden><button class="u" data-d="up">▲</button><button class="l" data-d="left">◀</button><button class="r" data-d="right">▶</button><button class="d" data-d="down">▼</button></div>
+<button class="abtn" id="abtn" hidden>A</button>
+<div class="joy" id="joy" hidden><div class="knob" id="knob"></div></div>
+<div class="cover" id="settings" hidden><div class="card ink set">
+  <h2 id="set-title"></h2>
+  <div class="srow"><span id="set-lang-l"></span><div class="lang" id="lang"><button data-l="ms">BM</button><button data-l="en">EN</button></div></div>
+  <div class="srow"><span id="set-ctl-l"></span><div class="lang" id="ctlseg"><button data-c="pad">✚ D-pad</button><button data-c="joy">🕹 Joystick</button></div></div>
+  <div class="srow"><span id="set-tap-l"></span><div class="lang" id="tapseg"><button data-t="1"></button><button data-t="0"></button></div></div>
+  <div class="srow"><span id="set-mus-l"></span><div class="lang" id="musseg"><button data-m="1"></button><button data-m="0"></button></div></div>
+  <p class="snote" id="set-note"></p>
+  <div class="row"><button class="btn cyan" id="set-close"></button><button class="btn alt" id="exit"></button></div>
+</div></div>
+
+<script src="questions.js"></script>
+<script>
+/* ============================== settings & text ============================== */
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+let LANG = store.get("myinfra-rpg-lang") === "en" ? "en" : "ms";
+// music state (the chiptune player itself is further down); declared early because the settings panel reads it
+const MUSIC = { on: store.get("tpata-music") !== false, ac: null, out: null, timer: null, step: 0, next: 0 };
+const T = (ms, en) => LANG === "en" ? en : ms;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// Player comes from battle.html (sessionStorage) — or ?hero=amy|amyin for testing
+const PLAYER = Object.assign({ name: "", hero: "amyin" }, (() => { try { return JSON.parse(sessionStorage.getItem("tpata-player")) || {}; } catch { return {}; } })());
+const qsHero = new URLSearchParams(location.search).get("hero"); if (qsHero === "amy" || qsHero === "amyin") PLAYER.hero = qsHero;
+const disp = n => String(n || "").replace(/\s#\d{4}$/, "");
+let GUIDE = PLAYER.hero === "amy" ? "amyin" : "amy";        // the other mascot welcomes you (and can swap places with you)
+const HERO_NAME = { amy: "AMy", amyin: "AMyIN" };
+
+/* Module buildings. Text sticks to what the MyINFRA question bank already says; module names stay
+   exactly "ACR – Malay name" in both languages. q = index into QBANK / QBANK_EN (same order). */
+/* The 5 basic modules (user, 2026-12-01): PPA, OPA, PNA, PPUN, PKH.
+   q: index into QBANK / QBANK_EN; quiz: a module's own question [question, [right, wrong, wrong, wrong], why] in ms/en.
+   With neither, the talk itself gives the stamp. */
+const MODS = [
+  // Content from the user's "Tahukah Anda?" cards (03_PTRA, 04_OPA, 05_Penilaian, 06_PPUN, 07_PKH, 12_TPATA).
+  { id: "ppa", acr: "PPA", full: "Penerimaan & Pendaftaran", wall: "#fbe4e4", roof: "#e0483e", bx: 4,  by: 3,  npc: "amy", q: null,
+    ms: ["Selamat datang ke bangunan PPA – Penerimaan & Pendaftaran!",
+         "Inilah <b>peringkat awal</b> pengurusan aset: setiap aset diterima, diperiksa, disahkan dan didaftarkan secara sistematik.",
+         "Setiap premis diberi <b>nombor DPA – Daftar Premis Aset</b> yang unik, dan setiap aset khusus diberi <b>kod DAK – Daftar Aset Khusus</b>.",
+         "Ia meliputi blok, ruang, komponen dan jalan. Sasarannya: <b>100%</b> aset yang diterima didaftarkan dalam MyINFRA.",
+         "Aset yang tidak didaftar? Itulah asal-usul <b>Si Tak Berdaftar</b>!"],
+    en: ["Welcome to the PPA – Penerimaan & Pendaftaran building!",
+         "This is the <b>first stage</b> of asset management: every asset is received, inspected, approved and registered systematically.",
+         "Every premises gets a unique <b>DPA – Daftar Premis Aset number</b>, and every special asset gets a <b>DAK – Daftar Aset Khusus code</b>.",
+         "It covers blocks, spaces, components and roads. The target: <b>100%</b> of received assets registered in MyINFRA.",
+         "An asset that isn't registered? That's where <b>Si Tak Berdaftar</b> comes from!"],
+    quiz: { ms: ["Apakah urutan proses dalam PPA – Penerimaan & Pendaftaran?",
+                 ["Diterima → Diperiksa → Disahkan → Didaftarkan", "Didaftarkan → Diterima → Disahkan → Diperiksa", "Diperiksa → Didaftarkan → Diterima → Disahkan", "Disahkan → Diperiksa → Didaftarkan → Diterima"],
+                 "Setiap aset diterima, diperiksa, disahkan dan kemudian didaftarkan secara sistematik."],
+            en: ["What is the order of the process in PPA – Penerimaan & Pendaftaran?",
+                 ["Received → Inspected → Approved → Registered", "Registered → Received → Approved → Inspected", "Inspected → Registered → Received → Approved", "Approved → Inspected → Registered → Received"],
+                 "Every asset is received, inspected, approved and then registered systematically."] } },
+  { id: "opa", acr: "OPA", full: "Operasi & Penyenggaraan", wall: "#f4e3f7", roof: "#c040d6", bx: 19, by: 3,  npc: "amyin", q: null,
+    ms: ["Ini bangunan OPA – Operasi & Penyenggaraan.",
+         "Di sini kita urus <b>pengurusan harian dan penjagaan</b> aset tak alih kerajaan supaya sentiasa <b>bersih, selamat, selesa dan berfungsi</b>.",
+         "Ia merangkumi <b>operasi fasiliti</b>, <b>PyC – penyenggaraan pencegahan</b> untuk elak kerosakan, dan <b>PyB – penyenggaraan pembaikan</b> untuk pulihkan aset yang rosak atau gagal.",
+         "Kerja ini dibuat secara <b>dalaman</b> oleh UPF (Unit Pengurusan Fasiliti) atau <b>luaran</b> oleh kontraktor yang dilantik, berdasarkan POPA, peruntukan bajet dan prosedur.",
+         "Abaikan penyenggaraan, dan muncullah <b>Si Tak Beroperasi</b>!"],
+    en: ["This is the OPA – Operasi & Penyenggaraan building.",
+         "Here we handle the <b>daily management and care</b> of government immovable assets so they stay <b>clean, safe, comfortable and working</b>.",
+         "It covers <b>facility operation</b>, <b>PyC – preventive maintenance</b> to avoid damage, and <b>PyB – corrective maintenance</b> to restore damaged or failed assets.",
+         "The work is done <b>in-house</b> by the UPF (Unit Pengurusan Fasiliti) or <b>externally</b> by appointed contractors, based on POPA, the budget allocation and procedures.",
+         "Neglect maintenance, and <b>Si Tak Beroperasi</b> appears!"],
+    quiz: { ms: ["PyC – Penyenggaraan Pencegahan dibuat untuk…",
+                 ["Mengelak kerosakan", "Memulihkan aset yang sudah rosak", "Melupuskan aset", "Mendaftar aset baharu"],
+                 "PyC mengelak kerosakan, manakala PyB – Penyenggaraan Pembaikan memulihkan aset yang rosak atau gagal."],
+            en: ["PyC – preventive maintenance is done to…",
+                 ["Avoid damage", "Restore assets that are already damaged", "Dispose of assets", "Register new assets"],
+                 "PyC avoids damage, while PyB – corrective maintenance restores damaged or failed assets."] } },
+  { id: "pna", acr: "PNA", full: "Penilaian", wall: "#ddf1f2", roof: "#109aa6", bx: 34, by: 3,  npc: "amy", q: null,
+    ms: ["Selamat datang ke PNA – Penilaian: <b>keadaan dan prestasi</b> aset tak alih.",
+         "Kami buat <b>pemeriksaan sistematik</b> supaya aset sentiasa optimum, selamat dan berfungsi mengikut piawaian.",
+         "<b>Penilaian Keadaan</b> (BCA · FCA) bertanya: adakah terdapat kerosakan atau kemerosotan? Sasaran: BCA setiap <b>3 tahun</b>.",
+         "<b>Penilaian Prestasi</b> (BPA · POE) bertanya: adakah aset berfungsi seperti yang sepatutnya? Sasaran: BPA setiap <b>5 tahun</b>.",
+         "Hasilnya: tahap, penarafan dan <b>tindakan susulan</b>, sama ada penyenggaraan, pemulihan, pemuliharaan, ubah suai, naik taraf atau pelupusan."],
+    en: ["Welcome to PNA – Penilaian: the <b>condition and performance</b> of immovable assets.",
+         "We carry out <b>systematic inspections</b> so assets stay optimal, safe and working to standard.",
+         "<b>Condition assessment</b> (BCA · FCA) asks: is there damage or deterioration? Target: a BCA every <b>3 years</b>.",
+         "<b>Performance assessment</b> (BPA · POE) asks: does the asset work as it should? Target: a BPA every <b>5 years</b>.",
+         "The result: a level, a rating and <b>follow-up action</b>, whether maintenance, restoration, conservation, renovation, upgrading or disposal."],
+    quiz: { ms: ["Berapa kerapkah BCA (Penilaian Keadaan) disasarkan?",
+                 ["Setiap 3 tahun", "Setiap tahun", "Setiap 5 tahun", "Setiap 10 tahun"],
+                 "Sasaran BCA ialah setiap 3 tahun, manakala BPA (Penilaian Prestasi) setiap 5 tahun."],
+            en: ["How often is a BCA (condition assessment) targeted?",
+                 ["Every 3 years", "Every year", "Every 5 years", "Every 10 years"],
+                 "The BCA target is every 3 years, while a BPA (performance assessment) is every 5 years."] } },
+  { id: "ppun", acr: "PPUN", full: "Pemulihan / Pemuliharaan / Ubah Suai / Naik Taraf", wall: "#fbf0d6", roof: "#d99a1c", bx: 4,  by: 17, npc: "amyin", q: null,
+    ms: ["Ini bangunan PPUN – Pemulihan / Pemuliharaan / Ubah Suai / Naik Taraf.",
+         "Ada empat jenis kerja: <b>pemulihan</b> memulihkan keadaan aset, <b>pemuliharaan</b> mengekalkan nilai warisan, <b>ubah suai</b> mengubah ruang atau kemudahan, dan <b>naik taraf</b> meningkatkan fungsi dan keupayaan.",
+         "Pelaksanaannya: <b>PPPUN → skop → bajet → pasukan → pantau</b>, berdasarkan peruntukan yang diluluskan, spesifikasi dan piawaian profesional.",
+         "Tujuannya supaya aset terus berfungsi dan digunakan secara optimum. Ingat <b>Jalan Retak</b> dan <b>Bangunan Bocor</b>? Mereka menunggu untuk dipulihkan!"],
+    en: ["This is the PPUN – Pemulihan / Pemuliharaan / Ubah Suai / Naik Taraf building.",
+         "There are four kinds of work: <b>restoration</b> restores an asset's condition, <b>conservation</b> keeps its heritage value, <b>renovation</b> changes spaces or facilities, and <b>upgrading</b> improves function and capability.",
+         "It runs as <b>PPPUN → scope → budget → team → monitor</b>, based on the approved allocation, specifications and professional standards.",
+         "The aim is for assets to keep working and be used optimally. Remember <b>Jalan Retak</b> and <b>Bangunan Bocor</b>? They're waiting to be restored!"],
+    quiz: { ms: ["Kerja PPUN yang bertujuan mengekalkan nilai warisan ialah…",
+                 ["Pemuliharaan", "Pemulihan", "Ubah suai", "Naik taraf"],
+                 "Pemuliharaan mengekalkan nilai warisan. Pemulihan memulihkan keadaan, ubah suai mengubah ruang atau kemudahan, dan naik taraf meningkatkan fungsi."],
+            en: ["The PPUN work that keeps an asset's heritage value is…",
+                 ["Conservation (pemuliharaan)", "Restoration (pemulihan)", "Renovation (ubah suai)", "Upgrading (naik taraf)"],
+                 "Conservation keeps heritage value. Restoration restores condition, renovation changes spaces or facilities, and upgrading improves function."] } },
+  { id: "pkh", acr: "PKH", full: "Pelupusan, Kehilangan & Hapus Kira", wall: "#fde6d8", roof: "#f0651e", bx: 34, by: 17, npc: "amyin", q: null,
+    ms: ["Ini bangunan PKH – Pelupusan, Kehilangan & Hapus Kira.",
+         "Kehilangan aset menyebabkan <b>kerugian kepada kerajaan</b>, akibat kecurian, kebakaran, kemalangan, bencana alam, vandalisme atau kecuaian.",
+         "Prosesnya: <b>lapor → siasat → laporan → kelulusan → kemas kini</b>.",
+         "Perkara penting: <b>hapus kira</b> membatalkan rekod aset yang hilang, tetapi <b>pelupusan</b> mengeluarkan aset yang masih wujud tetapi tidak lagi diperlukan.",
+         "Aset hilang tanpa laporan? Itulah <b>Hantu Hilang Jejak</b>!"],
+    en: ["This is the PKH – Pelupusan, Kehilangan & Hapus Kira building.",
+         "Losing an asset causes <b>a loss to the government</b>, through theft, fire, accidents, natural disasters, vandalism or negligence.",
+         "The process: <b>report → investigate → write the report → approval → update</b>.",
+         "Important: a <b>write-off</b> (hapus kira) cancels the record of a lost asset, but <b>disposal</b> (pelupusan) removes an asset that still exists but is no longer needed.",
+         "An asset lost without a report? That's <b>Hantu Hilang Jejak</b>!"],
+    quiz: { ms: ["Sebuah aset hilang akibat kecurian. Rekodnya perlu dibatalkan melalui…",
+                 ["Hapus kira", "Pelupusan", "Naik taraf", "Pendaftaran"],
+                 "Hapus kira membatalkan rekod aset yang hilang. Pelupusan pula untuk aset yang masih wujud tetapi tidak lagi diperlukan."],
+            en: ["An asset is lost to theft. Its record must be cancelled through…",
+                 ["Write-off (hapus kira)", "Disposal (pelupusan)", "Upgrading (naik taraf)", "Registration (pendaftaran)"],
+                 "A write-off cancels the record of a lost asset. Disposal is for an asset that still exists but is no longer needed."] } }
+];
+// Summary card shown after each officer's talk, before the question
+const SUM = {
+  ppa:  { ms: ["<b>Peringkat awal</b>: diterima → diperiksa → disahkan → didaftarkan.", "<b>DPA</b>: nombor unik setiap premis · <b>DAK</b>: kod unik setiap aset khusus.", "Sasaran: <b>100%</b> aset yang diterima didaftarkan dalam MyINFRA."],
+          en: ["<b>First stage</b>: received → inspected → approved → registered.", "<b>DPA</b>: a unique number per premises · <b>DAK</b>: a unique code per special asset.", "Target: <b>100%</b> of received assets registered in MyINFRA."] },
+  opa:  { ms: ["Pengurusan harian supaya aset <b>bersih, selamat, selesa & berfungsi</b>.", "<b>PyC</b>: elak kerosakan · <b>PyB</b>: pulihkan aset rosak / gagal.", "Dalaman oleh <b>UPF</b> atau luaran oleh <b>kontraktor</b> dilantik, berdasarkan POPA."],
+          en: ["Daily management so assets stay <b>clean, safe, comfortable & working</b>.", "<b>PyC</b>: avoid damage · <b>PyB</b>: restore damaged / failed assets.", "In-house by the <b>UPF</b> or externally by appointed <b>contractors</b>, based on POPA."] },
+  pna:  { ms: ["<b>Penilaian Keadaan</b> (BCA · FCA): kerosakan atau kemerosotan? BCA setiap <b>3 tahun</b>.", "<b>Penilaian Prestasi</b> (BPA · POE): berfungsi seperti sepatutnya? BPA setiap <b>5 tahun</b>.", "Hasil: tahap, penarafan & <b>tindakan susulan</b>."],
+          en: ["<b>Condition</b> (BCA · FCA): damage or deterioration? A BCA every <b>3 years</b>.", "<b>Performance</b> (BPA · POE): working as it should? A BPA every <b>5 years</b>.", "Result: a level, a rating & <b>follow-up action</b>."] },
+  ppun: { ms: ["<b>Pemulihan</b>: pulihkan keadaan · <b>Pemuliharaan</b>: kekalkan nilai warisan.", "<b>Ubah suai</b>: ubah ruang / kemudahan · <b>Naik taraf</b>: tingkatkan fungsi & keupayaan.", "PPPUN → skop → bajet → pasukan → pantau."],
+          en: ["<b>Restoration</b>: restore condition · <b>Conservation</b>: keep heritage value.", "<b>Renovation</b>: change spaces / facilities · <b>Upgrading</b>: improve function & capability.", "PPPUN → scope → budget → team → monitor."] },
+  pkh:  { ms: ["Kehilangan aset = <b>kerugian kepada kerajaan</b> (kecurian, kebakaran, kemalangan, bencana alam, vandalisme, kecuaian).", "Lapor → siasat → laporan → kelulusan → kemas kini.", "<b>Hapus kira</b>: batalkan rekod aset hilang ≠ <b>Pelupusan</b>: keluarkan aset yang masih wujud tetapi tidak diperlukan."],
+          en: ["Losing an asset = <b>a loss to the government</b> (theft, fire, accidents, disasters, vandalism, negligence).", "Report → investigate → report → approval → update.", "<b>Write-off</b>: cancel a lost asset's record ≠ <b>Disposal</b>: remove an asset that still exists but isn't needed."] }
+};
+const NM = m => m.full ? `${m.acr} – ${m.full}` : m.acr;   // module label, exactly "ACR – Malay name" once the name is known
+
+/* Roaming monsters. Each wanders inside its home area (tiles x0,y0,x1,y1) near the module that beats it.
+   mod = module stamp needed to defeat it; null = needs ALL stamps (the "general bad habits" monsters). */
+const MONS = [
+  { id: "tak-berdaftar",  name: "Si Tak Berdaftar",   mod: "ppa",  area: [3, 9, 13, 12],
+    ms: "Hehe! Aset ini tiada nombor DPA, jadi tiada siapa tahu ia wujud!", en: "Hehe! This asset has no DPA number, so nobody knows it exists!" },
+  { id: "tak-beroperasi", name: "Si Tak Beroperasi",  mod: "opa",  area: [17, 9, 28, 11],
+    ms: "Lif tersangkut, lampu padam… siapa peduli tentang penyenggaraan?", en: "Stuck lifts, lights out… who cares about maintenance?" },
+  { id: "salah-urus",     name: "Raja Salah Urus",    mod: null,   area: [32, 9, 44, 13],
+    ms: "Pelan berselerak, tiada siapa bertanggungjawab. Hahaha!", en: "Scattered plans, and no one takes responsibility. Hahaha!" },
+  { id: "data-lapuk",     name: "Si Data Lapuk",      mod: null,   area: [16, 16, 29, 18],
+    ms: "Maklumat aset ini tidak dikemas kini sejak bertahun-tahun…", en: "This asset information hasn't been updated for years…" },
+  { id: "bangunan-bocor", name: "Bangunan Bocor",     mod: "ppun", area: [3, 22, 13, 25],
+    ms: "Titis… titis… bumbung saya bocor dan tiada siapa membaikinya!", en: "Drip… drip… my roof leaks and nobody fixes it!" },
+  { id: "jalan-retak",    name: "Jalan Retak",        mod: "ppun", area: [16, 23, 30, 24],
+    ms: "Retak saya makin merebak! Siapa yang akan memulihkan saya?", en: "My cracks keep spreading! Who's going to restore me?" },
+  { id: "hilang-jejak",   name: "Hantu Hilang Jejak", mod: "pkh",  area: [32, 22, 44, 29],
+    ms: "Saya hilang… tanpa sebarang laporan kehilangan. Hihihi!", en: "I vanished… without any loss report. Hee hee!" }
+];
+// sprites drawn facing right (same list as battle.html); flipped when they walk left
+const MON_FACES_RIGHT = new Set(["tak-berdaftar", "salah-urus", "tak-beroperasi", "data-lapuk", "jalan-retak", "bangunan-bocor"]);
+const GUIDE_LINES = {
+  ms: ["Selamat datang ke <b>Tanah TPATA</b>, {nama}!",
+       "<b>TPATA</b> ialah Tatacara Pengurusan Aset Tak Alih Kerajaan: garis panduan standard untuk mengurus aset secara <b>sistematik, cekap dan berkesan</b> sepanjang kitaran hayatnya.",
+       "Setiap bangunan di sini ialah satu peringkat TPATA dalam MyINFRA. Tujuannya: <b>tadbir urus kukuh</b> dan <b>prestasi aset meningkat</b>.",
+       "Berbual dengan pegawai di pintu setiap bangunan. Jawab soalan mereka untuk dapat <b>cop modul</b>.",
+       "Hati-hati, raksasa salah urus aset berkeliaran! Belajar modul yang betul, kemudian bual dengan mereka untuk mengalahkan mereka.",
+       "Kumpul kesemua <b>5 cop</b> untuk menjadi Penjelajah TPATA. Selamat menjelajah!"],
+  en: ["Welcome to <b>TPATA Land</b>, {nama}!",
+       "<b>TPATA</b> is the Tatacara Pengurusan Aset Tak Alih Kerajaan: the standard guideline for managing assets <b>systematically, efficiently and effectively</b> across their life cycle.",
+       "Every building here is one TPATA stage in MyINFRA. The aim: <b>strong governance</b> and <b>better asset performance</b>.",
+       "Talk to the officer at each building's door. Answer their question to earn a <b>module stamp</b>.",
+       "Careful, asset mismanagement monsters are roaming around! Learn the right module, then talk to them to beat them.",
+       "Collect all <b>5 stamps</b> to become a TPATA Explorer. Enjoy exploring!"]
+};
+const SIGN_LINES = {
+  ms: ["<b>TANAH TPATA</b> · Atas: PPA · OPA · PNA. Bawah: PPUN · PKH. Pintu keluar di selatan."],
+  en: ["<b>TPATA LAND</b> · North: PPA · OPA · PNA. South: PPUN · PKH. Exit to the south."]
+};
+
+/* ============================== map ============================== */
+const TS = 16, MW = 46, MH = 32;
+const G = { grass: 0, path: 1, water: 2, tree: 3, wall: 4, flower: 5, fence: 6, fount: 7, prop: 8 };
+const SOLID = new Set([G.water, G.tree, G.wall, G.fence, G.fount, G.prop]);
+const map = Array.from({ length: MH }, () => new Array(MW).fill(G.grass));
+const set = (x, y, v) => { if (x >= 0 && y >= 0 && x < MW && y < MH) map[y][x] = v; };
+const rect = (x0, y0, w, h, v) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) set(x, y, v); };
+let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+// paths
+rect(2, 9, MW - 4, 2, G.path); rect(2, 23, MW - 4, 2, G.path);           // north + south streets
+rect(14, 9, 2, 16, G.path); rect(30, 9, 2, 16, G.path);                   // side links
+rect(22, 9, 2, MH - 9, G.path);                                           // main street to the south gate
+rect(16, 12, 14, 6, G.path);                                              // plaza
+rect(21, 13, 4, 3, G.fount);                                              // fountain
+MODS.forEach(m => { rect(m.bx, m.by, 8, 5, G.wall); rect(m.bx + 3, m.by + 5, 2, m.by < 10 ? 9 - (m.by + 5) : 23 - (m.by + 5), G.path); });
+// garden where the 6th building used to be (bottom middle)
+for (let yy = 17; yy < 22; yy++) for (let xx = 18; xx < 28; xx++) if (map[yy][xx] === G.grass && (xx + yy) % 2 === 0) set(xx, yy, G.flower);
+// pond + fences + gate
+rect(3, 26, 6, 4, G.water); rect(37, 26, 6, 3, G.water);
+for (let x = 0; x < MW; x++) { set(x, 0, G.tree); set(x, MH - 1, x >= 22 && x <= 23 ? G.path : G.fence); }
+for (let y = 0; y < MH; y++) { set(0, y, G.tree); set(MW - 1, y, G.tree); }
+for (let x = 1; x < MW - 1; x++) set(x, 1, G.tree);
+// trees & flowers on free grass, away from paths
+const nearPath = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const v = (map[y + dy] || [])[x + dx]; if (v === G.path || v === G.wall || v === G.fount) return true; } return false; };
+for (let y = 2; y < MH - 1; y++) for (let x = 1; x < MW - 1; x++) {
+  if (map[y][x] !== G.grass || nearPath(x, y)) continue;
+  const r = rnd(); if (r < .16) set(x, y, G.tree); else if (r < .24) set(x, y, G.flower);
+}
+// plaza furniture (solid): lamps on the plaza corners, a bench either side of the fountain
+const DECOR = [
+  { k: "lamp", tx: 16, ty: 12 }, { k: "lamp", tx: 29, ty: 12 }, { k: "lamp", tx: 16, ty: 17 }, { k: "lamp", tx: 29, ty: 17 },
+  { k: "bench", tx: 17.5, ty: 14, tiles: [[17, 14], [18, 14]], flip: true }, { k: "bench", tx: 27.5, ty: 14, tiles: [[27, 14], [28, 14]] }
+];
+DECOR.forEach(d => (d.tiles || [[d.tx, d.ty]]).forEach(([x, y]) => set(x, y, G.prop)));
+const DOOR = m => ({ x: (m.bx + 4) * TS, y: (m.by + 5) * TS + 12 });      // officer stands just outside the door
+const SPAWN = { x: 23 * TS, y: 28 * TS };
+const PLAZA_GUIDE = { x: 22 * TS, y: 26 * TS };          // the guide waits on the main street, just north of where you arrive
+const SIGN = { x: 26 * TS + 8, y: 17 * TS - 2 };
+
+/* ============================== art ============================== */
+const IMG = {};
+const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+// walk rows: r1 front (frames 0-5 only: the last frames in the source sheet are drawn from behind), r6 back, r3 side facing LEFT
+const ROW = { down: [1, 6], up: [6, 8], left: [3, 8], right: [3, 8] };
+// new chibi town walk (assets/sprites/<hero>-tw-<dir>-0..3.png): frames 1 and 3 are the standing poses; no mirroring needed
+const TW_DIRS = ["down", "left", "right", "up"];
+const TOWN_IMG = ["grass-0", "grass-1", "grass-2", "grass-flower", "path", "water", "fence", "flowerbed", "fountain", "tree-0", "tree-1", "tree-2", "palm",
+                  "bush", "bench", "lamp", "signpost", "gate", ...["ppa", "opa", "pna", "ppun", "pkh"].map(m => "bld-" + m)];
+// signboard position on every building image (px in the 384-px-wide building art). Built in, not fetched,
+// so the town also works when tpata.html is opened straight from the folder (file:// can't fetch JSON).
+// measured white signboard [x, y, w, h] on each building image
+const TOWN = { ppa: { sign: [117, 174, 130, 43] }, opa: { sign: [116, 176, 132, 44] }, pna: { sign: [117, 177, 131, 43] },
+               ppun: { sign: [117, 175, 130, 43] }, pkh: { sign: [117, 176, 130, 43] } };
+async function loadArt() {
+  const jobs = [];
+  for (const id of ["amy", "amyin"]) for (const [dir, [r, n]] of Object.entries(ROW)) for (let f = 0; f < n; f++) {
+    const k = `${id}-${r}-${f}`; if (!IMG[k]) { IMG[k] = 1; jobs.push(loadImg(`assets/sprites/${id}-walk-r${r}-${f}.png`).then(i => IMG[k] = i)); }
+  }
+  for (const id of ["amy", "amyin"]) jobs.push(loadImg(`assets/sprites/${id}-stand-0.png`).then(i => IMG[id + "-stand"] = i));
+  for (const id of ["amy", "amyin"]) for (const d of TW_DIRS) for (let f = 0; f < 4; f++) jobs.push(loadImg(`assets/sprites/${id}-tw-${d}-${f}.png`).then(i => IMG[`${id}-tw-${d}-${f}`] = i));
+  for (const k of TOWN_IMG) jobs.push(loadImg(`assets/town/${k}.png`).then(i => IMG["t-" + k] = i));
+  // module officers (assets/npc/<module>-0..5.png: 0-1 idle/blink, 2-3 talking, 4-5 waving, facing right)
+  for (const m of MODS) for (let f = 0; f < 6; f++) jobs.push(loadImg(`assets/npc/${m.id}-${f}.png`).then(i => IMG[`npc-${m.id}-${f}`] = i));
+  for (const m of MONS) for (const f of [0, 1, 3]) jobs.push(loadImg(`assets/monsters/${m.id}-${f}.png`).then(i => IMG[`mon-${m.id}-${f}`] = i));
+  await Promise.all(jobs);
+}
+// officers = mascot frames with the shirt dyed in the module colour (so each building has its own officer)
+const NPC_ART = {};
+function dyeNPC(m) {
+  const base = IMG[`${m.npc}-1-0`]; if (!base) return null;
+  const c = document.createElement("canvas"); c.width = base.width; c.height = base.height;
+  const x = c.getContext("2d"); x.drawImage(base, 0, 0);
+  try {
+    const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
+    const [r0, g0, b0] = [1, 3, 5].map(i => parseInt(m.roof.slice(i, i + 2), 16));
+    for (let y = Math.round(c.height * .42); y < Math.round(c.height * .66); y++) for (let xx = 0; xx < c.width; xx++) {
+      const i = (y * c.width + xx) * 4; if (p[i + 3] < 128) continue;
+      const mx = Math.max(p[i], p[i + 1], p[i + 2]), mn = Math.min(p[i], p[i + 1], p[i + 2]);
+      if (mx > 170 && mx - mn < 40) { const k = mx / 255; p[i] = r0 * k; p[i + 1] = g0 * k; p[i + 2] = b0 * k; }   // white shirt -> module colour
+    }
+    x.putImageData(d, 0, 0);
+  } catch {}        // opened as a local file: canvas can't be read, keep the plain shirt
+  return c;
+}
+
+const R = 3;   // world canvas resolution: 3 px per world unit, so the 48x48 tile textures draw 1:1
+const world = document.createElement("canvas"); world.width = MW * TS * R; world.height = MH * TS * R;
+const PROPS = [];  // tall things drawn with the characters, sorted by their base so you can walk behind them
+function paintWorld() {
+  const w = world.getContext("2d"); w.imageSmoothingEnabled = false; w.setTransform(R, 0, 0, R, 0, 0);
+  const px = (x, y, wd, h, col) => { w.fillStyle = col; w.fillRect(x, y, wd, h); };
+  const T = k => IMG["t-" + k];
+  const at = (x, y) => (map[y] || [])[x];
+  const hash = (x, y) => ((x * 73856093) ^ (y * 19349663)) >>> 0;
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    const v = map[y][x], X = x * TS, Y = y * TS, h = hash(x, y);
+    // ground: grass everywhere (3 variants), then the tile's own surface
+    const g = T(["grass-0", "grass-0", "grass-0", "grass-1", "grass-2"][h % 5]);
+    if (g) w.drawImage(g, X, Y, TS, TS); else px(X, Y, TS, TS, "#8fc46a");
+    if (v === G.path || v === G.fount || (v === G.prop && at(x, y) === G.prop)) {
+      if (T("path")) w.drawImage(T("path"), X, Y, TS, TS); else px(X, Y, TS, TS, "#e8dcc0");
+      // soft border where paving meets grass
+      const edge = (nx, ny) => { const n = at(nx, ny); return n === G.grass || n === G.flower || n === G.tree; };
+      if (edge(x, y - 1)) px(X, Y, TS, 1.2, "rgba(120,90,50,.35)");
+      if (edge(x, y + 1)) px(X, Y + TS - 1.2, TS, 1.2, "rgba(120,90,50,.35)");
+      if (edge(x - 1, y)) px(X, Y, 1.2, TS, "rgba(120,90,50,.35)");
+      if (edge(x + 1, y)) px(X + TS - 1.2, Y, 1.2, TS, "rgba(120,90,50,.35)");
+    }
+    if (v === G.flower && T("grass-flower")) w.drawImage(T("grass-flower"), X, Y, TS, TS);
+    if (v === G.water) {
+      if (T("water")) w.drawImage(T("water"), X, Y, TS, TS); else px(X, Y, TS, TS, "#4aa3d8");
+      const dirt = "#8a6a43";
+      if (at(x, y - 1) !== G.water) px(X, Y, TS, 2, dirt); if (at(x, y + 1) !== G.water) px(X, Y + TS - 1.5, TS, 1.5, dirt);
+      if (at(x - 1, y) !== G.water) px(X, Y, 1.5, TS, dirt); if (at(x + 1, y) !== G.water) px(X + TS - 1.5, Y, 1.5, TS, dirt);
+    }
+    if (v === G.fence) { if (T("fence")) w.drawImage(T("fence"), X, Y, TS, TS); else px(X, Y + 5, TS, 6, "#a0784f"); }
+    // trees become props (drawn with the characters); a few bushes for variety
+    if (v === G.tree) PROPS.push({ k: ["tree-0", "tree-1", "tree-2", "tree-0", "tree-2", "palm", "bush"][h % 7], x: X + TS / 2, y: Y + TS - 1 });
+  }
+  PROPS.push({ k: "fountain", x: 23 * TS, y: 16 * TS - 2 });
+  DECOR.forEach(d => PROPS.push({ k: d.k, x: d.tx * TS + TS / 2, y: (d.ty + 1) * TS - 2, flip: d.flip }));
+  PROPS.push({ k: "signpost", x: SIGN.x, y: SIGN.y });
+  PROPS.push({ k: "gate", x: 23 * TS, y: MH * TS + 2 });
+  // buildings: the module's coloured building with its acronym printed on the blank signboard
+  MODS.forEach(m => {
+    const img = T("bld-" + m.id), X = m.bx * TS, Y = m.by * TS, Wd = 8 * TS, Hd = 5 * TS;
+    if (!img || !TOWN || !TOWN[m.id]) {         // art missing: simple coloured block
+      px(X, Y, Wd, Hd, m.wall); px(X, Y, Wd, 26, m.roof);
+      w.font = '8px "Press Start 2P"'; w.fillStyle = "#1b2552"; w.textAlign = "center"; w.textBaseline = "middle"; w.fillText(m.acr, X + Wd / 2, Y + 40);
+      return;
+    }
+    const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+    const x = c.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0);
+    const [sx, sy, sw, sh] = TOWN[m.id].sign;
+    let fs = Math.floor(sh * .55); x.font = `${fs}px "Press Start 2P"`;
+    while (x.measureText(m.acr).width > sw * .86 && fs > 8) { fs--; x.font = `${fs}px "Press Start 2P"`; }
+    // centred on the board: the coloured drop shadow sits 2px right/down, so the ink is nudged 1px back to keep the pair centred
+    x.textAlign = "center"; x.textBaseline = "middle"; const cx = sx + sw / 2 - 1, cy = sy + sh / 2 + 1;
+    x.fillStyle = m.roof; x.fillText(m.acr, cx + 2, cy + 2);
+    x.fillStyle = "#1b2552"; x.fillText(m.acr, cx, cy);
+    IMG["bldc-" + m.id] = c;
+    PROPS.push({ k: "bldc-" + m.id, raw: true, x: X + Wd / 2, y: Y + Hd + 2 });
+  });
+}
+/* Falling leaves: a random tree on screen drops a leaf now and then, and walking close to a tree rustles a few loose.
+   Leaves sway as they fall, rest on the grass for a moment, then fade. World coordinates; drawn above everything. */
+const LEAVES = [], LEAF_COLS = ["#5aa83c", "#7cc04a", "#a6d65a", "#d9c24a", "#3f8f3a"];
+const LEAF_FX = { last: 0, nextAmbient: 0, cool: new Map() };
+const isTree = p => p.k && (p.k.startsWith("tree-") || p.k === "palm");
+function dropLeaf(p) {
+  const img = IMG["t-" + p.k]; if (!img) return;
+  const w = img.width / R, h = img.height / R;
+  LEAVES.push({ x: p.x + (Math.random() - .5) * w * .7, y: p.y - h * (.45 + Math.random() * .35), ground: p.y + 2 + Math.random() * 10,
+                vy: 8 + Math.random() * 6, ph: Math.random() * 6.28, sway: 6 + Math.random() * 6, col: LEAF_COLS[Math.floor(Math.random() * LEAF_COLS.length)], rest: 0 });
+}
+function updateLeaves() {
+  const now = anim, dt = Math.min(250, now - (LEAF_FX.last || now)) / 1000; LEAF_FX.last = now;
+  const vw = cv.width / Z, vh = cv.height / Z, onScreen = PROPS.filter(p => isTree(p) && p.x > camX - 20 && p.x < camX + vw + 20 && p.y > camY && p.y < camY + vh + 60);
+  if (now > LEAF_FX.nextAmbient && onScreen.length) { LEAF_FX.nextAmbient = now + 700 + Math.random() * 900; dropLeaf(onScreen[Math.floor(Math.random() * onScreen.length)]); }
+  if (me.moving) onScreen.forEach(p => {                      // brushing past a tree shakes a few leaves loose
+    if (Math.hypot(p.x - me.x, p.y - me.y) > 26 || (LEAF_FX.cool.get(p) || 0) > now) return;
+    LEAF_FX.cool.set(p, now + 1600); for (let i = 0, n = 2 + Math.floor(Math.random() * 3); i < n; i++) dropLeaf(p);
+  });
+  for (let i = LEAVES.length - 1; i >= 0; i--) {
+    const l = LEAVES[i];
+    if (l.y < l.ground) { l.y += l.vy * dt; l.ph += dt * 3; } else if ((l.rest += dt) > 1.8) { LEAVES.splice(i, 1); continue; }
+    const sx = Math.round((l.x + Math.sin(l.ph) * l.sway * (l.y < l.ground ? 1 : 0) - camX) * Z), sy = Math.round((l.y - camY) * Z);
+    const flip = Math.cos(l.ph * 1.3) > 0, u = Math.max(2, Math.round(Z * 1.5));
+    ctx.globalAlpha = l.rest ? Math.max(0, 1 - l.rest / 1.8) : 1;
+    // pixel leaf (4x3 cells) with a dark edge, tilting left/right as it tumbles
+    const cells = flip ? [[1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [3, 1], [1, 2], [2, 2]] : [[1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [3, 1], [2, 2], [3, 2]];
+    ctx.fillStyle = "rgba(27,37,82,.55)"; cells.forEach(([cx, cy]) => ctx.fillRect(sx + cx * u + 1, sy + cy * u + 1, u, u));
+    ctx.fillStyle = l.col; cells.forEach(([cx, cy]) => ctx.fillRect(sx + cx * u, sy + cy * u, u, u));
+    ctx.fillStyle = "rgba(255,255,255,.45)"; ctx.fillRect(sx + u, sy, u, Math.max(1, u >> 1));
+    ctx.globalAlpha = 1;
+  }
+  if (LEAVES.length > 80) LEAVES.splice(0, LEAVES.length - 80);
+}
+/* Ponds glisten: on every visible water tile, light glints drift slowly sideways and little
+   star sparkles twinkle (deterministic per tile, out of phase, so it shimmers without flashing). */
+function drawWaterShine() {
+  const x0 = Math.max(0, Math.floor(camX / TS)), y0 = Math.max(0, Math.floor(camY / TS));
+  const x1 = Math.min(MW - 1, Math.ceil((camX + cv.width / Z) / TS)), y1 = Math.min(MH - 1, Math.ceil((camY + cv.height / Z) / TS));
+  const t = anim / 1000, px = Math.max(1, Math.round(Z * .8));
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+    if (map[ty][tx] !== G.water) continue;
+    const h = ((tx * 73856093) ^ (ty * 19349663)) >>> 0, sx = (tx * TS - camX) * Z, sy = (ty * TS - camY) * Z, S = TS * Z;
+    // two soft glints drifting left-right
+    for (let g = 0; g < 2; g++) {
+      const ph = (h % 97) / 97 + g * .5, a = .25 + .2 * Math.sin(t * 1.6 + ph * 6.28);
+      const gx = sx + ((Math.sin(t * .7 + ph * 6.28) * .3 + .5 + g * .1) % 1) * (S - 6 * Z), gy = sy + (.3 + g * .4 + (h % 7) * .02) * S;
+      ctx.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`; ctx.fillRect(Math.round(gx), Math.round(gy), Math.round(5 * Z), px);
+    }
+    // twinkling star: visible for a short part of its cycle
+    const cyc = 2.4 + (h % 5) * .35, ph = ((t + (h % 100) / 37) % cyc) / cyc;
+    if (ph < .22) {
+      const a = Math.sin(ph / .22 * Math.PI), cx = Math.round(sx + (.2 + (h % 11) / 16) * S), cy = Math.round(sy + (.2 + (h % 13) / 20) * S), r = Math.round(2.2 * Z * a + Z);
+      ctx.fillStyle = `rgba(255,255,255,${(.95 * a).toFixed(2)})`;
+      ctx.fillRect(cx - r, cy, r * 2 + px, px); ctx.fillRect(cx, cy - r, px, r * 2 + px);
+    }
+  }
+}
+/* Living fountain: drawn in code on top of the fountain sprite (positions in the sprite's own pixels, 216x176):
+   droplets arc out of the spout into the upper bowl, water spills from the bowl into the basin,
+   ripple rings spread across the basin and sparkles twinkle on the water. */
+const FOUNT = { spout: [105, 6], bowl: [103, 52, 24, 7], basin: [103, 103, 82, 19], tier: [103, 92, 44, 15] };
+const FX = { drops: [], rings: [], last: 0, nextDrop: 0, nextSpill: 0, nextRing: 0 };
+function drawFountain(img, sx, sy, w, h) {
+  ctx.drawImage(img, sx, sy, Math.round(w), Math.round(h));
+  const k = w / img.width, P = (x, y) => [sx + x * k, sy + y * k];
+  const now = anim, dt = Math.min(250, now - (FX.last || now)) / 1000; FX.last = now;   // real elapsed time, so effects don't pile up on slow frames
+  // spawn: spout droplets, spill streams at the bowl rim, ripple rings in the basin
+  if (now > FX.nextDrop) { FX.nextDrop = now + 45; const a = (Math.random() - .5) * 1.3;
+    FX.drops.push({ x: FOUNT.spout[0], y: FOUNT.spout[1], vx: a * 34, vy: -55 - Math.random() * 35, land: FOUNT.bowl[1] - 2 }); }
+  if (now > FX.nextSpill) { FX.nextSpill = now + 70; const side = Math.random() < .5 ? -1 : 1;
+    FX.drops.push({ x: FOUNT.bowl[0] + side * (FOUNT.bowl[2] + 1), y: FOUNT.bowl[1] + 6, vx: side * (6 + Math.random() * 10), vy: 10, land: FOUNT.basin[1] - 6 + Math.random() * 10 }); }
+  if (now > FX.nextRing) { FX.nextRing = now + 700 + Math.random() * 500; FX.rings.push({ t: 0, side: Math.random() < .5 ? -1 : 1 }); }
+  // droplets
+  FX.drops = FX.drops.filter(d => {
+    d.vy += 260 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+    if (d.vy > 0 && d.y >= d.land) return false;
+    const [x, y] = P(d.x, d.y), sz = Math.max(1, Math.round(2.4 * k));
+    ctx.fillStyle = d.vy < 0 ? "rgba(255,255,255,.95)" : "rgba(190,235,255,.9)"; ctx.fillRect(Math.round(x), Math.round(y), sz, sz);
+    return true;
+  });
+  // ripples: rings spreading in the outer basin (left or right of the middle tier)
+  ctx.save(); ctx.lineWidth = Math.max(1, k * 1.6);
+  FX.rings = FX.rings.filter(r => {
+    r.t += dt; if (r.t > 1.6) return false;
+    const [bx, by, brx] = FOUNT.basin, cx = bx + r.side * (FOUNT.tier[2] + (brx - FOUNT.tier[2]) / 2), [x, y] = P(cx, by + 2);
+    const rad = (4 + r.t * 14) * k;
+    ctx.strokeStyle = `rgba(255,255,255,${(.6 * (1 - r.t / 1.6)).toFixed(2)})`;
+    ctx.beginPath(); ctx.ellipse(x, y, rad, rad * .38, 0, 0, Math.PI * 2); ctx.stroke();
+    return true;
+  });
+  ctx.restore();
+  // sparkles: a few twinkling crosses on the water (deterministic spots, blinking out of phase)
+  for (let i = 0; i < 7; i++) {
+    const ph = (now / 520 + i * 1.7) % 4; if (ph > 1) continue;
+    const ang = i * 2.39, inner = i % 3 === 0, e = inner ? FOUNT.bowl : FOUNT.basin;
+    const rr = inner ? .55 : .78 + (i % 2) * .12;
+    const [x, y] = P(e[0] + Math.cos(ang) * e[2] * rr, e[1] + Math.sin(ang) * e[3] * rr);
+    const a = Math.sin(ph * Math.PI), s2 = Math.round(k * 2.2);
+    ctx.fillStyle = `rgba(255,255,255,${a.toFixed(2)})`;
+    ctx.fillRect(Math.round(x) - s2, Math.round(y), s2 * 2 + 1, Math.max(1, Math.round(k))); ctx.fillRect(Math.round(x), Math.round(y) - s2, Math.max(1, Math.round(k)), s2 * 2 + 1);
+  }
+}
+// draw one prop: its image is R px per world unit, anchored bottom-centre on (x, y)
+function drawProp(p) {
+  const img = p.raw ? IMG[p.k] : IMG["t-" + p.k]; if (!img) return;
+  const w = img.width / R * Z, h = img.height / R * Z, sx = Math.round((p.x - camX) * Z - w / 2), sy = Math.round((p.y - camY) * Z - h);
+  if (sx > cv.width || sy > cv.height || sx + w < 0 || sy + h < 0) return;
+  if (p.k === "fountain") return drawFountain(img, sx, sy, w, h);
+  if (p.flip) { ctx.save(); ctx.translate(sx + Math.round(w), sy); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, Math.round(w), Math.round(h)); ctx.restore(); }   // mirrored (e.g. the left bench faces the fountain)
+  else ctx.drawImage(img, sx, sy, Math.round(w), Math.round(h));
+}
+
+/* ============================== actors ============================== */
+const me = { x: SPAWN.x, y: SPAWN.y, dir: "up", moving: false, t: 0 };
+// monsters in the world: wander, can be talked to, vanish once beaten (beaten ones are remembered for this visit)
+const beaten = new Set((() => { try { return JSON.parse(sessionStorage.getItem("tpata-beaten-" + (PLAYER.id || "solo"))) || []; } catch { return []; } })());
+const saveBeaten = () => { try { sessionStorage.setItem("tpata-beaten-" + (PLAYER.id || "solo"), JSON.stringify([...beaten])); } catch {} };
+const ROAM = MONS.filter(m => !beaten.has(m.id)).map(m => {
+  const [x0, y0, x1, y1] = m.area;
+  return { kind: "mon", m, x: (x0 + x1) / 2 * TS, y: (y0 + y1) / 2 * TS + 8, tx: null, ty: null, wait: Math.random() * 1500, face: 1, fade: 0 };
+});
+function roam(o, dt) {
+  if (o.fade) { o.fade += dt; return; }
+  if (talk && talk.npc === o) return;                       // stands still while you talk to it
+  if (o.wait > 0) { o.wait -= dt; return; }
+  const [x0, y0, x1, y1] = o.m.area;
+  if (o.tx == null) {                                       // pick a free spot in the home area
+    for (let k = 0; k < 12; k++) {
+      const tx = (x0 + Math.random() * (x1 - x0 + 1)) * TS, ty = (y0 + Math.random() * (y1 - y0 + 1)) * TS;
+      if (!solidAt(tx - 6, ty - 4) && !solidAt(tx + 6, ty - 4) && !solidAt(tx, ty)) { o.tx = tx; o.ty = ty; break; }
+    }
+    if (o.tx == null) { o.wait = 800; return; }
+  }
+  const dx = o.tx - o.x, dy = o.ty - o.y, d = Math.hypot(dx, dy), sp = 24 * dt / 1000;
+  if (d < 2) { o.tx = null; o.wait = 900 + Math.random() * 2200; return; }
+  const nx = o.x + dx / d * sp, ny = o.y + dy / d * sp;
+  if (solidAt(nx - 6, ny - 4) || solidAt(nx + 6, ny - 4) || solidAt(nx, ny)) { o.tx = null; o.wait = 400; return; }   // bumped into something: pick again
+  o.x = nx; o.y = ny; if (Math.abs(dx) > .5) o.face = dx > 0 ? 1 : -1;
+}
+const NPCS = [
+  ...MODS.map(m => ({ kind: "mod", m, x: DOOR(m).x, y: DOOR(m).y })),
+  { kind: "guide", x: PLAZA_GUIDE.x, y: PLAZA_GUIDE.y },
+  { kind: "sign", x: SIGN.x, y: SIGN.y }
+];
+// stamps belong to this player's visit only (shared booth laptop): kept in sessionStorage under the player's id from battle.html
+const SKEY = "tpata-stamps-" + (PLAYER.id || "solo");
+const ses = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const stamps = new Set(ses.get(SKEY) || []);
+const saveStamps = () => ses.set(SKEY, [...stamps]);
+let metGuide = false;
+
+const solidAt = (wx, wy) => { const x = Math.floor(wx / TS), y = Math.floor(wy / TS); if (x < 0 || y < 0 || x >= MW || y >= MH) return true; return SOLID.has(map[y][x]); };
+const blocked = (x, y) => {
+  const hw = 5, h = 5;   // feet box
+  if (solidAt(x - hw, y - h) || solidAt(x + hw, y - h) || solidAt(x - hw, y) || solidAt(x + hw, y)) return true;
+  return NPCS.some(n => Math.abs(n.x - x) < 10 && Math.abs(n.y - y) < 6);
+};
+
+/* ============================== input ============================== */
+const keys = new Set();
+const KEYMAP = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right" };
+addEventListener("keydown", e => {
+  if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); e.preventDefault(); }
+  if (["Enter", "Space", "KeyE"].includes(e.code)) { e.preventDefault(); act(); }
+  if (talk && talk.opts && !talk.answered) { const k = "1234".indexOf(e.key) >= 0 ? "1234".indexOf(e.key) : "abcd".indexOf(e.key.toLowerCase()); if (k >= 0 && e.key.length === 1) choose(k); }
+});
+addEventListener("keyup", e => { if (KEYMAP[e.code]) keys.delete(KEYMAP[e.code]); });
+addEventListener("blur", () => keys.clear());
+const TOUCH = matchMedia("(pointer: coarse)").matches;
+let CTL = store.get("tpata-ctl") === "joy" ? "joy" : "pad";
+let joy = null;                                   // analog joystick vector {x, y} (-1..1) while held
+let TAP = store.get("tpata-tap") !== false;       // tap / click to walk (on by default)
+function setCtl(mode) {
+  CTL = mode; store.set("tpata-ctl", mode);
+  $("pad").hidden = !TOUCH || mode !== "pad"; $("joy").hidden = !TOUCH || mode !== "joy";
+  keys.clear(); joy = null; drawSettings();
+}
+setCtl(CTL);
+if (TOUCH) {
+  $("abtn").hidden = false;
+  // joystick: drag the knob; direction + strength come from how far it is pulled
+  const base = $("joy"), knob = $("knob");
+  const move = e => {
+    const r = base.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, max = r.width / 2 - 14;
+    let x = e.clientX - cx, y = e.clientY - cy; const d = Math.hypot(x, y); if (d > max) { x *= max / d; y *= max / d; }
+    knob.style.transform = `translate(${x}px, ${y}px)`;
+    const m = Math.hypot(x, y) / max; joy = m < .18 ? null : { x: x / max, y: y / max };
+  };
+  let held = false;
+  base.addEventListener("pointerdown", e => { e.preventDefault(); held = true; try { base.setPointerCapture(e.pointerId); } catch {} cancelPath(); move(e); });
+  base.addEventListener("pointermove", e => { if (held) move(e); });
+  const end = () => { held = false; joy = null; knob.style.transform = ""; };
+  base.addEventListener("pointerup", end); base.addEventListener("pointercancel", end);
+  $("pad").querySelectorAll("button").forEach(b => {
+    const on = e => { e.preventDefault(); keys.add(b.dataset.d); }, off = e => { e.preventDefault(); keys.delete(b.dataset.d); };
+    b.addEventListener("pointerdown", on); b.addEventListener("pointerup", off); b.addEventListener("pointerleave", off); b.addEventListener("pointercancel", off);
+  });
+  $("abtn").onclick = act;
+}
+$("dlg").addEventListener("click", e => { if (!e.target.closest(".opt")) act(); });
+
+/* ============================== dialogue ============================== */
+let talk = null;     // { npc, lines, i, opts, answered, after }
+let typing = null;
+// portraits use the officer's standing frame (symmetric, so the head sits in the middle of the frame)
+function faceCanvas(npc) {
+  const c = document.createElement("canvas");
+  const src = npc.kind === "mod" ? (IMG[`npc-${npc.m.id}-0`] || NPC_ART[npc.m.id]) : npc.kind === "guide" ? IMG[`${GUIDE}-stand`] : npc.kind === "mon" ? IMG[`mon-${npc.m.id}-0`] : null;
+  if (!src) { c.width = 1; c.height = 1; return c; }
+  if (npc.kind === "mon") {   // monsters are small: show the whole sprite, a bit bigger
+    c.width = src.width * 1.35; c.height = src.height * 1.35; const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
+    if (MON_FACES_RIGHT.has(npc.m.id)) { x.translate(c.width, 0); x.scale(-1, 1); }   // face the player (left)
+    x.drawImage(src, 0, 0, c.width, c.height); c.style.width = c.width + "px"; c.style.height = c.height + "px"; c.style.top = "4px";
+    return c;
+  }
+  // bust: show the top of the frame, scaled up
+  c.width = src.width * 2.2; c.height = src.height * 2.2; const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
+  x.drawImage(src, 0, 0, c.width, c.height); c.style.width = c.width + "px"; c.style.height = c.height + "px";
+  return c;
+}
+function npcName(n) {
+  if (n.kind === "mod") return T(`Pegawai ${n.m.acr}`, `${n.m.acr} Officer`);
+  if (n.kind === "guide") return HERO_NAME[GUIDE];
+  if (n.kind === "mon") return n.m.name;
+  return T("Papan tanda", "Signpost");
+}
+function startTalk(n) {
+  let lines;
+  if (n.kind === "mon") return monsterTalk(n);
+  if (n.kind === "sign") lines = SIGN_LINES[LANG];
+  else if (n.kind === "guide") lines = stamps.size >= MODS.length
+    ? [T(`Hebat, {nama}! Anda sudah kumpul kesemua ${MODS.length} cop modul.`, `Amazing, {nama}! You've collected all ${MODS.length} module stamps.`), T("Anda kini <b>Penjelajah TPATA</b> yang sebenar!", "You're now a true <b>TPATA Explorer</b>!")]
+    : metGuide ? [T(`Anda ada ${stamps.size} daripada ${MODS.length} cop. Teruskan, cari pegawai yang belum anda temui!`, `You have ${stamps.size} of ${MODS.length} stamps. Keep going and find the officers you haven't met!`)] : GUIDE_LINES[LANG];
+  else lines = stamps.has(n.m.id)
+    ? [T(`Anda sudah ada cop ${n.m.acr}. Ingat: ${NM(n.m)}!`, `You already have the ${n.m.acr} stamp. Remember: ${NM(n.m)}!`)]
+    : (LANG === "en" ? n.m.en : n.m.ms).slice();
+  if (n.kind === "guide") metGuide = true;
+  talk = { npc: n, lines: lines.map(l => l.replace(/\{nama\}/g, esc(disp(PLAYER.name) || T("kawan", "friend")))), i: 0, quiz: n.kind === "mod" && !stamps.has(n.m.id), summary: n.kind === "mod", swap: n.kind === "guide" };
+  document.body.classList.add("talking"); keys.clear();
+  $("dlg").hidden = false; $("hint").hidden = true;
+  $("face").innerHTML = ""; $("face").appendChild(faceCanvas(n)); $("face").hidden = n.kind === "sign";
+  $("who").textContent = npcName(n);
+  showLine();
+}
+// a monster taunts you and tells you which building to visit; once you know its module, you beat it
+function monsterTalk(o) {
+  const m = o.m, mod = m.mod && MODS.find(x => x.id === m.mod);
+  const canBeat = mod ? stamps.has(mod.id) : stamps.size >= MODS.length;
+  const lines = [`“${T(m.ms, m.en)}”`];
+  if (canBeat) lines.push(mod
+    ? T(`Anda sudah faham <b>${esc(NM(mod))}</b>! ${esc(m.name)} tidak dapat bertahan…`, `You understand <b>${esc(NM(mod))}</b>! ${esc(m.name)} can't stand up to that…`)
+    : T(`Anda sudah kenal kesemua modul asas MyINFRA! ${esc(m.name)} tidak dapat bertahan…`, `You know all the basic MyINFRA modules! ${esc(m.name)} can't stand up to that…`));
+  else lines.push(mod
+    ? T(`Untuk mengalahkan ${esc(m.name)}, pelajari modul <b>${esc(mod.acr)}</b> di bangunannya dan dapatkan copnya.`, `To beat ${esc(m.name)}, learn the <b>${esc(mod.acr)}</b> module at its building and earn its stamp.`)
+    : T(`${esc(m.name)} hanya kalah kepada yang sudah mengumpul <b>kesemua ${MODS.length} cop</b> modul.`, `${esc(m.name)} only falls to someone who has collected <b>all ${MODS.length} module stamps</b>.`));
+  talk = { npc: o, lines, i: 0, quiz: false };
+  if (canBeat) talk.onEnd = () => { o.fade = 1; beaten.add(m.id); saveBeaten(); drawHUD(); };
+  document.body.classList.add("talking"); keys.clear();
+  $("dlg").hidden = false; $("hint").hidden = true;
+  $("face").innerHTML = ""; $("face").appendChild(faceCanvas(o)); $("face").hidden = false;
+  $("who").textContent = m.name;
+  showLine();
+}
+function typeOut(html) {
+  clearInterval(typing); const el = $("txt"); const plain = html.replace(/<[^>]+>/g, ""); let k = 0;
+  talk.cur = html;                       // what a click shows when it skips the typing
+  el.innerHTML = ""; $("more").hidden = true;
+  typing = setInterval(() => { k += 2; el.textContent = plain.slice(0, k); if (k >= plain.length) { clearInterval(typing); typing = null; el.innerHTML = html; $("more").hidden = !!talk.opts; } }, 18);
+}
+function showLine() { $("opts").innerHTML = ""; talk.opts = null; typeOut(talk.lines[talk.i]); }
+function act() {
+  if (!talk) { const n = nearNPC(); if (n) startTalk(n); else if (atGate()) leave(); return; }
+  if (typing) { clearInterval(typing); typing = null; $("txt").innerHTML = talk.cur; $("more").hidden = !!talk.opts; return; }
+  if (talk.opts && !talk.answered) return;                    // waiting for an answer
+  if (talk.after) { const f = talk.after; talk.after = null; return f(); }
+  if (talk.i < talk.lines.length - 1) { talk.i++; return showLine(); }
+  if (talk.summary && !talk.summed) return showSummary();
+  if (talk.swap && !talk.swapAsked) return askSwap();
+  if (talk.quiz && !talk.asked) {
+    if (talk.npc.m.q == null && !talk.npc.m.quiz) {   // no question for this module yet: the talk itself earns the stamp
+      const m = talk.npc.m; stamps.add(m.id); saveStamps(); drawStamps(m.id); talk.asked = true;
+      talk.lines.push(`<b>${T(`Cop ${m.acr} diterima!`, `${m.acr} stamp received!`)}</b>`); talk.i++; return showLine();
+    }
+    return askQuestion();
+  }
+  endTalk();
+}
+function endTalk() {
+  const done = talk && talk.onEnd;
+  talk = null; if (done) done(); $("dlg").hidden = true; document.body.classList.remove("talking");
+  if (stamps.size >= MODS.length && !ses.get(SKEY + "-done")) { ses.set(SKEY + "-done", true); finishCard(); }
+}
+function showSummary() {
+  const m = talk.npc.m; talk.summed = true;
+  const foes = MONS.filter(x => x.mod === m.id).map(x => x.name);
+  $("opts").innerHTML = ""; talk.opts = null; clearInterval(typing); typing = null;
+  talk.cur = `<div class="sum" style="--c:${m.roof}">
+    <div class="sum-h"><b>${esc(m.acr)}</b><span>${esc(m.full || "")}</span></div>
+    <ul>${(LANG === "en" ? SUM[m.id].en : SUM[m.id].ms).map(t => `<li>${t}</li>`).join("")}</ul>
+    ${foes.length ? `<div class="sum-f">${T("Raksasa berkaitan", "Related monsters")}: ${foes.map(esc).join(", ")}</div>` : ""}
+    ${talk.quiz ? `<div class="sum-n">${T("Sedia? Tekan Enter / klik untuk soalan.", "Ready? Press Enter / click for the question.")}</div>` : ""}
+  </div>`;
+  $("who").textContent = T(`Ringkasan modul ${m.acr}`, `${m.acr} module summary`);
+  $("txt").innerHTML = talk.cur; $("more").hidden = false;
+}
+function askQuestion() {
+  $("who").textContent = npcName(talk.npc);
+  const m = talk.npc.m, bank = LANG === "en" && window.QBANK_EN ? window.QBANK_EN : window.QBANK;
+  // a module's own question (m.quiz) or one from the shared bank (m.q); the first option is always the right one
+  const [q, opts, why] = m.quiz ? m.quiz[LANG === "en" ? "en" : "ms"] : bank[m.q].slice(1), order = shuffle([0, 1, 2, 3]);
+  talk.asked = true; talk.why = why; talk.correct = order.indexOf(0); talk.opts = order.map(o => opts[o]); talk.answered = false;
+  typeOut(`<b>${T("Soalan", "Question")}:</b> ${esc(q)}`);
+  $("opts").innerHTML = `<div class="opts">${talk.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${"ABCD"[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>`;
+  $("opts").querySelectorAll(".opt").forEach(b => b.onclick = e => { e.stopPropagation(); choose(+b.dataset.i); });
+}
+// AMy / AMyIN offer to swap: you play as them and the other mascot becomes the guide
+function askSwap() {
+  talk.swapAsked = true; talk.mode = "swap"; talk.answered = false;
+  talk.opts = [T("Ya, tukar", "Yes, swap"), T("Tidak", "No")];
+  typeOut(T(`Mahu bertukar? Saya, ${HERO_NAME[GUIDE]}, pula yang menjelajah dan ${HERO_NAME[PLAYER.hero]} jadi pemandu di sini.`,
+            `Want to swap? I'm ${HERO_NAME[GUIDE]}: I'll do the exploring and ${HERO_NAME[PLAYER.hero]} becomes the guide here.`));
+  $("opts").innerHTML = `<div class="opts">${talk.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${"AB"[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>`;
+  $("opts").querySelectorAll(".opt").forEach(b => b.onclick = e => { e.stopPropagation(); choose(+b.dataset.i); });
+}
+function swapHero() {
+  [PLAYER.hero, GUIDE] = [GUIDE, PLAYER.hero];
+  try { sessionStorage.setItem("tpata-player", JSON.stringify(PLAYER)); } catch {}
+  me.swapAt = anim;                                         // little sparkle burst on the player
+  $("face").innerHTML = ""; $("face").appendChild(faceCanvas(talk.npc)); $("who").textContent = npcName(talk.npc);
+}
+function choose(i) {
+  if (talk && talk.mode === "swap" && !talk.answered) {
+    talk.answered = true; clearInterval(typing); typing = null;
+    $("opts").querySelectorAll(".opt").forEach((b, j) => { b.disabled = true; if (j === i) b.classList.add("right"); });
+    if (i === 0) { swapHero(); $("txt").innerHTML = T(`Baik! Sekarang anda bermain sebagai <b>${HERO_NAME[PLAYER.hero]}</b>. Saya, ${HERO_NAME[GUIDE]}, akan menunggu di sini.`, `Done! You're now playing as <b>${HERO_NAME[PLAYER.hero]}</b>. I'm ${HERO_NAME[GUIDE]}, and I'll wait here.`); }
+    else $("txt").innerHTML = T("Baiklah, teruskan menjelajah!", "Alright, keep exploring!");
+    $("more").hidden = false; talk.after = endTalk; return;
+  }
+  if (!talk || !talk.opts || talk.answered) return;
+  talk.answered = true; clearInterval(typing); typing = null;
+  const ok = i === talk.correct, m = talk.npc.m;
+  $("opts").querySelectorAll(".opt").forEach((b, j) => { b.disabled = true; if (j === talk.correct) b.classList.add("right"); else if (j === i) b.classList.add("wrong"); });
+  if (ok) {
+    stamps.add(m.id); saveStamps(); drawStamps(m.id);
+    $("txt").innerHTML = `${T("Betul!", "Correct!")} ${esc(talk.why)} <b>${T(`Cop ${m.acr} diterima!`, `${m.acr} stamp received!`)}</b>`;
+  } else {
+    $("txt").innerHTML = `${T("Belum tepat.", "Not quite.")} ${esc(talk.why)} ${T("Cakap dengan saya lagi untuk cuba semula.", "Talk to me again to try once more.")}`;
+  }
+  $("more").hidden = false;
+  talk.after = endTalk;
+}
+
+/* ============================== HUD ============================== */
+function drawHUD() {
+  document.documentElement.lang = LANG;
+  $("place").innerHTML = `${T("Tanah TPATA", "TPATA Land")}<small>${T(`Bual dengan pegawai modul · kumpul ${MODS.length} cop`, `Talk to module officers · collect ${MODS.length} stamps`)}</small><small>${T("Raksasa dikalahkan", "Monsters beaten")}: ${beaten.size}/${MONS.length}</small>`;
+  $("gear").textContent = T("⚙ Tetapan", "⚙ Settings");
+  drawSettings();
+  $("lang").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === LANG));
+  drawStamps();
+}
+function drawStamps(fresh) {
+  $("stamps").innerHTML = MODS.map(m => `<div class="stamp${stamps.has(m.id) ? " got" : ""}" style="${stamps.has(m.id) ? `background:${m.roof}` : ""};${fresh && fresh !== m.id ? "animation:none" : ""}" title="${esc(NM(m))}">${m.acr}</div>`).join("");
+}
+$("lang").querySelectorAll("button").forEach(b => b.onclick = () => { LANG = b.dataset.l; store.set("myinfra-rpg-lang", LANG); drawHUD(); });
+$("exit").onclick = leave;
+function drawSettings() {
+  if (!$("set-title")) return;
+  $("set-title").textContent = T("Tetapan", "Settings");
+  $("set-lang-l").textContent = T("Bahasa", "Language");
+  $("set-ctl-l").textContent = T("Kawalan skrin sentuh", "Touch controls");
+  $("set-tap-l").textContent = T("Ketik untuk berjalan", "Tap to walk");
+  $("set-mus-l").textContent = T("Muzik", "Music");
+  $("tapseg").children[0].textContent = T("Hidup", "On"); $("tapseg").children[1].textContent = T("Mati", "Off");
+  $("musseg").children[0].textContent = T("Hidup", "On"); $("musseg").children[1].textContent = T("Mati", "Off");
+  $("set-note").textContent = T("Papan kekunci: anak panah / WASD untuk berjalan, Enter untuk berbual.", "Keyboard: arrows / WASD to walk, Enter to talk.");
+  $("set-close").textContent = T("Tutup", "Close"); $("exit").textContent = T("Keluar dari Tanah TPATA", "Leave TPATA Land");
+  $("lang").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === LANG));
+  $("ctlseg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === CTL));
+  $("tapseg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.t === "1") === TAP));
+  $("musseg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.m === "1") === MUSIC.on));
+  $("mute").textContent = MUSIC.on ? "♪" : "♪̸"; $("mute").title = MUSIC.on ? T("Senyapkan muzik", "Mute music") : T("Hidupkan muzik", "Play music");
+  $("mute").style.opacity = MUSIC.on ? 1 : .55;
+}
+$("gear").onclick = () => { $("settings").hidden = false; keys.clear(); joy = null; drawSettings(); };
+$("set-close").onclick = () => { $("settings").hidden = true; };
+$("settings").addEventListener("pointerdown", e => { if (e.target.id === "settings") $("settings").hidden = true; });
+$("ctlseg").querySelectorAll("button").forEach(b => b.onclick = () => setCtl(b.dataset.c));
+$("tapseg").querySelectorAll("button").forEach(b => b.onclick = () => { TAP = b.dataset.t === "1"; store.set("tpata-tap", TAP); if (!TAP) cancelPath(); drawSettings(); });
+$("musseg").querySelectorAll("button").forEach(b => b.onclick = () => setMusic(b.dataset.m === "1"));
+$("mute").onclick = () => setMusic(!MUSIC.on);
+addEventListener("keydown", e => { if (e.key === "Escape") $("settings").hidden = !$("settings").hidden; });
+
+/* ---------- chiptune town theme (WebAudio, no audio files). Starts on the first tap/key (browser autoplay rule). ---------- */
+const MEL = [76,0,79,0,81,79,76,0, 74,0,76,0,72,0,0,0, 76,0,79,0,84,81,79,0, 81,0,79,0,76,0,0,0,
+             77,0,81,0,84,81,77,0, 76,0,79,0,76,72,74,0, 72,0,74,76,79,0,76,74, 72,0,0,0,67,0,71,0];
+const ROOTS = [48, 43, 48, 41, 41, 48, 43, 48];                // C G C F F C G C
+const EIGHTH = 60 / 112 / 2;
+const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+function blip(freq, t, dur, type, vol) {
+  const o = MUSIC.ac.createOscillator(), g = MUSIC.ac.createGain();
+  o.type = type; o.frequency.value = freq; o.connect(g); g.connect(MUSIC.out);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+  o.start(t); o.stop(t + dur + .02);
+}
+function schedule() {
+  while (MUSIC.next < MUSIC.ac.currentTime + .15) {
+    const i = MUSIC.step % MEL.length, bar = Math.floor(i / 8), b = i % 8, root = ROOTS[bar];
+    if (MEL[i]) blip(midi(MEL[i]), MUSIC.next, EIGHTH * 1.7, "square", .045);
+    if (b % 2 === 0) blip(midi(root + [0, 12, 7, 12][b / 2]), MUSIC.next, EIGHTH * 1.6, "triangle", .11);
+    if (b === 2 || b === 6) blip(midi(root + 28), MUSIC.next, EIGHTH * .9, "square", .012);   // soft off-beat chord blip
+    MUSIC.next += EIGHTH; MUSIC.step++;
+  }
+}
+function startMusic() {
+  if (!MUSIC.on) return;
+  try {
+    if (!MUSIC.ac) { MUSIC.ac = new (window.AudioContext || window.webkitAudioContext)(); MUSIC.out = MUSIC.ac.createGain(); MUSIC.out.gain.value = .9; MUSIC.out.connect(MUSIC.ac.destination); }
+    MUSIC.ac.resume();
+    if (!MUSIC.timer) { MUSIC.next = MUSIC.ac.currentTime + .05; MUSIC.timer = setInterval(schedule, 30); }
+  } catch {}
+}
+function stopMusic() { clearInterval(MUSIC.timer); MUSIC.timer = null; if (MUSIC.ac) MUSIC.ac.suspend(); }
+function setMusic(on) { MUSIC.on = on; store.set("tpata-music", on); on ? startMusic() : stopMusic(); drawSettings(); }
+["pointerdown", "keydown"].forEach(ev => addEventListener(ev, () => { if (MUSIC.on && !MUSIC.timer) startMusic(); }, { passive: true }));
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopMusic(); else if (MUSIC.on && MUSIC.ac) startMusic(); });
+function leave() { stopMusic(); location.href = "battle.html"; }
+
+function finishCard() {
+  const c = document.createElement("div"); c.className = "cover";
+  c.innerHTML = `<div class="card ink">
+    <h2>${T("Tahniah! Anda Penjelajah TPATA", "Congratulations! You're a TPATA Explorer")}</h2>
+    <p>${T(`Anda telah mengenali kesemua ${MODS.length} modul asas MyINFRA:`, `You've met all ${MODS.length} basic MyINFRA modules:`)}</p>
+    <div class="stamps">${MODS.map(m => `<div class="stamp got" style="background:${m.roof};animation:none" title="${esc(NM(m))}">${m.acr}</div>`).join("")}</div>
+    <p style="font-size:1.15rem">${MODS.map(m => esc(NM(m))).join(" · ")}</p>
+    <div class="row"><button class="btn cyan" id="fin-back">${T("Kembali ke Pertarungan", "Back to the Battle")}</button><button class="btn alt" id="fin-stay">${T("Terus menjelajah", "Keep exploring")}</button></div>
+  </div>`;
+  document.body.appendChild(c);
+  c.querySelector("#fin-back").onclick = leave; c.querySelector("#fin-stay").onclick = () => c.remove();
+}
+
+/* ============================== loop ============================== */
+const cv = $("world"), ctx = cv.getContext("2d");
+let Z = 3, camX = 0, camY = 0, last = 0, anim = 0;
+function resize() {
+  cv.width = innerWidth; cv.height = innerHeight;
+  Z = Math.max(2, Math.min(4, Math.round(Math.min(innerWidth / (TS * 22), innerHeight / (TS * 13)))));
+  ctx.imageSmoothingEnabled = false;
+}
+addEventListener("resize", resize);
+// officers/guide/sign win over a monster that happens to wander past (monsters count as 12px further away)
+/* Tap / click to walk: breadth-first search over the tile grid (8 directions, no corner cutting),
+   then follow the tile centres. Tapping a character walks up to them and starts talking. */
+let path = null, dest = null, goTalk = null, stuck = { t: 0, x: 0, y: 0 };
+function cancelPath() { path = null; dest = null; goTalk = null; }
+const walkable = (x, y) => x >= 0 && y >= 0 && x < MW && y < MH && !SOLID.has(map[y][x]);
+function findPath(tx0, ty0, tx1, ty1) {
+  if (!walkable(tx1, ty1)) {                       // tapped a wall/tree/water: aim for the nearest open tile
+    let best = null, bd = 1e9;
+    for (let y = ty1 - 3; y <= ty1 + 3; y++) for (let x = tx1 - 3; x <= tx1 + 3; x++) if (walkable(x, y)) { const d = Math.hypot(x - tx1, y - ty1); if (d < bd) { bd = d; best = [x, y]; } }
+    if (!best) return null; [tx1, ty1] = best;
+  }
+  const prev = new Map(), key = (x, y) => y * MW + x, q = [[tx0, ty0]]; prev.set(key(tx0, ty0), null);
+  while (q.length) {
+    const [x, y] = q.shift(); if (x === tx1 && y === ty1) break;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const nx = x + dx, ny = y + dy, k = key(nx, ny);
+      if (prev.has(k) || !walkable(nx, ny)) continue;
+      if (dx && dy && (!walkable(x + dx, y) || !walkable(x, y + dy))) continue;   // no squeezing past corners
+      prev.set(k, [x, y]); q.push([nx, ny]);
+    }
+  }
+  if (!prev.has(key(tx1, ty1))) return null;
+  const out = []; for (let c = [tx1, ty1]; c; c = prev.get(key(c[0], c[1]))) out.unshift(c);
+  return out.slice(1).map(([x, y]) => ({ x: x * TS + TS / 2, y: y * TS + TS - 4 }));
+}
+function walkTo(wx, wy, talkTo) {
+  const tile = (x, y) => [Math.floor(x / TS), Math.floor((y - 3) / TS)];
+  const [ax, ay] = tile(me.x, me.y), [bx, by] = tile(wx, wy);
+  const p = findPath(ax, ay, bx, by); if (!p) return;
+  if (p.length && walkable(bx, by) && !talkTo) p[p.length - 1] = { x: wx, y: wy };   // end exactly where tapped
+  path = p; dest = p.length ? p[p.length - 1] : { x: me.x, y: me.y }; goTalk = talkTo || null; stuck = { t: 0, x: me.x, y: me.y };
+}
+cv_tap: {
+  const c = document.getElementById("world");
+  c.addEventListener("pointerdown", e => {
+    if (talk || document.querySelector(".cover:not([hidden])")) return;
+    const wx = camX + e.clientX / Z, wy = camY + e.clientY / Z;
+    // tapped a character? (their sprite stands on their feet point, ~2 tiles tall)
+    const hit = [...NPCS, ...ROAM.filter(o => !o.fade)].find(n => Math.abs(wx - n.x) < 13 && wy > n.y - 36 && wy < n.y + 6);
+    if (hit) {
+      if (nearNPC() === hit) { cancelPath(); return startTalk(hit); }
+      if (!TAP) return;
+      return walkTo(hit.x, hit.y + 14, hit);
+    }
+    if (TAP) walkTo(wx, wy);
+  });
+}
+const nearNPC = () => { let best = null, bd = 30; [...NPCS, ...ROAM.filter(o => !o.fade)].forEach(n => { const d = Math.hypot(n.x - me.x, n.y - me.y) + (n.kind === "mon" ? 12 : 0); if (d < bd) { bd = d; best = n; } }); return best; };
+const atGate = () => me.y > (MH - 2) * TS + 4;
+function step(dt) {
+  ROAM.forEach(o => roam(o, dt));
+  if (talk || document.querySelector(".cover:not([hidden])")) { me.moving = false; return; }
+  let dx = 0, dy = 0, power = 1;
+  if (keys.has("left")) dx--; if (keys.has("right")) dx++; if (keys.has("up")) dy--; if (keys.has("down")) dy++;
+  if (dx || dy) cancelPath();
+  else if (joy) { dx = joy.x; dy = joy.y; power = Math.min(1, Math.hypot(dx, dy) * 1.15); }
+  else if (path) {
+    while (path.length && Math.hypot(path[0].x - me.x, path[0].y - me.y) < 2.5) path.shift();
+    if (goTalk && (nearNPC() === goTalk || !path.length)) { const n = goTalk; cancelPath(); if (nearNPC() === n) return startTalk(n); }
+    else if (!path.length) cancelPath();
+    else { dx = path[0].x - me.x; dy = path[0].y - me.y;
+      stuck.t += dt; if (stuck.t > 600) { if (Math.hypot(me.x - stuck.x, me.y - stuck.y) < 3) cancelPath(); stuck = { t: 0, x: me.x, y: me.y }; } }
+  }
+  me.moving = !!(dx || dy);
+  if (me.moving) {
+    me.dir = Math.abs(dx) > Math.abs(dy) * 1.05 ? (dx < 0 ? "left" : "right") : (dy < 0 ? "up" : "down");
+    const sp = 78 * power * dt / 1000, len = Math.hypot(dx, dy) || 1;
+    const nx = me.x + dx / len * sp, ny = me.y + dy / len * sp;
+    if (!blocked(nx, me.y)) me.x = nx;      // slide along walls
+    if (!blocked(me.x, ny)) me.y = ny;
+    me.t += dt;
+  } else me.t = 0;
+  const n = nearNPC();
+  const h = $("hint");
+  if (n) { h.hidden = false; h.textContent = `${matchMedia("(pointer: coarse)").matches ? T("A / ketik", "A / tap") : "Enter"} · ${T("Bual", "Talk")}: ${npcName(n)}`; }
+  else if (atGate()) { h.hidden = false; h.textContent = `${matchMedia("(pointer: coarse)").matches ? "A" : "Enter"} · ${T("Keluar dari Tanah TPATA", "Leave TPATA Land")}`; }
+  else h.hidden = true;
+}
+// officer animation: talking -> frames 2/3, player close by -> wave 4/5 (turned towards the player), otherwise idle 0 with a blink (1)
+function officerFrame(n) {
+  const id = n.m.id, k = f => IMG[`npc-${id}-${f}`];
+  if (!k(0)) return [NPC_ART[id], false];                                   // officer art missing: dyed mascot
+  if (talk && talk.npc === n) return [k(typing ? 2 + Math.floor(anim / 180) % 2 : 2), false];
+  if (nearNPC() === n) return [k(4 + Math.floor(anim / 320) % 2), me.x < n.x - 2];   // wave frames face right; mirror if you're on the left
+  const blink = (anim + id.length * 977) % 3200 < 140;
+  return [k(blink ? 1 : 0), false];
+}
+function drawSprite(img, x, y, flip, scale) {
+  if (!img) return;
+  const w = img.width * scale, h = img.height * scale;
+  const sx = Math.round((x - camX) * Z), sy = Math.round((y - camY) * Z);
+  ctx.save(); ctx.translate(sx, sy); if (flip) ctx.scale(-1, 1);
+  ctx.drawImage(img, Math.round(-w / 2), Math.round(-h), Math.round(w), Math.round(h)); ctx.restore();
+}
+function shadow(x, y) { ctx.fillStyle = "rgba(27,37,82,.25)"; ctx.fillRect(Math.round((x - camX - 7) * Z), Math.round((y - camY - 2) * Z), 14 * Z, 3 * Z); }
+function draw() {
+  const vw = cv.width / Z, vh = cv.height / Z;
+  camX = Math.max(0, Math.min(MW * TS - vw, me.x - vw / 2)); camY = Math.max(0, Math.min(MH * TS - vh, me.y - vh / 2));
+  if (vw > MW * TS) camX = (MW * TS - vw) / 2; if (vh > MH * TS) camY = (MH * TS - vh) / 2;
+  ctx.fillStyle = "#2f6e3a"; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(world, camX * R, camY * R, vw * R, vh * R, 0, 0, cv.width, cv.height);
+  drawWaterShine();
+  const S = 32 / 84 * Z;                       // characters are ~2 tiles tall
+  const actors = [
+    ...PROPS.map(p => ({ y: p.y, draw: () => drawProp(p) })),
+    ...NPCS.filter(n => n.kind !== "sign").map(n => ({ y: n.y, draw: () => { shadow(n.x, n.y); const [img, flip] = n.kind === "mod" ? officerFrame(n) : [IMG[`${GUIDE}-tw-down-1`] || IMG[`${GUIDE}-1-0`], false]; drawSprite(img, n.x, n.y, flip, S); } })),
+    ...ROAM.filter(o => o.fade < 700).map(o => ({ y: o.y, draw: () => {
+      const moving = o.tx != null && o.wait <= 0 && !o.fade, f = o.fade ? 3 : (moving ? Math.floor(anim / 260) % 2 : Math.floor(anim / 520) % 2);
+      const flip = MON_FACES_RIGHT.has(o.m.id) ? o.face < 0 : o.face > 0;      // face the way it walks
+      ctx.save(); if (o.fade) ctx.globalAlpha = Math.max(0, 1 - o.fade / 700);
+      shadow(o.x, o.y); drawSprite(IMG[`mon-${o.m.id}-${f}`], o.x, o.y + (o.fade ? -o.fade / 40 : 0), flip, 26 / 72 * Z);
+      ctx.restore();
+    } })),
+    { y: me.y, draw: () => {
+      shadow(me.x, me.y);
+      if (me.swapAt && anim - me.swapAt < 700) {               // swap sparkle: a ring of stars bursting outwards
+        const t = (anim - me.swapAt) / 700, rad = (6 + t * 22) * Z;
+        ctx.fillStyle = `rgba(255,255,255,${(1 - t).toFixed(2)})`;
+        for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, x = (me.x - camX) * Z + Math.cos(a) * rad, y = (me.y - 16 - camY) * Z + Math.sin(a) * rad * .8; ctx.fillRect(Math.round(x) - Z, Math.round(y) - Z, Z * 2, Z * 2); }
+      }
+      const tw = IMG[`${PLAYER.hero}-tw-${me.dir}-0`];
+      if (tw) { const f = me.moving ? Math.floor(me.t / 140) % 4 : 1; drawSprite(IMG[`${PLAYER.hero}-tw-${me.dir}-${f}`], me.x, me.y, false, S); }
+      else { const [r, cnt] = ROW[me.dir], f = me.moving ? Math.floor(me.t / 110) % cnt : (me.dir === "left" || me.dir === "right" ? 4 : 0); drawSprite(IMG[`${PLAYER.hero}-${r}-${f}`], me.x, me.y, me.dir === "right", S); }
+    } }
+  ].sort((a, b) => a.y - b.y);
+  if (dest && path) {      // little pulsing marker where you tapped
+    const k = 1 + .25 * Math.sin(anim / 140), x = (dest.x - camX) * Z, y = (dest.y - camY) * Z;
+    ctx.save(); ctx.lineWidth = Math.max(2, Z * .8); ctx.strokeStyle = "rgba(255,255,255,.9)";
+    ctx.beginPath(); ctx.ellipse(x, y, 6 * Z * k, 2.6 * Z * k, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgba(12,188,217,.9)"; ctx.beginPath(); ctx.ellipse(x, y, 3.5 * Z * k, 1.5 * Z * k, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
+  actors.forEach(a => a.draw());
+  updateLeaves();
+  // "!" over the officer you can talk to; stamped officers get a ✓
+  const n = !talk && nearNPC();
+  [...NPCS, ...ROAM.filter(o => !o.fade)].forEach(o => {
+    const got = o.kind === "mod" && stamps.has(o.m.id), active = o === n;
+    if (!got && !active && o.kind !== "mod") return;
+    const bob = Math.round(Math.sin(anim / 200) * 1.5), x = Math.round((o.x - camX) * Z), y = Math.round((o.y - camY - 40 + bob) * Z);
+    ctx.font = `${8 * Z}px "Press Start 2P"`; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+    const t = got ? "✓" : active ? "!" : "?";
+    ctx.fillStyle = "#1b2552"; ctx.fillText(t, x + Z, y + Z); ctx.fillStyle = got ? "#8cc63f" : "#f6cf3e"; ctx.fillText(t, x, y);
+  });
+}
+function loop(t) { const dt = Math.min(50, t - last || 16); last = t; anim = t; step(dt); draw(); requestAnimationFrame(loop); }
+
+(async () => {
+  resize(); drawHUD();
+  try { await document.fonts.load('8px "Press Start 2P"'); } catch {}
+  await loadArt();
+  MODS.forEach(m => NPC_ART[m.id] = dyeNPC(m));
+  paintWorld();
+  requestAnimationFrame(loop);
+  // the guide greets you straight away on the first visit
+  if (!stamps.size) setTimeout(() => startTalk(NPCS.find(n => n.kind === "guide")), 400);
+})();
+</script>
+</html>

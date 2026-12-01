@@ -1,0 +1,1321 @@
+<!doctype html>
+<html lang="ms">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pertarungan MyINFRA bersama AMy &amp; AMyIN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Press+Start+2P&family=VT323&display=swap">
+<style>
+/* Layout: one battle screen — arena (enemy top-right, player bottom-left, Pokémon-style)
+   above a command panel (LAWAN / ITEM / LARI, then the question with its 25 s timer).
+   Comic ink look shared with the quiz start screen; single light theme on purpose. */
+:root {
+  --ink: #1b2552; --navy: #212f63; --cyan: #0cbcd9; --cyan-ink: #0784a0; --green: #8cc63f; --yellow: #f6cf3e;
+  --red: #e0483e; --card: #dfe4ec; --paper: #f4f6fa; --muted: #5b6785; --white: #fff;
+  --comic: "Bangers", Impact, "Arial Narrow", sans-serif;
+  --letter: "Comic Neue", "Comic Sans MS", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--paper); color: var(--ink); font: 16px/1.45 var(--body);
+  background-image: radial-gradient(rgba(12,188,217,.14) 1.3px, transparent 1.4px); background-size: 18px 18px;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+.app {
+  min-height: 100%; max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;
+  padding-block: 14px 18px;
+  padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px));
+}
+.ink { background: var(--card); border: 3px solid var(--ink); border-radius: 20px 24px 18px 23px / 22px 18px 24px 20px; box-shadow: 5px 5px 0 var(--ink); }
+.comic { font-family: var(--comic); font-weight: 400; letter-spacing: .05em; text-transform: uppercase; }
+.tag { display: inline-block; background: var(--yellow); color: var(--ink); border: 3px solid var(--ink); border-radius: 12px 15px 10px 14px; padding: 2px 14px 0; box-shadow: 3px 3px 0 var(--ink); font-family: var(--comic); letter-spacing: .06em; transform: rotate(-3deg); }
+.btn {
+  background: var(--yellow); color: var(--ink); border: 3px solid var(--ink); border-radius: 14px 17px 13px 16px;
+  box-shadow: 4px 4px 0 var(--ink); padding: .45em 1.4em .35em; font-family: var(--comic); font-size: 1.35rem; letter-spacing: .06em;
+  transition: transform .1s, box-shadow .1s;
+}
+.btn:hover:not(:disabled) { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 var(--ink); }
+.btn:active:not(:disabled) { transform: translate(3px,3px); box-shadow: 1px 1px 0 var(--ink); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.alt { background: #fff; }
+.btn.cyan { background: var(--cyan); color: #fff; text-shadow: 1px 1px 0 var(--ink); }
+.btn.red { background: #ff8a7a; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; justify-content: center; }
+.muted { color: var(--muted); }
+.hearts { display: inline-flex; gap: 3px; vertical-align: middle; }
+.hearts svg { width: 1.15em; height: 1.15em; display: block; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.wordmark { height: 40px; width: auto; display: block; }
+.smallbtn { background: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: 4px 10px; font-weight: 700; font-size: .85rem; box-shadow: 2px 2px 0 var(--ink); }
+
+/* ---------- Title ---------- */
+.title { flex: 1; display: grid; place-items: center; }
+.tcard { position: relative; width: min(100%, 820px); padding: 36px clamp(16px, 4vw, 44px) 26px; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.tcard .tag { position: absolute; top: -18px; left: 28px; font-size: 1.3rem; }
+.tcard h1 { margin: 0; font-family: var(--comic); font-weight: 400; letter-spacing: .06em; font-size: clamp(2.4rem, 1.5rem + 3vw, 4.4rem); line-height: .95; }
+.tcard h1 small { display: block; font-size: .42em; color: var(--cyan-ink); letter-spacing: .12em; }
+.tcard .wordmark { height: clamp(48px, 8vh, 90px); }
+.lead { font-family: var(--letter); font-weight: 700; text-transform: uppercase; max-width: 52ch; margin: 0; -webkit-text-stroke: .5px currentColor; }
+.lead em { color: var(--cyan-ink); }
+.rules { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.rule { background: #fff; border: 2.5px solid var(--ink); border-radius: 14px 16px 12px 15px; box-shadow: 3px 3px 0 var(--ink); padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rule b { font-family: var(--comic); font-weight: 400; font-size: 1.15rem; letter-spacing: .04em; line-height: 1.05; }
+.rule span { font-size: .82rem; color: var(--muted); line-height: 1.3; }
+.rule .ico { font-size: 1.6rem; line-height: 1; }
+@media (max-width: 640px) { .rules { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- Setup form & character pick ---------- */
+.panel { width: min(100%, 720px); margin: 0 auto; padding: 26px clamp(16px, 4vw, 34px); display: flex; flex-direction: column; gap: 14px; position: relative; }
+.panel h2 { margin: 0; font-family: var(--comic); font-weight: 400; font-size: 2rem; letter-spacing: .05em; text-align: center; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-weight: 700; font-size: .92rem; }
+.field label small { font-weight: 500; color: var(--muted); }
+.field input, .field select { font: inherit; padding: 10px 12px; border: 2.5px solid var(--ink); border-radius: 12px; background: #fff; color: var(--ink); min-width: 0; }
+.seg { display: flex; gap: 8px; }
+.seg button { flex: 1; background: #fff; border: 2.5px solid var(--ink); border-radius: 12px; padding: 8px; font-weight: 700; }
+.seg button[aria-pressed="true"] { background: var(--cyan); color: #fff; }
+.note { font-size: .85rem; color: var(--muted); margin: 0; }
+.note.bad { color: var(--red); font-weight: 700; }
+.picks { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pick { background: #fff; border: 3px solid var(--ink); border-radius: 18px 22px 16px 21px; box-shadow: 4px 4px 0 var(--ink); padding: 14px 10px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; transition: transform .15s, box-shadow .15s, background .15s; }
+.pick img { width: min(100%, 190px); height: auto; transition: transform .25s cubic-bezier(.2,.9,.3,1.4); }
+.pick:hover img, .pick[aria-pressed="true"] img { transform: scale(1.08) translateY(-4px); }
+.pick[aria-pressed="true"] { background: #fff7d1; box-shadow: 6px 6px 0 var(--ink); transform: translate(-2px,-2px); }
+.pick b { font-family: var(--comic); font-weight: 400; font-size: 1.6rem; letter-spacing: .06em; }
+.pick span { font-size: .85rem; color: var(--muted); text-align: center; }
+
+/* ---------- Battle ---------- */
+.hud { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.hud .mode { font-family: var(--comic); font-size: 1.25rem; letter-spacing: .05em; }
+.hud .score { font-family: var(--comic); font-size: 1.6rem; letter-spacing: .04em; color: var(--cyan-ink); font-variant-numeric: tabular-nums; }
+.arena {
+  position: relative; aspect-ratio: 16 / 7.2; width: 100%; overflow: hidden;
+  border: 3px solid var(--ink); border-radius: 20px; box-shadow: 5px 5px 0 var(--ink);
+  background: url(assets/office-bg.webp) center 30% / cover;
+}
+.arena::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(223,228,236,.15), rgba(223,228,236,.55)); }
+.plat { position: absolute; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(27,37,82,.28), rgba(27,37,82,.08) 60%, transparent 70%); }
+.plat.e { right: 9%; top: 47%; width: 30%; height: 15%; }
+.plat.p { left: 6%; bottom: 3%; width: 34%; height: 16%; }
+.foe { position: absolute; right: 13%; top: 8%; width: 22%; aspect-ratio: 1; transition: transform .3s, opacity .4s, filter .4s; }
+.foe svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.hero { position: absolute; left: 10%; bottom: 6%; width: 22%; transition: transform .3s; }
+.hero img { width: 100%; height: auto; display: block; filter: drop-shadow(0 0 1.5px rgba(27,37,82,.6)); }
+.info {
+  position: absolute; background: #fff; border: 3px solid var(--ink); border-radius: 14px 18px 13px 17px; box-shadow: 4px 4px 0 var(--ink);
+  padding: 8px 14px; min-width: min(40%, 300px); display: flex; flex-direction: column; gap: 4px; z-index: 3;
+}
+.info.e { left: 4%; top: 7%; }
+.info.p { right: 4%; bottom: 9%; }
+.info .nm { font-family: var(--comic); font-size: clamp(1.05rem, .8rem + 1vw, 1.6rem); letter-spacing: .05em; line-height: 1; }
+.info .sub { font-size: .78rem; color: var(--muted); font-weight: 600; }
+.info .kind { font-family: var(--comic); font-size: .8rem; letter-spacing: .06em; padding: 1px 8px 0; border-radius: 8px; border: 2px solid var(--ink); align-self: flex-start; }
+.kind.fight { background: #ffb3a8; } .kind.repair { background: #c6ef8a; }
+.info .hearts { font-size: clamp(1rem, .8rem + .8vw, 1.45rem); }
+.float { position: absolute; z-index: 6; font-family: var(--comic); font-size: clamp(1.4rem, 1rem + 2vw, 2.6rem); letter-spacing: .05em; color: #fff; -webkit-text-stroke: 1.5px var(--ink); text-shadow: 3px 3px 0 var(--ink); pointer-events: none; animation: floatup 1.1s ease-out forwards; white-space: nowrap; }
+.float.crit { color: var(--yellow); font-size: clamp(1.8rem, 1.2rem + 2.8vw, 3.4rem); }
+.float.bad { color: #ff8a7a; }
+.float.heal { color: #c6ef8a; }
+.float.miss { color: #dfe4ec; }
+.dodge { animation: dodge .6s steps(4); } @keyframes dodge { 30%, 60% { transform: translate(14%, -6%); } }
+@keyframes floatup { 0% { transform: translate(-50%, 10px) scale(.6); opacity: 0; } 18% { transform: translate(-50%, -8px) scale(1.15); opacity: 1; } 100% { transform: translate(-50%, -60px) scale(1); opacity: 0; } }
+.shake { animation: shake .45s; }
+@keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-10px) rotate(-3deg); } 40% { transform: translateX(10px) rotate(3deg); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
+.lunge-p { animation: lungep .45s; } @keyframes lungep { 50% { transform: translate(18%, -10%); } }
+.lunge-e { animation: lungee .45s; } @keyframes lungee { 50% { transform: translate(-18%, 14%) scale(1.06); } }
+.flash { animation: flash .5s; } @keyframes flash { 0%,100% { filter: none; } 30%,70% { filter: brightness(2.2) saturate(0); } }
+.foe.gone { opacity: 0; transform: translateY(20px) scale(.7); filter: blur(3px); }
+.foe.fixed { filter: drop-shadow(0 0 14px #c6ef8a); }
+.arena.hurt { animation: hurt .5s; } @keyframes hurt { 30% { box-shadow: 5px 5px 0 var(--ink), inset 0 0 0 9999px rgba(224,72,62,.22); } }
+
+.cmd { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; }
+.say { background: #fff; padding: 14px 18px; min-height: 120px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.say p { margin: 0; font-family: var(--letter); font-weight: 700; font-size: clamp(1rem, .85rem + .5vw, 1.25rem); -webkit-text-stroke: .3px currentColor; }
+.say p b { color: var(--cyan-ink); }
+.menu { padding: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.menu .btn { font-size: clamp(1.3rem, 1rem + 1vw, 1.9rem); padding: .3em .4em .2em; }
+.menu .btn.fight { grid-column: 1 / -1; background: var(--cyan); color: #fff; text-shadow: 2px 2px 0 var(--ink); font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.6rem); }
+.qpanel { grid-column: 1 / -1; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.qtop { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.qtop .secs { font-family: var(--comic); font-size: 1.7rem; letter-spacing: .04em; font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
+.qtop .secs.crit { color: #c7920a; } .qtop .secs.low { color: var(--red); }
+.qq { margin: 0; font-weight: 700; font-size: clamp(1.05rem, .85rem + .7vw, 1.45rem); line-height: 1.3; }
+.tbar { position: relative; height: 12px; background: #fff; border: 2px solid var(--ink); border-radius: 8px; overflow: hidden; }
+.tbar i { position: absolute; inset: 0; background: var(--cyan); transform-origin: left; }
+.tbar .critzone { position: absolute; top: 0; bottom: 0; right: 0; background: repeating-linear-gradient(45deg, rgba(246,207,62,.55) 0 6px, rgba(246,207,62,.25) 6px 12px); border-left: 2px dashed var(--ink); z-index: 2; pointer-events: none; }
+.tlegend { font-size: .78rem; color: var(--muted); font-weight: 600; }
+.answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ans { text-align: left; background: #fff; border: 2.5px solid var(--ink); border-radius: 14px; padding: 10px 12px; min-height: 58px; display: flex; gap: 10px; align-items: center; font-weight: 600; box-shadow: 3px 3px 0 var(--ink); transition: transform .1s; }
+.ans:hover:not(:disabled) { transform: translate(-1px,-1px); background: #f3fbff; }
+.ans .k { flex: none; width: 30px; height: 30px; display: grid; place-items: center; background: var(--ink); color: #fff; border-radius: 8px; font-family: var(--comic); font-size: 1.1rem; }
+.ans:disabled { cursor: default; }
+.ans.right { background: #dff3c4; } .ans.right .k { background: #5c9a1c; }
+.ans.wrong { background: #ffd9d3; } .ans.wrong .k { background: var(--red); }
+.ans.dim, .ans.gone { opacity: .35; }
+.items { grid-column: 1 / -1; padding: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 10px; align-items: stretch; }
+.item { background: #fff; border: 2.5px solid var(--ink); border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); padding: 10px; display: flex; flex-direction: column; gap: 3px; text-align: left; }
+.item b { font-family: var(--comic); font-weight: 400; font-size: 1.2rem; letter-spacing: .04em; }
+.item span { font-size: .82rem; color: var(--muted); line-height: 1.3; }
+.item .cnt { align-self: flex-start; font-weight: 800; font-size: .8rem; background: var(--yellow); border: 2px solid var(--ink); border-radius: 8px; padding: 0 7px; }
+.item:disabled { opacity: .4; cursor: default; }
+/* battle fills exactly one screen on laptops / booth screens */
+.s-battle { height: 100%; }
+.s-battle .arena { aspect-ratio: auto; flex: 1 1 0; min-height: 230px; container-type: size; }
+.s-battle .foe { width: auto; height: min(60cqh, 30cqw); top: 6%; right: 12%; }
+.s-battle .hero { width: auto; height: min(66cqh, 34cqw); bottom: 3%; left: 8%; }
+.s-battle .plat.p { left: 17%; }
+.s-battle .info { min-width: 0; width: clamp(220px, 24%, 300px); }
+.s-battle .hero img { width: auto; height: 100%; }
+.s-battle .say { min-height: 0; }
+.s-battle .ans { min-height: 48px; padding: 8px 12px; }
+.s-battle .qpanel { gap: 8px; padding: 10px 14px; }
+@media (max-width: 760px) {
+  .s-battle { height: auto; }
+  .s-battle .arena { flex: none; aspect-ratio: 4 / 3.3; min-height: 0; }
+  .s-battle .foe { height: auto; width: 34%; right: 6%; top: 14%; }
+  .s-battle .hero { height: auto; width: 38%; }
+  .s-battle .hero img { width: 100%; height: auto; }
+  .arena { aspect-ratio: 4 / 3.3; }
+  .foe { width: 34%; right: 6%; top: 12%; }
+  .hero { width: 36%; left: 4%; }
+  .info { min-width: 0; padding: 6px 10px; }
+  .info.e { left: 3%; top: 4%; max-width: 56%; }
+  .info.p { right: 3%; bottom: 4%; }
+  .cmd { grid-template-columns: 1fr; }
+  .say { min-height: 0; }
+  .answers { grid-template-columns: 1fr; }
+  .items { grid-template-columns: 1fr; }
+}
+
+/* ---------- Results / scoreboard ---------- */
+.res { width: min(100%, 900px); margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.banner { padding: 22px clamp(16px, 3vw, 30px); display: flex; gap: 20px; align-items: center; }
+.banner.win { background: linear-gradient(135deg, #212f63, #1a3f73); color: #fff; border-color: var(--ink); box-shadow: 5px 5px 0 var(--ink), 0 0 0 5px rgba(140,198,63,.35); }
+.banner img { width: clamp(110px, 16vw, 180px); height: auto; flex: none; }
+.banner h2 { margin: 0; font-family: var(--comic); font-weight: 400; letter-spacing: .05em; font-size: clamp(1.8rem, 1.2rem + 2vw, 3rem); line-height: 1; }
+.banner p { margin: 6px 0 0; }
+.banner.win .kick { color: #c6ef8a; }
+.kick { font-family: var(--comic); letter-spacing: .08em; font-size: 1rem; }
+.prize { margin-top: 10px; display: inline-flex; gap: 10px; align-items: center; background: var(--yellow); color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; padding: 6px 14px; box-shadow: 3px 3px 0 #0b1330; font-weight: 700; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.stat { background: #fff; border: 2.5px solid var(--ink); border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); padding: 10px 12px; }
+.stat span { font-size: .75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.stat b { display: block; font-family: var(--comic); font-weight: 400; font-size: 1.8rem; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+.board { padding: 14px 16px; }
+.board h3 { margin: 0 0 8px; font-family: var(--comic); font-weight: 400; letter-spacing: .06em; font-size: 1.6rem; }
+.board h3 .net { font-family: var(--body); font-size: .85rem; letter-spacing: 0; text-transform: none; color: var(--muted); font-weight: 600; }
+.lb { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.lb td { padding: 7px 6px; border-top: 1.5px solid #c3cbd9; }
+.lb td.rk { width: 2.4em; font-family: var(--comic); font-size: 1.2rem; color: var(--muted); }
+.lb tr:nth-child(1) td.rk { color: #c7920a; } .lb tr:nth-child(2) td.rk { color: #8f9aab; } .lb tr:nth-child(3) td.rk { color: #b87333; }
+.lb td.nm { font-weight: 700; overflow-wrap: anywhere; }
+.lb td.sc { text-align: right; font-family: var(--comic); font-size: 1.3rem; color: var(--cyan-ink); }
+.lb td.mn { text-align: right; color: var(--muted); font-size: .85rem; width: 7em; }
+.lb tr.me td { background: #fff7d1; }
+.review { display: flex; flex-direction: column; gap: 6px; }
+.rv { background: #fff; border: 2px solid #c3cbd9; border-radius: 12px; padding: 8px 12px; font-size: .92rem; }
+.rv .q { font-weight: 700; } .rv .a { color: var(--muted); }
+.rv.ok { border-left: 5px solid #5c9a1c; } .rv.no { border-left: 5px solid var(--red); }
+@media (max-width: 640px) { .banner { flex-direction: column; text-align: center; } .stats { grid-template-columns: 1fr 1fr; } }
+footer { text-align: center; color: var(--muted); font-size: .8rem; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition: none !important; } }
+
+/* ---------- per-monster arena background (FOES[].bg); the office art stays underneath as a fallback ---------- */
+.arena.has-bg { background: var(--bg) center 62% / cover no-repeat, #c4cee2 url(assets/arena-px.png) center / 100% 100% no-repeat; }
+
+/* ---------- encounter flash + stripe wipe ---------- */
+.encounter { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; pointer-events: all;
+  animation: encflash var(--flash) steps(1, end) forwards; }
+@keyframes encflash { 0%, 34%, 67% { background: rgba(255,255,255,.95); } 17%, 50%, 84% { background: rgba(27,37,82,.55); } 100% { background: transparent; } }
+.encounter i { flex: 1; background: #1b2552; transform: scaleX(0);
+  animation: encclose var(--close) steps(6) calc(var(--flash) + var(--d)) forwards, encopen var(--open) steps(6) calc(var(--openAt) + var(--d)) forwards; }
+.encounter i:nth-child(odd) { transform-origin: left; } .encounter i:nth-child(even) { transform-origin: right; }
+@keyframes encclose { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes encopen { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+/* the bars leave through the opposite side they came from */
+.encounter i:nth-child(odd) { animation-name: encclose, encopenL; } .encounter i:nth-child(even) { animation-name: encclose, encopenR; }
+@keyframes encopenL { from { transform: scaleX(1); transform-origin: right; } to { transform: scaleX(0); transform-origin: right; } }
+@keyframes encopenR { from { transform: scaleX(1); transform-origin: left; } to { transform: scaleX(0); transform-origin: left; } }
+
+/* ---------- BM / EN toggle ---------- */
+.lang { display: inline-flex; border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); background: #fff; }
+.lang button { font-family: var(--pix); font-size: .6rem; padding: 7px 10px 6px; border: 0; background: #fff; color: var(--ink); }
+.lang button + button { border-left: 3px solid var(--ink); }
+.lang button[aria-pressed="true"] { background: var(--cyan); color: #fff; text-shadow: 1px 1px 0 var(--ink); }
+.lang button:hover:not([aria-pressed="true"]) { background: #fff7d1; }
+/* ---------- title parallax + hover ---------- */
+.title { position: relative; }
+.tp { transform: translate(var(--px, 0px), var(--py, 0px)); transition: transform .25s ease-out; }
+.tcard.tp { z-index: 2; }
+.tp-hero, .tp-mon { position: absolute; z-index: 1; cursor: pointer; }
+/* frames are 151x94 with the character centred, so the wrapper is a 0-wide anchor at the character's centre line */
+.tp-hero { --H: clamp(220px, 40vh, 340px); width: 0; height: var(--H); bottom: 5%; }
+.tp-hero.l { left: calc(50% - 418px - 125px); }
+.tp-hero.r { left: calc(50% + 418px + 125px); }
+/* only the hop (translate/scale) animates; the mirror flip (transform) switches instantly so the pose swap doesn't look like a spin */
+.tp-hero img { position: absolute; bottom: 0; left: 0; margin-left: calc(var(--H) * -.803); height: var(--H); width: auto; max-width: none; transition: translate .2s steps(3), scale .2s steps(3); }
+.tp-hero.r img:not([data-pose="stand"]) { transform: scaleX(-1); }   /* standing frames already face left; other poses face right */
+.tp-hero:hover img { translate: 0 -10px; scale: 1.06; }
+.tp-mon.l { left: calc(50% - 418px - 210px); top: 6%; }
+.tp-mon.r { left: calc(50% + 418px + 60px); top: 6%; }
+.tp-mon img { display: block; width: clamp(110px, 15vh, 160px); height: auto; animation: bob 2.4s steps(4) infinite; transition: transform .2s steps(3); }
+.tp-mon.r img { animation-delay: -1.2s; }
+/* peeking monsters sit behind the card (z-index -1 inside the wrapper) and pop out further on hover */
+.title { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.twrap { position: relative; width: min(100%, 820px); min-width: 0; z-index: 2; }
+.twrap .tcard { width: 100%; }
+.peek { position: absolute; z-index: -1; cursor: pointer; transition: translate .2s steps(3); animation: peekbob 2.8s steps(4) infinite; }
+.peek img { display: block; width: clamp(84px, 11vh, 116px); height: auto; }
+.peek img.flip { transform: scaleX(-1); }
+.peek.t { top: 0; translate: -50% -84%; }
+.peek.t:hover { translate: -50% -100%; }
+.peek.l { left: 0; translate: -80% -50%; }
+.peek.l:hover { translate: -96% -50%; }
+.peek.r { right: 0; translate: 80% -50%; }
+.peek.r:hover { translate: 96% -50%; }
+@keyframes peekbob { 50% { margin-top: -5px; } }
+@media (max-width: 1180px) { .peek.l, .peek.r { display: none; } }
+.tp-mon:hover img { transform: scale(1.12) rotate(-4deg); }
+@keyframes bob { 50% { translate: 0 -8px; } }
+.tp-hero::after { content: ""; position: absolute; left: -60px; bottom: -6px; width: 120px; height: 12px; background: rgba(27,37,82,.22);
+  clip-path: polygon(12% 0, 88% 0, 100% 35%, 100% 65%, 88% 100%, 12% 100%, 0 65%, 0 35%); z-index: -1; }
+.rule { transition: transform .15s steps(2), box-shadow .15s steps(2), background .15s; cursor: default; }
+.rule:hover { transform: translate(-3px, -4px) rotate(-1deg); box-shadow: 7px 8px 0 var(--ink) !important; background: #fff7d1; }
+.rule:nth-child(even):hover { transform: translate(-3px, -4px) rotate(1deg); }
+.rule:hover .ico { animation: hop .5s steps(3); }
+@keyframes hop { 40% { transform: translateY(-8px) scale(1.2); } }
+#go { animation: pulsego 1.6s steps(2) infinite; }
+@keyframes pulsego { 50% { box-shadow: inset -4px -4px 0 rgba(0,0,0,.18), inset 4px 4px 0 rgba(255,255,255,.45), 4px 4px 0 var(--ink), 0 0 0 6px rgba(12,188,217,.35); } }
+@media (max-width: 1180px) { .tp-hero, .tp-mon { display: none; } }
+
+/* ================= PIXEL THEME ================= */
+.app > .panel { margin-block: auto; }
+.lore { width: min(100%, 860px); margin-block: auto; }
+.lore-stage { display: flex; justify-content: space-around; align-items: flex-end; min-height: 170px; }
+.lore-stage { min-height: 0; padding-top: 6px; }
+/* bust-up: the full-body frame is drawn ~2x bigger and only its top half (head + shoulders) shows through the portrait window */
+.lore-who { --H: 340px; position: relative; width: 210px; height: calc(var(--H) * .56); overflow: hidden;
+  background: linear-gradient(#cfe0f2, #eef3f9); border: 4px solid var(--ink); box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--ink);
+  transition: transform .2s steps(3), filter .2s; filter: grayscale(.75) brightness(.92); transform: scale(.92); transform-origin: bottom center; }
+.lore-who.talk { filter: none; transform: scale(1.04); }
+.lore-who img { position: absolute; left: 50%; top: calc(var(--H) * -.05); height: var(--H); width: auto; transform: translateX(-50%); }
+/* standing frames already face each other (AMy's are mirrored at cut time): no CSS flip */
+.lore-say { min-height: 120px; cursor: pointer; }
+.lore-bar { justify-content: flex-start; }
+@media (max-width: 640px) { .lore-who { --H: 230px; width: 44%; } }
+:root { --pix: "Press Start 2P", "Courier New", monospace; --term: "VT323", "Courier New", monospace; --comic: var(--pix); --letter: var(--term); }
+body { font-family: var(--term); font-size: 22px; line-height: 1.15; background-color: #e9edf3;
+  background-image: linear-gradient(rgba(27,37,82,.05) 2px, transparent 2px), linear-gradient(90deg, rgba(27,37,82,.05) 2px, transparent 2px); background-size: 16px 16px; }
+img.spr, img.pix, .hearts svg { image-rendering: pixelated; image-rendering: crisp-edges; }
+.ink, .info, .rule, .stat, .item, .ans, .pick, .say, .board, .tbar, .smallbtn, .field input, .field select, .seg button, .rv, .tag, .kind, .prize, .banner {
+  border-radius: 0 !important; }
+.ink { background: #f4f6fa; border: 4px solid var(--ink); box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--ink), 8px 8px 0 4px rgba(27,37,82,.35); }
+.btn { border-radius: 0; font-family: var(--pix); font-size: .9rem; letter-spacing: 0; padding: .9em 1.2em .8em; border-width: 4px; box-shadow: inset -4px -4px 0 rgba(0,0,0,.18), inset 4px 4px 0 rgba(255,255,255,.45), 4px 4px 0 var(--ink); }
+.btn:hover:not(:disabled) { transform: translate(-2px,-2px); box-shadow: inset -4px -4px 0 rgba(0,0,0,.18), inset 4px 4px 0 rgba(255,255,255,.45), 6px 6px 0 var(--ink); }
+.btn:active:not(:disabled) { transform: translate(4px,4px); box-shadow: inset 4px 4px 0 rgba(0,0,0,.18); }
+.btn.cyan { text-shadow: 2px 2px 0 var(--ink); }
+.tag { font-family: var(--pix); font-size: .75rem !important; padding: 8px 12px 6px; transform: none; border-width: 4px; }
+.comic, .kick, .nm, .info .nm, h1, h2, h3, .hud .mode, .hud .score, .stat b, .lb td.sc, .lb td.rk, .rule b, .item b, .pick b, .qtop .secs, .float { font-family: var(--pix) !important; letter-spacing: 0 !important; }
+.tcard h1 { font-size: clamp(1.4rem, 1rem + 2vw, 2.6rem); line-height: 1.35; }
+.tcard h1 small { font-size: .38em; margin-top: 10px; }
+.lead { font-family: var(--term); font-size: 1.35rem; -webkit-text-stroke: 0; }
+.rule { border-width: 4px; box-shadow: 4px 4px 0 var(--ink); }
+.rule b { font-size: .65rem; line-height: 1.5; } .rule span { font-size: 1.05rem; line-height: 1.05; }
+.rule .ico { font-size: 1.4rem; }
+.panel h2 { font-size: clamp(.95rem, .8rem + .6vw, 1.3rem); line-height: 1.5; }
+.field label { font-family: var(--term); font-size: 1.25rem; font-weight: 400; } .field label small { font-size: 1.05rem; }
+.field input, .field select, .seg button { font-family: var(--term); font-size: 1.35rem; border-width: 4px; padding: 6px 10px; }
+.note { font-size: 1.1rem; }
+.pick { border-width: 4px; } .pick img { width: auto; height: 150px; }
+.pick b { font-size: 1rem; } .pick span { font-size: 1.15rem; }
+/* hero pick: AMyIN (left card) and AMy (right card) turn to face each other */
+/* hero pick: both heroes face the middle. AMyIN (left card): standing frames mirrored, stance as drawn (faces right).
+   AMy (right card): standing frames mirrored, stance mirrored too so she faces left. The quick turn plays when the pose swaps. */
+/* the mirror (transform) switches instantly so changing pose never looks like a spin; only the lift (translate/scale) animates */
+.pick img.spr { transition: translate .15s steps(2), scale .15s steps(2); }
+.pick img.spr[data-pose="stand"], .pick[data-h="amy"] img.spr[data-pose="stance"] { transform: scaleX(-1); }
+.pick[data-h="amyin"] img.spr[data-pose="stance"] { transform: none; }
+.pick img.spr[data-pose="stance"] { translate: 0 -4px; scale: 1.08; }
+/* battle */
+.hud .mode { font-size: .8rem; } .hud .score { font-size: 1rem; }
+.arena { border-radius: 0; border-width: 4px; background: #c4cee2 url(assets/arena-px.png) center / 100% 100% no-repeat; image-rendering: pixelated;
+  box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--ink); }
+.arena::before { display: none; }
+.s-battle .plat.e { top: 58%; right: 8%; width: 30%; height: 13%; }
+.s-battle .foe { top: 13% !important; }
+@media (max-width: 760px) { .s-battle .foe { top: 26% !important; } .s-battle .plat.e { top: 60%; } }
+.plat::before { background: rgba(27,37,82,.32) !important; }
+.plat { border-radius: 0; background: none; }
+.plat::before { content: ""; position: absolute; inset: 20% 0; background: rgba(27,37,82,.22);
+  clip-path: polygon(10% 0, 90% 0, 100% 30%, 100% 70%, 90% 100%, 10% 100%, 0 70%, 0 30%); }
+/* shadows sit right under each sprite's feet and move with it (replaces the big floor platforms) */
+.s-battle .plat { display: none; }
+.s-battle .foe::before, .s-battle .hero::before {
+  content: ""; position: absolute; left: 50%; bottom: -3%; width: 72%; height: 11%; transform: translateX(-50%); z-index: -1;
+  background: rgba(27,37,82,.30); clip-path: polygon(12% 0, 88% 0, 100% 35%, 100% 65%, 88% 100%, 12% 100%, 0 65%, 0 35%);
+}
+.s-battle .hero::before { width: 36%; height: 8%; bottom: -2%; }
+.s-battle .foe, .s-battle .hero { isolation: isolate; }
+.s-battle .foe.gone::before { opacity: 0; }
+.foe img.mon.flip { transform: scaleX(-1); }   /* sprites drawn facing right get flipped so every monster faces the hero */
+.foe img, .hero img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; display: block; }
+.hero img { filter: none; }
+/* both heroes' frames face right, towards the monster: no flip needed */
+.s-battle .hero { width: min(44cqw, 96cqh); height: min(60cqh, 30cqw); }
+.s-battle .foe { width: min(52cqh, 28cqw); height: min(52cqh, 28cqw); top: 6%; }
+.info { border-width: 4px; box-shadow: 4px 4px 0 var(--ink); padding: 8px 12px 10px; gap: 6px; }
+.info .nm { font-size: clamp(.62rem, .5rem + .45vw, .95rem); line-height: 1.3; }
+.info .sub { font-family: var(--term); font-size: 1.05rem; font-weight: 400; }
+.info .kind { font-family: var(--pix); font-size: .5rem; padding: 4px 6px 3px; border-width: 3px; }
+.info .hearts { gap: 4px; flex-wrap: wrap; max-width: 100%; }
+.info .hearts:has(svg:nth-child(8)) svg { width: clamp(12px, 1.2vw, 18px); }
+.s-battle .info { width: clamp(260px, 31%, 400px); padding: 12px 16px 14px; gap: 8px; }
+.s-battle .info .nm { font-size: clamp(.75rem, .55rem + .6vw, 1.15rem); }
+.s-battle .info .sub { font-size: 1.25rem; }
+.s-battle .info .kind { font-size: .6rem; }
+.s-battle .info .hearts { gap: 6px; }
+.s-battle .info .hearts svg { width: clamp(24px, 2.7vw, 40px); }
+.s-battle .info .hearts:has(svg:nth-child(8)) svg { width: clamp(18px, 2vw, 30px); }
+.s-battle .info .hearts:has(svg:nth-child(12)) svg { width: clamp(14px, 1.5vw, 22px); }
+.upchips { font-family: var(--term); font-size: 1.1rem; color: var(--cyan-ink); min-height: 0; }
+.upchips:empty { display: none; }
+.upg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.upg .upg-title { grid-column: 1 / -1; font-family: var(--pix); font-size: .8rem; text-align: center; }
+.upg .item .ms { font-family: var(--pix); font-size: .5rem; color: var(--cyan-ink); margin-top: -2px; }
+.upg .item .cnt { font-family: system-ui, sans-serif; font-size: 1.1rem; background: #fff; }
+@media (max-width: 760px) { .upg { grid-template-columns: 1fr; } } .hearts svg { width: clamp(16px, 1.6vw, 24px); height: auto; }
+.say p { font-family: var(--term); font-size: clamp(1.25rem, 1rem + .7vw, 1.7rem); -webkit-text-stroke: 0; line-height: 1.15; font-weight: 400; }
+.lead { font-weight: 400; } .say p b, .banner p b, .prize b { font-weight: 400; color: var(--cyan-ink); } .banner.win p b, .banner.win .prize b { color: #c6ef8a; } .prize b { color: var(--ink); }
+.say p b { color: var(--cyan-ink); font-weight: 400; } .say .muted { color: #4a5675; }
+.say::after { content: "▼"; align-self: flex-end; font-size: .8rem; color: var(--ink); animation: blinkpx 1s steps(2) infinite; }
+@keyframes blinkpx { 50% { opacity: 0; } }
+.menu .btn { font-size: clamp(.7rem, .55rem + .45vw, 1rem); padding: 1em .4em .9em; }
+.menu .btn.fight { font-size: clamp(.95rem, .7rem + .8vw, 1.4rem); }
+.qtop .kick { font-size: .55rem !important; color: var(--muted) !important; }
+.qtop .secs { font-size: 1.2rem; }
+.qq { font-family: var(--term); font-weight: 400; font-size: clamp(1.4rem, 1.1rem + .9vw, 2rem); line-height: 1.1; }
+.tbar { height: 18px; border-width: 4px; background: #fff; }
+.tbar i { background: repeating-linear-gradient(90deg, var(--cyan) 0 14px, #0aa5c4 14px 16px); }
+.tlegend { font-family: var(--term); font-size: 1.05rem; font-weight: 400; }
+.ans { border-width: 4px; box-shadow: 4px 4px 0 var(--ink); font-family: var(--term); font-weight: 400; font-size: clamp(1.2rem, 1rem + .45vw, 1.5rem); line-height: 1.05; }
+.ans .k { border-radius: 0; font-family: var(--pix); font-size: .7rem; }
+.ans:hover:not(:disabled)::before { content: "▶"; font-size: .9rem; margin-right: -4px; color: var(--ink); }
+.item { border-width: 4px; } .item b { font-size: .65rem; line-height: 1.5; } .item span { font-family: var(--term); font-size: 1.1rem; } .item .cnt { font-family: var(--pix); font-size: .55rem; padding: 3px 5px; border-radius: 0; }
+.float { font-size: clamp(.9rem, .6rem + 1.4vw, 1.8rem); -webkit-text-stroke: 0; text-shadow: 3px 3px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink); animation-timing-function: steps(8); }
+.float.crit { font-size: clamp(1.1rem, .8rem + 1.8vw, 2.2rem); }
+.shake { animation: shake .45s steps(6); } .lunge-p { animation: lungep .45s steps(5); } .lunge-e { animation: lungee .45s steps(5); }
+/* results */
+.banner h2 { font-size: clamp(1rem, .8rem + 1.2vw, 1.8rem); line-height: 1.4; }
+.banner p { font-size: 1.3rem; } .banner .kick { font-size: .6rem; }
+.banner img.spr { width: auto; height: clamp(110px, 16vw, 170px); }
+.banner.win img.spr { filter: drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(5px 5px 0 rgba(0,0,0,.35)); }
+.prize { font-family: var(--term); font-size: 1.25rem; font-weight: 400; border-width: 4px; }
+.stat { border-width: 4px; } .stat span { font-family: var(--term); font-size: 1rem; font-weight: 400; } .stat b { font-size: 1.1rem; margin-top: 6px; }
+.board h3 { font-size: 1rem; } .board h3 .net { font-family: var(--term) !important; font-size: 1.1rem; }
+.lb td { font-size: 1.3rem; border-top: 3px dashed #c3cbd9; } .lb td.rk { font-size: .8rem; } .lb td.sc { font-size: .9rem; } .lb td.nm { font-weight: 400; } .lb td.mn { font-size: 1.1rem; }
+.rv { border-width: 3px; font-size: 1.2rem; } .rv .q { font-weight: 400; }
+footer { font-size: 1.05rem; }
+@media (max-width: 760px) {
+  .s-battle .info { width: auto; padding: 6px 10px; }
+  .s-battle .info .hearts svg { width: clamp(18px, 4.6vw, 26px); }
+  .s-battle .hero { width: 58%; height: auto; left: -2%; } .s-battle .foe { width: 32%; height: auto; }
+  .hero img, .foe img { height: auto; }
+}
+
+/* ================= FIGHTING-GAME LAYOUT =================
+   Hero and monster stand on the same floor line facing each other; each one's name + hearts
+   float in a small plate just above their head (player plate over the player, monster plate over the monster). */
+.s-battle { --floor: 5cqh; --heroH: min(62cqh, 32cqw); --foeH: min(56cqh, 29cqw); }
+.s-battle .arena { --floor: 5cqh; --heroH: min(62cqh, 32cqw); --foeH: min(56cqh, 29cqw); }
+.s-battle .hero { left: 7%; bottom: var(--floor); height: var(--heroH); width: auto; }
+.s-battle .foe { top: auto !important; right: 7%; bottom: var(--floor); height: var(--foeH); width: var(--foeH); }
+.s-battle .info { width: auto; min-width: 0; max-width: 40%; padding: 6px 10px 8px; gap: 4px; align-items: center; text-align: center; z-index: 3;
+  box-shadow: 3px 3px 0 var(--ink); }
+.s-battle .info .nm { font-size: clamp(.6rem, .45rem + .45vw, .9rem); white-space: nowrap; }
+.s-battle .info .sub { display: none; }
+.s-battle .info .kind { align-self: center; font-size: .5rem; }
+.s-battle .info .hearts { justify-content: center; gap: 4px; }
+.s-battle .info .hearts svg { width: clamp(18px, 2vw, 30px); }
+.s-battle .info .hearts:has(svg:nth-child(8)) svg { width: clamp(14px, 1.5vw, 22px); }
+.s-battle .info .hearts:has(svg:nth-child(12)) svg { width: clamp(11px, 1.1vw, 16px); }
+/* hero frame is 151x94 with the character centred and ~10% empty above the head */
+.s-battle .info.p { top: auto; right: auto; left: calc(7% + var(--heroH) * .803); bottom: calc(var(--floor) + var(--heroH) * .84); transform: translateX(-50%); }
+.s-battle .info.e { top: auto; left: auto; right: calc(7% + var(--foeH) / 2); bottom: calc(var(--floor) + var(--foeH) * .86); transform: translateX(50%); }
+.s-battle .upchips { font-size: 1rem; }
+/* monster lunges straight across now that both stand on the same floor */
+@keyframes lungee { 50% { transform: translate(-22%, 0) scale(1.06); } }
+@media (max-width: 760px) {
+  .s-battle .arena { --heroH: auto; }
+  .s-battle .hero { height: auto; width: 56%; left: -4%; bottom: 4%; }
+  .s-battle .foe { height: auto; width: 34%; right: 6%; bottom: 6%; }
+  /* small screens: plates sit in the top corners, fighting-game style */
+  .s-battle .info.p { left: 3%; bottom: auto; top: 3%; transform: none; }
+  .s-battle .info.e { right: 3%; bottom: auto; top: 3%; transform: none; }
+  .s-battle .info { max-width: 47%; padding: 5px 7px 6px; }
+  .s-battle .info .nm { white-space: normal; font-size: .5rem; line-height: 1.4; }
+}
+</style>
+
+<div class="app" id="app"></div>
+
+<script src="questions.js"></script>
+<script>
+/* =====================================================================
+   PERTARUNGAN MyINFRA — turn-based battle quiz (prototype; sprites are placeholders)
+   ===================================================================== */
+const CFG = {
+  heroHP: 3,            // player hearts
+  foeHP: 5,             // monster hearts (fight type) / repair target (repair type)
+  timer: 25,            // seconds per question, starts when LAWAN is pressed
+  critWithin: 5,        // answer within this many seconds = critical hit (2 hearts)
+  endlessMinTimer: 8,   // endless mode: timer shrinks 1 s per monster beaten, down to this
+  foeHPStep: 2,         // endless mode: monsters gain +2 hearts …
+  foeHPEvery: 5,        // … every 5 monsters beaten
+  heroMaxCap: 6,        // most hearts a hero can have with upgrades
+  runsPerGame: 1,       // LARI uses per game
+  // endless mode only: a correct (non-critical) answer can still MISS. Chance grows as more monsters are beaten.
+  missBase: 0.10,       // 10% chance at the start of endless mode …
+  missPerFoe: 0.01,     // … +1% for every monster beaten …
+  missMax: 0.25,        // … capped at 25%
+  critNeverMiss: true   // a KRITIKAL answer always lands (rewards answering fast)
+};
+// Same Google Form as the quiz. RPG scores are stored with "· RPG" added to the event name.
+const GOOGLE = {
+  formUrl: "https://docs.google.com/forms/d/e/1FAIpQLSfEZnKPbtAoPNIdjh4xrXM2IX6osZ8hpKHuMygAUMtTESSHEQ/formResponse",
+  fields: { name: "entry.754652057", score: "entry.784871634", correct: "entry.1033911577",
+            device: "entry.1655919683", event: "entry.799767730", email: "entry.1218792969",
+            heard: "entry.1837552198", source: "entry.1191455934", dept: "entry.1601937594" },
+  boardCsv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQs-uoZlzqvXH-wCxP5-RGwH-uVMHxRXYZKn-y2MAGY1ABPUmU0-Ss0oddGxbLqqx9z2hJZW6_f_7_U/pub?gid=1461378880&single=true&output=csv",   // "Papan RPG" tab published as CSV
+  event: "Roadshow MyINFRA 2026 · RPG"
+};
+
+// Monsters of poor immovable-asset management (TPATA). Placeholder art until the real sprites are designed.
+const FOES = [
+  { id: "tak-berdaftar", name: "Si Tak Berdaftar", sub: "Aset tanpa DPA", kind: "fight", color: "#8a7fc7",
+    intro: "Aset tanpa DPA! Ia mahu menghilangkan rekod daftar anda.", atk: ["Rekod Lesap", "Daftar Kosong", "DPA Ghaib"],
+    subEn: "Asset without a DPA", introEn: "An asset with no DPA! It wants to wipe out your register records.", atkEn: ["Vanished Record", "Empty Register", "Ghost DPA"] },
+  { id: "salah-urus", name: "Raja Salah Urus", sub: "Pelan berselerak", kind: "fight", color: "#e0614f",
+    intro: "Pelan berselerak, tiada siapa bertanggungjawab!", atk: ["Pelan Kucar-Kacir", "Fail Bertimbun", "Arahan Bercanggah"],
+    subEn: "Scattered plans", introEn: "Scattered plans, and no one takes responsibility!", atkEn: ["Chaos Plan", "File Pile-Up", "Conflicting Orders"] },
+  { id: "tak-beroperasi", name: "Si Tak Beroperasi", sub: "Aset terbiar", kind: "fight", color: "#5b6b86",
+    intro: "Aset terbiar tanpa operasi dan penyenggaraan.", atk: ["Lif Tersangkut", "Lampu Padam", "Pintu Berkarat"],
+    subEn: "Abandoned asset", introEn: "An abandoned asset with no operation or maintenance.", atkEn: ["Stuck Lift", "Lights Out", "Rusty Door"] },
+  { id: "hilang-jejak", name: "Hantu Hilang Jejak", sub: "Aset hilang tanpa laporan", kind: "fight", color: "#9fb4d6",
+    intro: "Aset hilang tanpa laporan kehilangan & hapus kira!", atk: ["Lenyap Senyap", "Jejak Kabur", "Laporan Tertunggak"],
+    subEn: "Asset lost without a report", introEn: "An asset lost without a loss & write-off report!", atkEn: ["Silent Vanish", "Faded Trail", "Overdue Report"] },
+  { id: "data-lapuk", name: "Si Data Lapuk", sub: "Rekod tidak dikemas kini", kind: "fight", color: "#c79a4f",
+    intro: "Maklumat aset tidak dikemas kini sejak bertahun-tahun.", atk: ["Data Basi", "Versi Lama", "Rekod Berhabuk"],
+    subEn: "Records not updated", introEn: "Asset information that hasn't been updated for years.", atkEn: ["Stale Data", "Old Version", "Dusty Records"] },
+  // repair type: start at 0 hearts — answer correctly to fill all 5 and repair the asset
+  { id: "jalan-retak", name: "Jalan Retak", sub: "Perlu dibaiki", kind: "repair", bg: "assets/bg-jalan.png", color: "#7d8796",
+    intro: "Jalan ini retak teruk! Jawab dengan betul untuk membaikinya.", atk: ["Lubang Jalan", "Retak Merebak", "Air Bertakung"],
+    subEn: "Needs repair", introEn: "This road is badly cracked! Answer correctly to repair it.", atkEn: ["Pothole", "Spreading Crack", "Standing Water"] },
+  { id: "bangunan-bocor", name: "Bangunan Bocor", sub: "Perlu dibaiki", kind: "repair", bg: "assets/bg-bangunan.png", color: "#6fa7c9",
+    intro: "Bumbung bangunan bocor! Baiki sebelum ia rosak lagi.", atk: ["Titisan Bocor", "Siling Lembap", "Paip Pecah"],
+    subEn: "Needs repair", introEn: "The building's roof is leaking! Repair it before it gets worse.", atkEn: ["Leaky Drip", "Damp Ceiling", "Burst Pipe"] }
+];
+const ITEMS = {
+  kopi:    { name: "Kopi O Pejabat", desc: "Pulihkan 1 hati.", descEn: "Restore 1 heart.", start: 1 },
+  sop:     { name: "Petunjuk SOP", desc: "Soalan seterusnya hanya ada 2 pilihan.", descEn: "The next question has only 2 choices.", start: 1 },
+  masa:    { name: "Masa Lebih", desc: "+10 saat untuk soalan seterusnya.", descEn: "+10 seconds for the next question.", start: 1 }
+};
+// pose names used in the code -> sprite frames in assets/sprites (cut from the AMy & AMyIN sprite sheet)
+const POSE = { speech: "idle", wave: "win", up: "hit", down: "hurt", affirm: "win", thinking: "think", idle: "idle", hit: "hit", hurt: "hurt", win: "win", think: "think", stand: "stand", stance: "stance" };
+/* looping poses -> frame order (files <hero>-<pose>-N.png)
+   idle   = old 4-frame idle (title, hero pick, scoreboard)
+   stand  = standing / breathing with a blink (title, hero pick, Kisah MyINFRA): AMy faces right, AMyIN faces left
+   stance = battle-ready stance (battle idle) */
+const LOOPS = {
+  idle:   [0, 1, 2, 3],
+  stand:  [0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 2, 3, 4, 5, 6, 6],
+  stance: [0, 1, 2, 3, 4, 5, 6, 7]
+};
+const heroImg = (id, k) => LOOPS[POSE[k]] ? `assets/sprites/${id}-${POSE[k]}-0.png` : `assets/sprites/${id}-${POSE[k]}.png`;
+const HEROES = {
+  amyin: { name: "AMyIN", line: "Tenang dan teliti.", lineEn: "Calm and careful.", img: k => heroImg("amyin", k) },
+  amy:   { name: "AMy",   line: "Pantas dan bersemangat.", lineEn: "Quick and spirited.", img: k => heroImg("amy", k) }
+};
+// <img class="spr" data-hero="amy" data-pose="idle"> animates through the idle frames
+function spr(id, pose, extra = "") { return `<img class="spr" data-hero="${id}" data-pose="${POSE[pose]}" src="${HEROES[id].img(pose)}" alt="${HEROES[id].name}" ${extra}>`; }
+let animFrame = 0;
+setInterval(() => {
+  animFrame++;
+  document.querySelectorAll('img.spr[data-pose]').forEach(im => { const L = LOOPS[im.dataset.pose]; if (L) im.src = `assets/sprites/${im.dataset.hero}-${im.dataset.pose}-${L[animFrame % L.length]}.png`; });
+  if (animFrame % 2 === 0) document.querySelectorAll('img.mon[data-state="idle"]').forEach(im => { im.src = `assets/monsters/${im.dataset.mid}-${(animFrame / 2) % 2}.png`; });
+}, 240);
+/* Monster sprite frames (assets/monsters/<id>-N.png):
+   0-1 idle · 2 attack · 3 hurt · 4 defeated (fight) / half-repaired (repair) · 5 victory (fight) / fully repaired (repair) */
+const MON_FRAME = { attack: 2, hurt: 3, down: 4, half: 4, win: 5, fixed: 5 };
+function setFoe(state) {
+  const im = document.querySelector("#foe img.mon"); if (!im) return;
+  const f = G.foe;
+  if (state === "idle") {
+    // a repair monster that is at least half fixed rests on its half-repaired frame
+    if (f.kind === "repair" && f.hp >= Math.ceil(f.max / 2)) { im.dataset.state = "half"; im.src = `assets/monsters/${f.id}-4.png`; return; }
+    im.dataset.state = "idle"; im.src = `assets/monsters/${f.id}-0.png`; return;
+  }
+  im.dataset.state = state; im.src = `assets/monsters/${f.id}-${MON_FRAME[state]}.png`;
+}
+["amy", "amyin"].forEach(id => ["stand", "stance"].forEach(p => LOOPS[p].forEach(n => new Image().src = `assets/sprites/${id}-${p}-${n}.png`)));
+FOES.forEach(f => { for (let i = 0; i < 6; i++) new Image().src = `assets/monsters/${f.id}-${i}.png`; });
+/* Walk cycles (assets/sprites/<hero>-walk-r<row>-<frame>.png, 8 rows x 8 frames cut from the movement sheets):
+   r0 front 3/4 · r1 front · r2 front 3/4 · r3 + r4 side, facing LEFT · r5 back 3/4 · r6 back · r7 back 3/4.
+   Battle uses r3: mirrored to walk in from the left, and as drawn to walk off to the left when running away. */
+const WALK_ROW = 3, WALK_MS = 95;
+["amy", "amyin"].forEach(id => { for (let i = 0; i < 8; i++) new Image().src = `assets/sprites/${id}-walk-r${WALK_ROW}-${i}.png`; });
+// dir "in" = enter from off-screen left; "out" = turn round and leave to the left. Resolves when done.
+function heroWalk(dir, ms = 1200) {
+  const el = $("hero"), im = $("hero-img"); if (!el || !im) return Promise.resolve();
+  im.dataset.pose = "walk"; im.style.transform = dir === "in" ? "scaleX(-1)" : "";   // r3 frames face LEFT: mirror to walk in to the right
+  let f = 0; const step = () => { if (im.dataset.pose !== "walk") return clearInterval(t); im.src = `assets/sprites/${P.hero}-walk-r${WALK_ROW}-${f++ % 8}.png`; };
+  step(); const t = setInterval(step, WALK_MS);
+  const off = "translateX(-140%)";
+  const anim = el.animate(dir === "out" ? [{ transform: "none" }, { transform: off }] : [{ transform: off }, { transform: "none" }],
+                          { duration: ms, easing: "linear", fill: dir === "out" ? "forwards" : "none" });
+  return anim.finished.catch(() => {}).then(() => {
+    clearInterval(t);
+    if (im.dataset.pose === "walk") { im.style.transform = ""; if (dir === "in") setHero("idle"); }
+  });
+}
+// Hero leaps in from the left in the battle stance and lands with a little squash (no jump frames yet: uses the stance).
+function heroJump(ms = 720) {
+  const el = $("hero"); if (!el) return Promise.resolve();
+  setHero("idle");
+  const a = el.animate([
+    { transform: "translate(-150%, 0)", easing: "ease-out" },
+    { transform: "translate(-60%, -38%)", offset: .45, easing: "ease-in" },
+    { transform: "translate(0, 0) scale(1.1, .88)", offset: .82, easing: "ease-out" },
+    { transform: "none" }
+  ], { duration: ms, fill: "none" });
+  el.style.transformOrigin = "50% 100%";
+  return a.finished.catch(() => {});
+}
+function setHero(pose) { const im = $("hero-img"); if (!im) return; im.style.transform = ""; if (pose === "idle") pose = "stance"; im.dataset.pose = POSE[pose]; if (!LOOPS[POSE[pose]]) im.src = HEROES[P.hero].img(pose); }
+// preload
+Object.entries(HEROES).forEach(([id, h]) => { for (let i = 0; i < 4; i++) new Image().src = `assets/sprites/${id}-idle-${i}.png`; ["hit", "hurt", "win", "think"].forEach(p => new Image().src = `assets/sprites/${id}-${p}.png`); });
+const LETTERS = ["A", "B", "C", "D"];
+const PTS = () => T("mata", "pts");
+const ASK = () => T("Apa tindakan anda?", "What will you do?");
+// Endless-mode upgrades: after every monster beaten, pick 1 of 3
+const UPGRADES = {
+  hati:    { icon: "❤", en: "Extra Heart", name: "Hati Tambahan",  desc: "+1 hati maksimum dan pulihkan 1 hati.", descEn: "+1 max heart and restore 1 heart.", ok: () => G.maxHp < CFG.heroMaxCap, apply: () => { G.maxHp++; G.hp = Math.min(G.maxHp, G.hp + 1); } },
+  pulih:   { icon: "✚", en: "Full Heal", name: "Pulih Penuh",    desc: "Pulihkan semua hati.", descEn: "Restore all hearts.", ok: () => G.hp < G.maxHp, apply: () => { G.hp = G.maxHp; } },
+  tajam:   { icon: "⚔", en: "Sharp Attack", name: "Serangan Tajam", desc: "+1 kerosakan / baikan untuk setiap jawapan betul.", descEn: "+1 damage / repair for every correct answer.", ok: () => G.up.dmg < 3, apply: () => { G.up.dmg++; } },
+  refleks: { icon: "⚡", en: "Quick Reflex", name: "Refleks Pantas", desc: "Tetingkap kritikal +2 saat.", descEn: "Critical window +2 seconds.", ok: () => G.up.crit < 6, apply: () => { G.up.crit += 2; } },
+  masa:    { icon: "⏱", en: "Extra Time", name: "Masa Lanjut",    desc: "+3 saat untuk setiap soalan.", descEn: "+3 seconds for every question.", ok: () => G.up.time < 9, apply: () => { G.up.time += 3; } },
+  perisai: { icon: "🛡", en: "SOP Shield", name: "Perisai SOP",    desc: "Halang 1 serangan raksasa.", descEn: "Block 1 monster attack.", ok: () => true, apply: () => { G.up.shield++; } },
+  bekalan: { icon: "🎒", en: "Item Supply", name: "Bekalan Item",   desc: "+1 setiap item (Kopi, SOP, Masa).", descEn: "+1 of every item (Kopi, SOP, Masa).", ok: () => true, apply: () => { Object.keys(G.items).forEach(k => G.items[k]++); } }
+};
+
+/* ---------- helpers ---------- */
+const $app = document.getElementById("app");
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+/* ---------- language: "ms" (Bahasa Melayu, default) or "en"; toggled on the title screen, remembered on this device.
+   MyINFRA terms (module names, DPA, Bangunan/Jalan, monster & item names) stay the same in both languages. */
+let LANG = store.get("myinfra-rpg-lang") === "en" ? "en" : "ms";
+const T = (ms, en) => LANG === "en" ? en : ms;
+const tx = (o, k) => (LANG === "en" && o[k + "En"]) || o[k];
+function setLang(l) { LANG = l; store.set("myinfra-rpg-lang", l); document.documentElement.lang = l; }
+document.documentElement.lang = LANG;
+const IS_PHONE = matchMedia("(max-width: 900px) and (pointer: coarse)").matches;
+const HEART = [".##...##.", "#oo#.#oo#", "#owo#ooo#", "#ooooooo#", ".#ooooo#.", "..#ooo#..", "...#o#...", "....#...."];
+function heartsHTML(n, max, kind) {
+  let h = "";
+  for (let i = 0; i < max; i++) {
+    const on = i < n, fill = !on ? "#ffffff" : kind === "repair" ? "#8cc63f" : "#e0483e";
+    let r = "";
+    HEART.forEach((row, y) => [...row].forEach((c, x) => {
+      if (c === "#") r += `<rect x="${x}" y="${y}" width="1" height="1" fill="#1b2552"/>`;
+      else if (c === "o") r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${fill}"/>`;
+      else if (c === "w") r += `<rect x="${x}" y="${y}" width="1" height="1" fill="${on ? "#ffffff" : fill}"/>`;
+    }));
+    h += `<svg viewBox="0 0 9 8" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+  }
+  return `<span class="hearts" aria-label="${n} ${T("daripada", "of")} ${max}">${h}</span>`;
+}
+// Placeholder monster drawn as 32x32 pixel art (to be replaced by real sprites)
+const foeCache = {};
+function shade(hex, k) { const n = parseInt(hex.slice(1), 16); const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v * k)))); return `rgb(${c})`; }
+// monsters whose sprites are drawn facing right (the rest already face left, towards the hero)
+const MON_FACES_RIGHT = new Set(["tak-berdaftar", "salah-urus", "tak-beroperasi", "data-lapuk", "jalan-retak", "bangunan-bocor"]);
+function foeSVG(f) {
+  return `<img class="pix mon${MON_FACES_RIGHT.has(f.id) ? " flip" : ""}" data-mid="${f.id}" data-state="idle" src="assets/monsters/${f.id}-0.png" alt="${esc(f.name)}">`;
+}
+
+/* ---------- player profile (kept in memory; shared laptop) ---------- */
+let P = null;      // { name, email, heard, source, dept, hero }
+let G = null;      // game state
+let tick = null;
+
+/* ---------- screens ---------- */
+// monsters peeking from behind the title card: [id, edge (t = top, l = left, r = right), position %, bob offset s]
+const PEEKERS = [
+  ["tak-berdaftar", "t", 40, 0.3], ["tak-beroperasi", "t", 60, 1.1], ["salah-urus", "t", 80, 0.7],
+  ["data-lapuk", "l", 24, 0.5], ["hilang-jejak", "r", 24, 1.3],
+  ["jalan-retak", "l", 62, 1.5], ["bangunan-bocor", "r", 62, 0.9]
+];
+function title() {
+  clearInterval(tick); G = null;
+  $app.className = "app";
+  $app.innerHTML = `
+    <div class="topbar"><img class="wordmark" src="assets/myinfra-wordmark.png" alt="MyINFRA"><div class="row" style="gap:10px"><div class="lang" role="group" aria-label="Bahasa / Language"><button data-l="ms" aria-pressed="${LANG === "ms"}">BM</button><button data-l="en" aria-pressed="${LANG === "en"}">EN</button></div><button class="smallbtn" id="fs">⛶ ${T("Skrin penuh", "Full screen")}</button></div></div>
+    <section class="title" id="ttl">
+      <div class="tp tp-hero l" data-d="16">${spr("amy", "stand")}</div>
+      <div class="tp tp-hero r" data-d="18">${spr("amyin", "stand")}</div>
+      <div class="twrap tp" data-d="-6">
+      ${PEEKERS.map(([id, side, pos, d]) => `<div class="peek ${side}" style="${side === "t" ? "left" : "top"}:${pos}%;animation-delay:-${d}s"><img class="pix mon${(side === "r") === MON_FACES_RIGHT.has(id) ? " flip" : ""}" data-mid="${id}" data-state="idle" src="assets/monsters/${id}-0.png" alt=""></div>`).join("")}
+      <div class="tcard ink">
+        <span class="tag">${T("Mod Pertarungan!", "Battle Mode!")}</span>
+        <h1>${T("Pertarungan<br>MyINFRA", "MyINFRA<br>Battle")}<small>${T("bersama", "with")} AMy &amp; AMyIN</small></h1>
+        <p class="lead">${T("Raksasa <em>salah urus aset</em> menyerang! Pilih wira anda dan kalahkan mereka dengan menjawab soalan <em>MyINFRA</em>.",
+                           "<em>Asset mismanagement</em> monsters are attacking! Pick your hero and defeat them by answering <em>MyINFRA</em> questions.")}</p>
+        <div class="rules">
+          <div class="rule"><span class="ico">❤️</span><b>${T("3 Hati Anda", "3 Hearts")}</b><span>${T("Jawapan salah atau masa tamat = hilang 1 hati.", "Wrong answer or time out = lose 1 heart.")}</span></div>
+          <div class="rule"><span class="ico">⏱️</span><b>${CFG.timer} ${T("Saat", "Seconds")}</b><span>${T("Masa bermula apabila anda tekan LAWAN.", "The clock starts when you press FIGHT.")}</span></div>
+          <div class="rule"><span class="ico">⚡</span><b>${T("Kritikal!", "Critical!")}</b><span>${T("Jawab dalam 5 saat = 2 hati kerosakan.", "Answer within 5 seconds = 2 hearts of damage.")}</span></div>
+          <div class="rule"><span class="ico">♾️</span><b>${T("Tanpa Henti", "Endless")}</b><span>${T("Selepas pertarungan utama, kejar markah tertinggi!", "After the main battle, chase the high score!")}</span></div>
+        </div>
+        <button class="btn cyan" id="go" style="font-size:2.2rem;padding:.25em 2.2em .15em">${T("Mula!", "Start!")}</button>
+      </div>
+      </div>
+    </section>
+    <footer>${T("Prototaip · soalan daripada bank soalan MyINFRA", "Prototype · questions from the MyINFRA question bank")}</footer>`;
+  $("go").onclick = setup;
+  document.querySelectorAll(".lang button").forEach(b => b.onclick = () => { if (b.dataset.l !== LANG) { setLang(b.dataset.l); title(); } });
+  titleFX();
+  $("fs").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch {} };
+}
+
+// title screen: layers drift with the mouse (depth = data-d px), heroes cheer / monsters lunge on hover
+function titleFX() {
+  const t = $("ttl"); if (!t) return;
+  const layers = [...t.querySelectorAll(".tp")];
+  let raf = 0, mx = 0, my = 0;
+  const paint = () => { raf = 0; layers.forEach(l => { const d = +l.dataset.d; l.style.setProperty("--px", (mx * d).toFixed(1) + "px"); l.style.setProperty("--py", (my * d * .6).toFixed(1) + "px"); }); };
+  t.onpointermove = e => { if (e.pointerType === "touch") return; const r = t.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width * 2 - 1; my = (e.clientY - r.top) / r.height * 2 - 1; raf ||= requestAnimationFrame(paint); };
+  t.onpointerleave = () => { mx = my = 0; raf ||= requestAnimationFrame(paint); };
+  t.querySelectorAll(".tp-hero").forEach(w => {
+    const im = w.querySelector("img"), id = im.dataset.hero;
+    w.onpointerenter = () => { im.dataset.pose = "win"; im.src = HEROES[id].img("win"); };
+    // swap the picture in the same step as the pose, so the (mirrored) cheer frame never shows un-mirrored
+    w.onpointerleave = () => { im.dataset.pose = "stand"; im.src = HEROES[id].img("stand"); };
+  });
+  t.querySelectorAll(".tp-mon, .peek").forEach(w => {
+    const im = w.querySelector("img");
+    w.onpointerenter = () => { im.dataset.state = "attack"; im.src = `assets/monsters/${im.dataset.mid}-2.png`; };
+    w.onpointerleave = () => { im.dataset.state = "idle"; im.src = `assets/monsters/${im.dataset.mid}-0.png`; };
+  });
+}
+
+function setup() {
+  $app.className = "app";
+  // values are saved to the Sheet in BM whatever the language, so the data stays consistent
+  const srcOpts = [["Taklimat / latihan", "Briefing / training"], ["Rakan sekerja", "Colleague"], ["Emel / pekeliling rasmi", "Email / official circular"], ["Media sosial", "Social media"],
+                   ["Laman web KKR / JKR", "KKR / JKR website"], ["Roadshow / pameran", "Roadshow / exhibition"], ["Lain-lain", "Other"]];
+  $app.innerHTML = `
+    <section class="panel ink">
+      <span class="tag" style="position:absolute;top:-18px;left:26px;font-size:1.2rem">${T("Daftar Wira", "Hero Sign-Up")}</span>
+      <h2>${T("Siapa nama anda?", "What's your name?")}</h2>
+      <form id="pf" novalidate style="display:flex;flex-direction:column;gap:14px">
+        <div class="field"><label for="f-name">${T("Nama", "Name")} <small>${T("(dipaparkan di papan markah)", "(shown on the leaderboard)")}</small></label>
+          <input id="f-name" maxlength="18" autocomplete="given-name" placeholder="${T("Nama anda", "Your name")}"></div>
+        <div class="field"><label for="f-email">${T("Emel", "Email")} <small>${T("(pilihan · untuk penjanaan sijil sahaja)", "(optional · only for generating your certificate)")}</small></label>
+          <input id="f-email" type="email" inputmode="email" maxlength="80" autocomplete="email" placeholder="${T("nama@contoh.com", "name@example.com")}"></div>
+        <div class="field"><label>${T("Pernah dengar tentang MyINFRA sebelum ini?", "Have you heard of MyINFRA before?")}</label>
+          <div class="seg" role="group"><button type="button" data-v="Ya">${T("Ya", "Yes")}</button><button type="button" data-v="Tidak">${T("Tidak", "No")}</button></div></div>
+        <div class="field" id="src-field" hidden><label for="f-src">${T("Dari mana?", "Where from?")} <small>${T("(pilihan)", "(optional)")}</small></label>
+          <select id="f-src"><option value="">${T("— Pilih —", "— Choose —")}</option>${srcOpts.map(([ms, en]) => `<option value="${esc(ms)}">${esc(T(ms, en))}</option>`).join("")}</select></div>
+        <div class="field"><label for="f-dept">${T("Jabatan", "Department")} <small>${T("(pilihan)", "(optional)")}</small></label>
+          <input id="f-dept" maxlength="80" autocomplete="organization" placeholder="${T("cth. JKR Daerah Seremban", "e.g. JKR Daerah Seremban")}"></div>
+        <p class="note" id="f-note">${T("Nama anda akan dipaparkan di papan markah.", "Your name will be shown on the leaderboard.")}</p>
+        <div class="row"><button class="btn alt" type="button" id="back">‹ ${T("Kembali", "Back")}</button><button class="btn cyan" type="submit">${T("Pilih Wira", "Pick a Hero")} ›</button></div>
+      </form>
+    </section>`;
+  let heard = "";
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => {
+    heard = b.dataset.v; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    $("src-field").hidden = heard !== "Ya";
+  });
+  $("back").onclick = title;
+  $("f-name").focus();
+  $("pf").onsubmit = e => {
+    e.preventDefault();
+    const note = $("f-note"), bad = (m, el) => { note.textContent = m; note.classList.add("bad"); el && el.focus(); };
+    let name = $("f-name").value.trim().replace(/\s+/g, " ").slice(0, 18);
+    const email = $("f-email").value.trim();
+    if (name.length < 2) return bad(T("Sila masukkan nama anda (sekurang-kurangnya 2 huruf).", "Please enter your name (at least 2 letters)."), $("f-name"));
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return bad(T("Format emel tidak sah. Contoh: nama@contoh.com", "Invalid email format. Example: name@example.com"), $("f-email"));
+    if (!heard) return bad(T("Sila pilih Ya atau Tidak untuk soalan 'Pernah dengar'.", "Please choose Yes or No for 'Have you heard of MyINFRA'."));
+    name = uniqueName(name);
+    P = { name, email, heard, source: heard === "Ya" ? $("f-src").value : "", dept: $("f-dept").value.trim().slice(0, 80), hero: null };
+    choose();
+  };
+}
+// names already used on this device get a 4-digit tag so every player stays identifiable
+// the " #1234" tag only keeps names unique in the Sheet; players never see it
+const disp = n => String(n || "").replace(/\s#\d{4}$/, "");
+function uniqueName(n) {
+  const used = store.get("myinfra-rpg-names") || [];
+  const k = s => s.toLowerCase();
+  let out = n;
+  for (let i = 0; i < 50 && used.includes(k(out)); i++) out = `${n} #${1000 + Math.floor(Math.random() * 9000)}`;
+  used.push(k(out)); store.set("myinfra-rpg-names", used.slice(-3000));
+  return out;
+}
+
+function choose() {
+  $app.className = "app";
+  $app.innerHTML = `
+    <section class="panel ink">
+      <span class="tag" style="position:absolute;top:-18px;left:26px;font-size:1.2rem">${T("Pilih Wira", "Pick a Hero")}</span>
+      <h2>${esc(disp(P.name))}, ${T("pilih wira anda!", "pick your hero!")}</h2>
+      <div class="picks">
+        ${Object.entries(HEROES).map(([id, h]) => `
+          <button class="pick" data-h="${id}" aria-pressed="false">
+            ${spr(id, "stand")}<b>${h.name}</b><span>${tx(h, "line")}</span>
+          </button>`).join("")}
+      </div>
+      <div class="row"><button class="btn cyan" id="start" disabled>${T("Ke Medan Tempur", "To Battle")} ›</button></div>
+    </section>`;
+  // hovering (or picking) a hero switches them into the battle stance
+  const pose = (b, p) => { const im = b.querySelector("img.spr"); if (im.dataset.pose !== p) { im.dataset.pose = p; im.src = HEROES[b.dataset.h].img(p); } };
+  const rest = b => pose(b, b.getAttribute("aria-pressed") === "true" ? "stance" : "stand");
+  document.querySelectorAll(".pick").forEach(b => { b.onpointerenter = () => pose(b, "stance"); b.onpointerleave = () => rest(b); b.onfocus = () => pose(b, "stance"); b.onblur = () => rest(b); });
+  document.querySelectorAll(".pick").forEach(b => b.onclick = () => {
+    P.hero = b.dataset.h;
+    document.querySelectorAll(".pick").forEach(x => { x.setAttribute("aria-pressed", x === b); if (x !== b) rest(x); });
+    pose(b, "stance");
+    $("start").disabled = false; $("start").focus();
+  });
+  $("start").onclick = () => P.heard === "Tidak" ? lore() : newGame();
+}
+
+/* ---------- background story for players new to MyINFRA ---------- */
+const LORE = [
+  ["amy",   "Selamat datang! Oleh sebab {nama} belum kenal MyINFRA, biar kami ceritakan dahulu.",
+            "Welcome! Since {nama} doesn't know MyINFRA yet, let us tell you about it first."],
+  ["amyin", "MyINFRA ialah Sistem Pengurusan Fasiliti Bersepadu di bawah Kementerian Kerja Raya (KKR).",
+            "MyINFRA is the Sistem Pengurusan Fasiliti Bersepadu under Kementerian Kerja Raya (KKR), the Ministry of Works."],
+  ["amy",   "Ia membantu kerajaan mengurus aset tak alih secara berpusat dan sistematik. Buat masa ini, dua jenis aset: Bangunan dan Jalan.",
+            "It helps the government manage immovable assets in a centralised, systematic way. For now, there are two asset types: Bangunan and Jalan."],
+  ["amyin", "Setiap aset didaftarkan dengan nombor DPA, iaitu Daftar Premis Aset, supaya mudah dikenal pasti dan dirujuk.",
+            "Every asset is registered with a DPA number, Daftar Premis Aset, so it is easy to identify and refer to."],
+  ["amy",   "Kitaran hayat aset diurus melalui modul: PTRA – Penerimaan & Pendaftaran, OPA – Operasi & Penyenggaraan dan PNA – Penilaian.",
+            "The asset life cycle is managed through modules: PTRA – Penerimaan & Pendaftaran, OPA – Operasi & Penyenggaraan and PNA – Penilaian."],
+  ["amyin", "Ada juga KWGN – Kewangan, PGSN – Pengurusan dan PKH – Pelupusan, Kehilangan & Hapus Kira untuk aset di hujung hayatnya.",
+            "There are also KWGN – Kewangan, PGSN – Pengurusan and PKH – Pelupusan, Kehilangan & Hapus Kira for assets at the end of their life."],
+  ["amy",   "Pengguna diberi akses mengikut peranan, dan maklumat aset mesti sentiasa dikemas kini supaya tepat.",
+            "Users get access according to their roles, and asset information must always be kept up to date so it stays accurate."],
+  ["amyin", "Tetapi bila aset tidak didaftar, tidak disenggara atau hilang tanpa laporan… lahirlah raksasa salah urus aset!",
+            "But when assets go unregistered, unmaintained or lost without a report… asset mismanagement monsters are born!"],
+  ["amy",   "Si Tak Berdaftar, Raja Salah Urus, Si Tak Beroperasi, Hantu Hilang Jejak… Hanya pengetahuan MyINFRA yang dapat mengalahkan mereka. Sedia, {nama}?",
+            "Si Tak Berdaftar, Raja Salah Urus, Si Tak Beroperasi, Hantu Hilang Jejak… Only MyINFRA knowledge can defeat them. Ready, {nama}?"]
+];
+function lore() {
+  $app.className = "app";
+  let i = 0;
+  $app.innerHTML = `
+    <section class="panel ink lore">
+      <span class="tag" style="position:absolute;top:-18px;left:26px">${T("Kisah MyINFRA", "The MyINFRA Story")}</span>
+      <div class="lore-stage">
+        <div class="lore-who" id="lw-amy">${spr("amy", "stand")}</div>
+        <div class="lore-who" id="lw-amyin">${spr("amyin", "stand")}</div>
+      </div>
+      <div class="say ink lore-say" id="lore-box" role="button" tabindex="0"><p><b id="lore-name"></b><br><span id="lore-text"></span></p></div>
+      <div class="row lore-bar"><span class="note" id="lore-step"></span><span style="flex:1"></span>
+        <button class="btn alt" id="lore-skip">${T("Langkau", "Skip")}</button><button class="btn cyan" id="lore-next">${T("Seterusnya", "Next")} ›</button></div>
+    </section>`;
+  const show = () => {
+    const [who, ms, en] = LORE[i], text = T(ms, en);
+    $("lore-name").textContent = HEROES[who].name;
+    $("lore-text").textContent = text.replace(/\{nama\}/g, disp(P.name));
+    $("lw-amy").classList.toggle("talk", who === "amy"); $("lw-amyin").classList.toggle("talk", who === "amyin");
+    $("lore-step").textContent = `${i + 1} / ${LORE.length}`;
+    $("lore-next").textContent = i === LORE.length - 1 ? T("Ke Medan Tempur ›", "To Battle ›") : T("Seterusnya ›", "Next ›");
+  };
+  const next = () => { if (++i >= LORE.length) { document.removeEventListener("keydown", key); return newGame(); } show(); };
+  const key = e => { if ((e.key === "Enter" || e.key === " ") && e.target.tagName !== "BUTTON") { e.preventDefault(); next(); } };
+  $("lore-next").onclick = next; $("lore-box").onclick = next;
+  $("lore-skip").onclick = () => { document.removeEventListener("keydown", key); newGame(); };
+  document.addEventListener("keydown", key);
+  show(); $("lore-next").focus();
+}
+
+/* ---------- game ---------- */
+function newGame() {
+  G = {
+    mode: "main", hp: CFG.heroHP, maxHp: CFG.heroHP, up: { dmg: 0, crit: 0, time: 0, shield: 0 }, tier: 0, score: 0, correct: 0, wrong: 0, crits: 0, streak: 0, bestStreak: 0,
+    beaten: 0, runs: CFG.runsPerGame, items: Object.fromEntries(Object.entries(ITEMS).map(([k, v]) => [k, v.start])),
+    pool: [], log: [], hint: false, extra: 0, mainWon: false, sent: false, foeOrder: shuffle(FOES)
+  };
+  nextFoe();
+}
+function nextQ() {
+  if (!G.pool.length) G.pool = shuffle(window.QBANK.map((q, i) => i));
+  const bank = LANG === "en" && window.QBANK_EN ? window.QBANK_EN : window.QBANK;   // same order in both banks
+  const [topic, q, opts, why] = bank[G.pool.pop()];
+  const order = shuffle([0, 1, 2, 3]);
+  return { q, why, opts: order.map(o => opts[o]), correct: order.indexOf(0) };
+}
+const critWin = () => CFG.critWithin + (G ? G.up.crit : 0);
+const missChance = () => G && G.mode === "endless" ? Math.min(CFG.missMax, CFG.missBase + G.beaten * CFG.missPerFoe) : 0;
+let ENCOUNTERING = false;
+function nextFoe() {
+  if (ENCOUNTERING) return;            // an encounter is already playing (e.g. Enter pressed again on the old button)
+  if (!G.foeOrder.length) G.foeOrder = shuffle(FOES);
+  const f = G.foeOrder.pop();
+  const max = CFG.foeHP + (G.mode === "endless" ? CFG.foeHPStep * Math.floor(G.beaten / CFG.foeHPEvery) : 0);
+  G.foe = { ...f, hp: f.kind === "repair" ? 0 : max, max };
+  G.timerLen = (G.mode === "endless" ? Math.max(CFG.endlessMinTimer, CFG.timer - G.beaten) : CFG.timer) + G.up.time;
+  const g = G;
+  const show = () => {
+    if (G !== g) return;               // the game was reset (idle timeout) while the screen was covered
+    drawBattle();
+    // monster slides in from the right, hero walks in from the left
+    const fe = $("foe"); if (fe) fe.animate([{ transform: "translateX(70%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 650, easing: "steps(6)" });
+    heroJump();
+    const verb = G.foe.kind === "repair" ? T("perlu dibaiki", "needs repair") : T("muncul", "appears");
+    say(`<b>${esc(G.foe.name.toUpperCase())}</b> ${verb}! ${esc(tx(G.foe, "intro"))}`, true);
+  };
+  encounter(show);
+}
+/* Pokémon-style encounter: the screen flashes 3 times, black bars sweep in from alternate sides,
+   the battle is drawn behind them, then the bars sweep away. onCovered runs while the screen is fully covered. */
+const ENC = { flash: 540, close: 480, hold: 120, open: 420 };
+function encounter(onCovered) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return onCovered();
+  document.querySelectorAll(".encounter").forEach(n => n.remove());
+  if (document.activeElement) document.activeElement.blur();   // so Enter can't press the old screen's buttons
+  ENCOUNTERING = true;
+  const o = document.createElement("div"); o.className = "encounter";
+  o.style.setProperty("--flash", ENC.flash + "ms"); o.style.setProperty("--close", ENC.close + "ms");
+  const BARS = 10, STAGGER = 22, covered = ENC.flash + ENC.close + (BARS - 1) * STAGGER + 30;   // last bar fully closed
+  o.style.setProperty("--open", ENC.open + "ms"); o.style.setProperty("--openAt", (covered + ENC.hold) + "ms");
+  o.innerHTML = Array.from({ length: BARS }, (_, i) => `<i style="--d:${i * STAGGER}ms"></i>`).join("");
+  document.body.appendChild(o);
+  setTimeout(() => { ENCOUNTERING = false; onCovered(); }, covered);
+  setTimeout(() => o.remove(), covered + ENC.hold + ENC.open + (BARS - 1) * STAGGER + 80);
+}
+function drawBattle() {
+  const f = G.foe, h = HEROES[P.hero];
+  $app.className = "app s-battle";
+  $app.innerHTML = `
+    <div class="hud">
+      <span class="mode">${G.mode === "main" ? T("Pertarungan Utama", "Main Battle") : `${T("Mod Tanpa Henti", "Endless Mode")} · ${T("Raksasa", "Monster")} #${G.beaten + 1} · ❤${G.foe.max}`}</span>
+      <span class="score" id="score">${G.score} ${PTS()}</span>
+    </div>
+    <section class="arena${f.bg ? " has-bg" : ""}" id="arena"${f.bg ? ` style="--bg:url('${f.bg}')"` : ""}>
+      <div class="plat e"></div><div class="plat p"></div>
+      <div class="info e" id="info-e">
+        <span class="kind ${f.kind}">${f.kind === "repair" ? T("Perlu dibaiki", "Needs repair") : T("Raksasa", "Monster")}</span>
+        <span class="nm">${esc(f.name)}</span><span class="sub">${esc(tx(f, "sub"))}</span>
+        <span id="foe-hearts">${heartsHTML(f.hp, f.max, f.kind)}</span>
+      </div>
+      <div class="foe" id="foe">${foeSVG(f)}</div>
+      <div class="hero" id="hero">${spr(P.hero, "stance", 'id="hero-img"')}</div>
+      <div class="info p">
+        <span class="nm">${h.name} · ${esc(disp(P.name))}</span>
+        <span id="hero-hearts">${heartsHTML(G.hp, G.maxHp)}</span>
+        <span class="upchips" id="upchips"></span>
+      </div>
+    </section>
+    <section class="cmd" id="cmd"></section>`;
+  drawUpChips(); setFoe("idle");
+}
+function say(html, withMenu) {
+  const cmd = $("cmd"); if (!cmd) return;
+  cmd.innerHTML = `<div class="say ink"><p>${html}</p></div>` + (withMenu ? menuHTML() : "");
+  if (withMenu) wireMenu();
+}
+function menuHTML() {
+  const any = Object.values(G.items).some(n => n > 0);
+  return `<div class="menu ink">
+    <button class="btn fight" id="m-fight">⚔ ${T("Lawan", "Fight")}</button>
+    <button class="btn" id="m-item" ${any ? "" : "disabled"}>🎒 ${T("Item", "Items")}</button>
+    ${G.mode === "endless"
+      ? `<button class="btn red" id="m-run">🏃 ${T("Lari · Tamat", "Run · End")}</button>`
+      : `<button class="btn red" id="m-run" ${G.runs > 0 ? "" : "disabled"}>🏃 ${T("Lari", "Run")} (${G.runs})</button>`}
+  </div>`;
+}
+function wireMenu() {
+  $("m-fight").onclick = fight;
+  $("m-item").onclick = showItems;
+  $("m-run").onclick = run;
+  $("m-fight").focus({ preventScroll: true });
+}
+
+function showItems() {
+  $("cmd").innerHTML = `<div class="items ink">
+    ${Object.entries(ITEMS).map(([k, it]) => `
+      <button class="item" data-k="${k}" ${G.items[k] > 0 && !(k === "kopi" && G.hp >= G.maxHp) ? "" : "disabled"}>
+        <span class="cnt">×${G.items[k]}</span><b>${it.name}</b><span>${tx(it, "desc")}${k === "kopi" && G.hp >= G.maxHp ? T(" (hati sudah penuh)", " (hearts already full)") : ""}</span>
+      </button>`).join("")}
+    <button class="btn alt" id="i-back">‹ ${T("Kembali", "Back")}</button>
+  </div>`;
+  document.querySelectorAll(".item").forEach(b => b.onclick = () => useItem(b.dataset.k));
+  $("i-back").onclick = () => say(ASK(), true);
+}
+function useItem(k) {
+  G.items[k]--;
+  if (k === "kopi") { G.hp = Math.min(G.maxHp, G.hp + 1); $("hero-hearts").innerHTML = heartsHTML(G.hp, G.maxHp); floatText("+1 ❤", "hero", "heal"); say(T(`${HEROES[P.hero].name} minum <b>Kopi O Pejabat</b>. Hati dipulihkan!`, `${HEROES[P.hero].name} drinks a <b>Kopi O Pejabat</b>. Heart restored!`), true); }
+  if (k === "sop")  { G.hint = true;  say(T(`<b>Petunjuk SOP</b> diguna: soalan seterusnya hanya ada 2 pilihan.`, `<b>Petunjuk SOP</b> used: the next question has only 2 choices.`), true); }
+  if (k === "masa") { G.extra += 10;  say(T(`<b>Masa Lebih</b> diguna: +10 saat untuk soalan seterusnya.`, `<b>Masa Lebih</b> used: +10 seconds for the next question.`), true); }
+}
+async function run() {
+  if (G.mode === "main") {
+    G.runs--;
+    say(T(`${HEROES[P.hero].name} berundur daripada pertarungan utama…`, `${HEROES[P.hero].name} retreats from the main battle…`));
+    await heroWalk("out", 1300); G.mainWon = false; mainResult(false, true);
+  } else {
+    // endless: running ends the run, so ask first (one misclick shouldn't end a good streak)
+    $("cmd").innerHTML = `<div class="say ink"><p>${T(`Lari akan <b>menamatkan Mod Tanpa Henti</b>. Markah anda (<b>${G.score}</b>) akan disimpan. Teruskan?`, `Running will <b>end Endless Mode</b>. Your score (<b>${G.score}</b>) will be saved. Continue?`)}</p></div>
+      <div class="menu ink">
+        <button class="btn red" id="r-yes">🏃 ${T("Ya, tamatkan", "Yes, end it")}</button>
+        <button class="btn alt" id="r-no">‹ ${T("Terus bertarung", "Keep fighting")}</button>
+      </div>`;
+    $("r-no").onclick = () => say(ASK(), true);
+    $("r-no").focus({ preventScroll: true });
+    $("r-yes").onclick = async () => {
+      heroWalk("out", 1300);
+      say(T(`${HEROES[P.hero].name} melarikan diri daripada <b>${esc(G.foe.name)}</b>. Mod Tanpa Henti tamat!`, `${HEROES[P.hero].name} runs away from <b>${esc(G.foe.name)}</b>. Endless Mode over!`));
+      await sleep(1500); scoreboard();
+    };
+  }
+}
+
+function fight() {
+  const Q = nextQ(); G.q = Q;
+  const len = G.timerLen + G.extra; G.extra = 0;
+  const hide = new Set();
+  if (G.hint) { G.hint = false; shuffle([0, 1, 2, 3].filter(i => i !== Q.correct)).slice(0, 2).forEach(i => hide.add(i)); }
+  const critPct = Math.min(100, critWin() / len * 100);
+  $("cmd").innerHTML = `<div class="qpanel ink">
+    <div class="qtop"><span class="kick" style="color:var(--muted)">${T("Soalan", "Question")} · ${G.foe.kind === "repair" ? T("jawab betul untuk membaiki", "answer correctly to repair") : T("jawab betul untuk menyerang", "answer correctly to attack")}</span><span class="secs crit" id="secs">${len}</span></div>
+    <p class="qq">${esc(Q.q)}</p>
+    <div class="tbar"><span class="critzone" style="width:${critPct}%"></span><i id="tbar"></i></div>
+    <span class="tlegend">${T(`Kawasan kuning = ${critWin()} saat pertama · jawab di sini untuk serangan KRITIKAL ⚡`, `Yellow zone = first ${critWin()} seconds · answer here for a CRITICAL hit ⚡`)}${missChance() ? T(` · serangan biasa ${Math.round(missChance() * 100)}% boleh terlepas`, ` · normal attacks have a ${Math.round(missChance() * 100)}% chance to miss`) : ""}</span>
+    <div class="answers">${Q.opts.map((o, i) => `<button class="ans${hide.has(i) ? " gone" : ""}" data-i="${i}" ${hide.has(i) ? "disabled" : ""}><span class="k">${LETTERS[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>
+  </div>`;
+  document.querySelectorAll(".ans").forEach(b => b.onclick = () => answer(+b.dataset.i));
+  G.t0 = Date.now(); G.len = len; G.locked = false;
+  const bar = $("tbar"), secs = $("secs");
+  clearInterval(tick);
+  tick = setInterval(() => {
+    const el = (Date.now() - G.t0) / 1000, left = Math.max(0, len - el);
+    bar.style.transform = `scaleX(${left / len})`;
+    secs.textContent = Math.ceil(left);
+    secs.className = "secs" + (el <= critWin() ? " crit" : left <= 5 ? " low" : "");
+    bar.style.background = left <= 5 ? "var(--red)" : "";
+    if (left <= 0) answer(-1);
+  }, 100);
+}
+
+async function answer(i) {
+  if (G.locked) return; G.locked = true; clearInterval(tick);
+  const Q = G.q, ok = i === Q.correct, el = (Date.now() - G.t0) / 1000;
+  document.querySelectorAll(".ans").forEach((b, j) => {
+    b.disabled = true;
+    if (j === Q.correct) b.classList.add("right"); else if (j === i) b.classList.add("wrong"); else b.classList.add("dim");
+  });
+  G.log.push({ q: Q.q, ok, right: Q.opts[Q.correct], picked: i >= 0 ? Q.opts[i] : null });
+  const f = G.foe, heroName = HEROES[P.hero].name;
+  await sleep(650);
+  if (ok && !(el <= critWin() && CFG.critNeverMiss) && Math.random() < missChance()) {
+    // MISS (endless only): the answer still counts as correct and scores 100, but the attack deals no damage
+    G.correct++; G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak); G.misses = (G.misses || 0) + 1;
+    G.score += 100;
+    { const im = $("hero-img"); im.dataset.pose = "hit"; im.src = `assets/sprites/${P.hero}-atk-0.png`; setTimeout(() => { if (im.dataset.pose === "hit") im.src = HEROES[P.hero].img("hit"); }, 140); }
+    $("hero").classList.add("lunge-p");
+    await sleep(220);
+    $("foe").classList.add("dodge");
+    floatText(T("TERLEPAS!", "MISSED!"), "foe", "miss");
+    $("score").textContent = G.score + " " + PTS();
+    say(f.kind === "repair"
+      ? T(`Betul! Tetapi ${heroName} tersilap alat, pembaikan <b>${esc(f.name)}</b> <b>gagal</b> kali ini.`, `Correct! But ${heroName} grabbed the wrong tool, so repairing <b>${esc(f.name)}</b> <b>failed</b> this time.`) + ` <span class="muted">${esc(Q.why)}</span>`
+      : T(`Betul! Tetapi <b>${esc(f.name)}</b> sempat mengelak, serangan <b>terlepas</b>!`, `Correct! But <b>${esc(f.name)}</b> dodged, and the attack <b>missed</b>!`) + ` <span class="muted">${esc(Q.why)}</span>`);
+    await sleep(2000);
+    $("hero").classList.remove("lunge-p"); $("foe").classList.remove("dodge"); setHero("idle");
+  } else if (ok) {
+    const crit = el <= critWin(), dmg = (crit ? 2 : 1) + G.up.dmg;
+    G.correct++; G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak); if (crit) G.crits++;
+    let pts = crit ? 200 : 100;
+    if (f.kind === "repair") f.hp = Math.min(f.max, f.hp + dmg); else f.hp = Math.max(0, f.hp - dmg);
+    const done = f.kind === "repair" ? f.hp >= f.max : f.hp <= 0;
+    if (done) pts += 100;                       // finishing bonus (max 300 per correct answer)
+    G.score += pts;
+    { const im = $("hero-img"); im.dataset.pose = "hit"; im.src = `assets/sprites/${P.hero}-atk-0.png`; setTimeout(() => { if (im.dataset.pose === "hit") im.src = HEROES[P.hero].img("hit"); }, 140); }
+    $("hero").classList.add("lunge-p");
+    await sleep(220);
+    const foeEl = $("foe");
+    setFoe(f.kind === "repair" ? "half" : "hurt");
+    if (f.kind === "repair") { foeEl.classList.add("flash"); floatText(`${crit ? T("KRITIKAL! ", "CRITICAL! ") : ""}+${dmg} 🔧`, "foe", crit ? "crit" : "heal"); }
+    else { foeEl.classList.add("shake", "flash"); floatText(`${crit ? T("KRITIKAL! ", "CRITICAL! ") : ""}-${dmg} ❤`, "foe", crit ? "crit" : ""); }
+    $("foe-hearts").innerHTML = heartsHTML(f.hp, f.max, f.kind);
+    $("score").textContent = G.score + " " + PTS();
+    say(f.kind === "repair"
+      ? `${crit ? T("⚡ <b>KRITIKAL!</b> ", "⚡ <b>CRITICAL!</b> ") : ""}${T(`Betul! ${heroName} membaiki <b>${esc(f.name)}</b>`, `Correct! ${heroName} repairs <b>${esc(f.name)}</b>`)} (+${dmg}). <span class="muted">${esc(Q.why)}</span>`
+      : `${crit ? T("⚡ <b>KRITIKAL!</b> ", "⚡ <b>CRITICAL!</b> ") : ""}${T(`Betul! ${heroName} menyerang <b>${esc(f.name)}</b>`, `Correct! ${heroName} attacks <b>${esc(f.name)}</b>`)} (-${dmg}). <span class="muted">${esc(Q.why)}</span>`);
+    await sleep(crit ? 2300 : 2000);
+    $("hero").classList.remove("lunge-p"); foeEl.classList.remove("shake", "flash"); setHero("idle");
+    if (!done) setFoe("idle");
+    if (done) return foeDown();
+  } else {
+    G.wrong++; G.streak = 0;
+    const atk = pick(tx(f, "atk"));
+    if (G.up.shield > 0) {
+      G.up.shield--;
+      setFoe("attack"); $("foe").classList.add("lunge-e"); await sleep(240); floatText(T("🛡 DIHALANG", "🛡 BLOCKED"), "hero", "heal");
+      say(`${i < 0 ? T("Masa tamat! ", "Time's up! ") : T("Salah! ", "Wrong! ")}` + T(`<b>${esc(f.name)}</b> guna <b>${esc(atk)}</b>… tetapi <b>Perisai SOP</b> menghalangnya! Jawapan betul: <b>${esc(Q.opts[Q.correct])}</b>.`,
+          `<b>${esc(f.name)}</b> uses <b>${esc(atk)}</b>… but the <b>Perisai SOP</b> blocks it! Correct answer: <b>${esc(Q.opts[Q.correct])}</b>.`));
+      drawUpChips(); await sleep(2400); $("foe").classList.remove("lunge-e"); setFoe("idle");
+      return say(ASK(), true);
+    }
+    G.hp--;
+    setFoe("attack"); $("foe").classList.add("lunge-e");
+    await sleep(240);
+    $("arena").classList.add("hurt"); $("hero").classList.add("shake"); setHero("hurt");
+    floatText("-1 ❤", "hero", "bad");
+    $("hero-hearts").innerHTML = heartsHTML(G.hp, G.maxHp);
+    say(`${i < 0 ? T("Masa tamat! ", "Time's up! ") : T("Salah! ", "Wrong! ")}` + T(`<b>${esc(f.name)}</b> guna <b>${esc(atk)}</b>! Jawapan betul: <b>${esc(Q.opts[Q.correct])}</b>.`, `<b>${esc(f.name)}</b> uses <b>${esc(atk)}</b>! Correct answer: <b>${esc(Q.opts[Q.correct])}</b>.`) + ` <span class="muted">${esc(Q.why)}</span>`);
+    await sleep(2600);
+    $("foe").classList.remove("lunge-e"); $("arena").classList.remove("hurt"); $("hero").classList.remove("shake");
+    if (G.hp > 0) setFoe("idle");
+    if (G.hp <= 0) return heroDown();
+    setHero("idle");
+  }
+  say(ASK(), true);
+}
+function floatText(t, where, cls) {
+  const a = $("arena"), el = $(where === "foe" ? "foe" : "hero");
+  if (!a || !el) return;
+  const ar = a.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const d = document.createElement("div"); d.className = "float " + (cls || ""); d.textContent = t;
+  d.style.left = (r.left - ar.left + r.width / 2) + "px"; d.style.top = (r.top - ar.top + r.height * .25) + "px";
+  a.appendChild(d);
+  // keep the text inside the arena (monster sits near the right edge)
+  const half = d.offsetWidth * .62 + 12, x = parseFloat(d.style.left);   // text grows ~15% while animating
+  d.style.left = Math.min(Math.max(x, half), ar.width - half) + "px";
+  setTimeout(() => d.remove(), 1200);
+}
+async function foeDown() {
+  const f = G.foe, foeEl = $("foe");
+  G.beaten++;
+  if (f.kind === "repair") { setFoe("fixed"); foeEl.classList.add("fixed"); say(T(`🔧 <b>${esc(f.name)}</b> berjaya dibaiki sepenuhnya! Aset kembali berfungsi.`, `🔧 <b>${esc(f.name)}</b> is fully repaired! The asset works again.`)); }
+  else { setFoe("down"); say(T(`🏆 <b>${esc(f.name)}</b> telah dikalahkan!`, `🏆 <b>${esc(f.name)}</b> is defeated!`)); setTimeout(() => foeEl.classList.add("gone"), 1300); }
+  setHero("win");
+  await sleep(2200);
+  if (G.mode === "main") { G.mainWon = true; return mainResult(true); }
+  if (G.beaten % CFG.foeHPEvery === 0) {
+    { const n = CFG.foeHP + CFG.foeHPStep * (G.beaten / CFG.foeHPEvery); say(T(`⚠ Raksasa semakin kuat! Mulai sekarang mereka ada <b>${n} hati</b>.`, `⚠ The monsters are getting stronger! From now on they have <b>${n} hearts</b>.`)); } await sleep(2200);
+  }
+  chooseUpgrade();
+}
+function chooseUpgrade() {
+  const opts = shuffle(Object.keys(UPGRADES).filter(k => UPGRADES[k].ok())).slice(0, 3);
+  $("cmd").innerHTML = `<div class="items ink upg">
+    <span class="upg-title">${T("Pilih 1 naik taraf!", "Choose 1 upgrade!")}</span>
+    ${opts.map(k => `<button class="item" data-k="${k}"><span class="cnt">${UPGRADES[k].icon}</span><b>${UPGRADES[k].en}</b><span class="ms">${UPGRADES[k].name}</span><span>${tx(UPGRADES[k], "desc")}</span></button>`).join("")}
+  </div>`;
+  document.querySelectorAll(".upg .item").forEach(b => b.onclick = async () => {
+    const u = UPGRADES[b.dataset.k]; u.apply();
+    $("hero-hearts").innerHTML = heartsHTML(G.hp, G.maxHp); drawUpChips();
+    say(`✨ ${T("Naik taraf", "Upgrade")}: <b>${u.en}</b> (${u.name})! ${tx(u, "desc")}`); await sleep(1500);
+    nextFoe();
+  });
+  document.querySelector(".upg .item").focus({ preventScroll: true });
+}
+function drawUpChips() {
+  const el = $("upchips"); if (!el || !G) return;
+  const c = [];
+  if (G.up.dmg) c.push(`⚔+${G.up.dmg}`);
+  if (G.up.crit) c.push(`⚡${critWin()}s`);
+  if (G.up.time) c.push(`⏱+${G.up.time}s`);
+  if (G.up.shield) c.push(`🛡${G.up.shield}`);
+  el.textContent = c.join("  ");
+}
+async function heroDown() {
+  setFoe("win");
+  say(T(`💫 ${HEROES[P.hero].name} sudah kehabisan hati…`, `💫 ${HEROES[P.hero].name} is out of hearts…`));
+  await sleep(1800);
+  if (G.mode === "main") { G.mainWon = false; return mainResult(false); }
+  scoreboard();
+}
+
+/* ---------- after the main battle ---------- */
+function mainResult(won, ran) {
+  clearInterval(tick);
+  $app.className = "app";
+  const h = HEROES[P.hero];
+  $app.innerHTML = `
+    <section class="res">
+      <div class="banner ink ${won ? "win" : ""}">
+        ${spr(P.hero, won ? "win" : "think")}
+        <div>
+          <span class="kick">${won ? T(`Pertarungan utama · ${G.correct} jawapan betul`, `Main battle · ${G.correct} correct answers`) : ran ? T("Anda berundur", "You retreated") : T("Pertarungan utama tamat", "Main battle over")}</span>
+          <h2>${won ? T(`Tahniah, ${esc(disp(P.name))}!`, `Well done, ${esc(disp(P.name))}!`) : T("Hampir berjaya!", "So close!")}</h2>
+          <p>${won ? T(`Anda mengalahkan <b>${esc(G.foe.name)}</b> dengan ${G.hp} hati berbaki.`, `You defeated <b>${esc(G.foe.name)}</b> with ${G.hp} hearts left.`)
+                   : T(`Raksasa <b>${esc(G.foe.name)}</b> masih bermaharajalela. Cuba lagi dalam Mod Tanpa Henti!`, `<b>${esc(G.foe.name)}</b> is still on the loose. Try again in Endless Mode!`)}</p>
+          ${won ? `<div class="prize"><span>🎡</span><span>${T("Anda layak memutar <b>Roda Pintar</b>! Tunjukkan skrin ini kepada petugas.", "You can spin the <b>Roda Pintar</b>! Show this screen to the booth staff.")}</span></div>` : ""}
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>${T("Markah", "Score")}</span><b>${G.score}</b></div>
+        <div class="stat"><span>${T("Betul", "Correct")}</span><b>${G.correct}</b></div>
+        <div class="stat"><span>${T("Kritikal", "Critical")}</span><b>${G.crits}</b></div>
+        <div class="stat"><span>${T("Hati berbaki", "Hearts left")}</span><b>${Math.max(0, G.hp)}</b></div>
+      </div>
+      <div class="ink" style="padding:16px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center">
+        <span class="tag">${T("Mod Tanpa Henti", "Endless Mode")}</span>
+        <p style="margin:0">${T("Teruskan bertarung dengan 3 hati penuh. Raksasa datang tanpa henti dan masa semakin singkat. Berapa lama anda boleh bertahan?", "Keep fighting with 3 full hearts. Monsters keep coming and the clock gets shorter. How long can you last?")}</p>
+        <div class="row"><button class="btn cyan" id="endless">♾ ${T("Teruskan", "Continue")}</button><button class="btn alt" id="finish">${T("Tamat &amp; lihat papan markah", "End &amp; see the leaderboard")}</button></div>
+      </div>
+      <div class="ink" style="padding:16px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center">
+        <span class="tag">${T("Tanah TPATA", "TPATA Land")}</span>
+        <p style="margin:0">${T("Jelajah dunia modul MyINFRA, berbual dengan pegawai setiap modul dan kumpul 6 cop! Markah anda disimpan dahulu.", "Explore the world of MyINFRA modules, talk to each module's officer and collect 6 stamps! Your score is saved first.")}</p>
+        <div class="row"><button class="btn" id="tpata">🗺 ${T("Jelajah Tanah TPATA", "Explore TPATA Land")}</button></div>
+      </div>
+    </section>`;
+  $("endless").onclick = () => { G.mode = "endless"; G.hp = G.maxHp; G.beaten = 0; G.runs = Math.max(G.runs, 1); nextFoe(); };
+  $("finish").onclick = scoreboard;
+  $("tpata").onclick = goTPATA;
+  $("endless").focus();
+}
+
+/* ---------- scoreboard ---------- */
+const BOARD_KEY = "myinfra-rpg-board";
+// saves this game's result once (device board + Google Form); used by the scoreboard and before going to TPATA land
+function recordResult() {
+  if (G.recorded) return G.recorded;
+  const entry = { n: P.name, s: G.score, c: G.correct, b: G.beaten + (G.mainWon ? 1 : 0), t: Date.now() };
+  if (G.mode === "main" && G.mainWon) entry.b = 1;
+  const list = (store.get(BOARD_KEY) || []); list.push(entry); list.sort((a, b) => b.s - a.s || a.t - b.t); store.set(BOARD_KEY, list.slice(0, 100));
+  if (!G.sent) { G.sent = true; sendScore(); }
+  return (G.recorded = entry);
+}
+function goTPATA() {
+  recordResult();
+  try { sessionStorage.setItem("tpata-player", JSON.stringify({ name: P.name, hero: P.hero, id: Date.now() })); } catch {}
+  setTimeout(() => location.href = "tpata.html", 400);   // give the score a moment to send
+}
+async function scoreboard() {
+  clearInterval(tick);
+  $app.className = "app";
+  const entry = recordResult();
+  const list = store.get(BOARD_KEY) || [];
+  const top = list.slice(0, 10), rank = list.findIndex(e => e.t === entry.t) + 1;
+  const h = HEROES[P.hero];
+  $app.innerHTML = `
+    <section class="res">
+      <div class="banner ink">
+        ${spr(P.hero, "idle")}
+        <div>
+          <span class="kick">${T("Papan Markah", "Leaderboard")} · ${G.mode === "endless" ? T("Mod Tanpa Henti", "Endless Mode") : T("Pertarungan Utama", "Main Battle")}</span>
+          <h2>${G.score} ${PTS()}</h2>
+          <p>${esc(disp(P.name))} ${T("bersama", "with")} ${h.name} · <span id="rankline">${T(`tempat <b>#${rank}</b> di peranti ini`, `<b>#${rank}</b> on this device`)}</span>.${G.mainWon ? T(" 🎡 Layak memutar Roda Pintar!", " 🎡 You can spin the Roda Pintar!") : ""}</p>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>${T("Raksasa ditewaskan", "Monsters beaten")}</span><b>${entry.b}</b></div>
+        <div class="stat"><span>${T("Jawapan betul", "Correct answers")}</span><b>${G.correct}</b></div>
+        <div class="stat"><span>${T("Kritikal", "Critical")}</span><b>${G.crits}</b></div>
+        <div class="stat"><span>${T("Rentetan terbaik", "Best streak")}</span><b>${G.bestStreak}</b></div>
+      </div>
+      <div class="board ink">
+        <h3>${T("10 Teratas", "Top 10")} <span class="net" id="net">· ${T("peranti ini", "this device")}</span></h3>
+        <div id="lbwrap"><table class="lb">${top.map((e, i) => `<tr class="${e.t === entry.t ? "me" : ""}"><td class="rk">${i + 1}</td><td class="nm">${esc(disp(e.n))}</td><td class="mn">${e.b} ${T("raksasa", "monsters")}</td><td class="sc">${e.s}</td></tr>`).join("")}</table></div>
+      </div>
+      <div class="row"><button class="btn cyan" id="nextp">${T("Pemain seterusnya", "Next player")}</button></div>
+      <div class="review">${G.log.map(l => `<div class="rv ${l.ok ? "ok" : "no"}"><div class="q">${esc(l.q)}</div><div class="a">${l.ok ? "✓ " + esc(l.right) : `✗ ${l.picked ? esc(l.picked) : T("masa tamat", "time's up")} · ${T("Betul", "Correct")}: <b>${esc(l.right)}</b>`}</div></div>`).join("")}</div>
+    </section>`;
+  $("nextp").onclick = () => { P = null; title(); };
+  $("nextp").focus();
+  showCentral(entry);
+}
+
+/* ---------- central leaderboard (Google Sheet "Papan RPG" tab, published as CSV) ---------- */
+const PENDING_KEY = "myinfra-rpg-pending";   // own recent scores, shown until Google republishes (~5 min)
+function parseCSV(text) {
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += ch;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+async function fetchCentral() {
+  if (!GOOGLE.boardCsv || !/^https?:$/.test(location.protocol)) return null;
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch(GOOGLE.boardCsv + (GOOGLE.boardCsv.includes("?") ? "&" : "?") + "_=" + Date.now(), { cache: "no-store", signal: ctl.signal });
+    if (!r.ok) return null;
+    const rows = parseCSV(await r.text());
+    // Papan RPG: A Nama · B Markah · C Betul · D Masa · E Jumlah (row 2) · G Acara (row 2)
+    const list = rows.slice(1).filter(c => (c[0] || "").trim() && isFinite(+c[1]) && c[1] !== "")
+      .map(c => ({ n: c[0].trim().slice(0, 24), s: Math.round(+c[1]), c: Math.round(+c[2] || 0) }));
+    return { list, total: parseInt((rows[1] || [])[4], 10) || list.length };
+  } catch { return null; } finally { clearTimeout(tm); }
+}
+async function showCentral(entry) {
+  const now = Date.now();
+  const pend = (store.get(PENDING_KEY) || []).filter(e => now - e.t < 15 * 60 * 1000);
+  if (!pend.some(e => e.t === entry.t)) pend.push(entry);
+  store.set(PENDING_KEY, pend);
+  const C = await fetchCentral();
+  const wrap = $("lbwrap"); if (!C || !wrap) return;
+  // add own recent scores that the published sheet doesn't show yet
+  const extra = pend.filter(p => !C.list.some(e => e.n === p.n && e.s === p.s));
+  const all = C.list.concat(extra.map(e => ({ n: e.n, s: e.s, c: e.c, t: e.t }))).sort((a, b) => b.s - a.s);
+  const me = all.findIndex(e => e.t === entry.t || (e.n === entry.n && e.s === entry.s)) + 1;
+  const total = C.total + extra.length;
+  wrap.innerHTML = `<table class="lb">${all.slice(0, 10).map((e, i) => `<tr class="${i + 1 === me ? "me" : ""}"><td class="rk">${i + 1}</td><td class="nm">${esc(disp(e.n))}</td><td class="mn">${e.c} ${T("betul", "correct")}</td><td class="sc">${e.s}</td></tr>`).join("")}</table>
+    <p class="note" style="margin:8px 0 0">${T("Markah dari peranti lain muncul dalam beberapa minit.", "Scores from other devices appear within a few minutes.")}</p>`;
+  $("net").textContent = `· ${T("semua peserta", "all players")} (${total})`;
+  if (me) $("rankline").innerHTML = T(`tempat <b>#${me}</b> daripada ${total} peserta`, `<b>#${me}</b> of ${total} players`);
+}
+async function sendScore() {
+  if (!GOOGLE.formUrl || !G.correct && !G.score) return;
+  const f = GOOGLE.fields, b = new URLSearchParams();
+  b.append(f.name, P.name); b.append(f.score, String(G.score)); b.append(f.correct, String(G.correct));
+  b.append(f.device, (IS_PHONE ? "telefon" : "laptop") + " · " + HEROES[P.hero].name + (LANG === "en" ? " · EN" : "")); b.append(f.event, GOOGLE.event);
+  if (P.email) b.append(f.email, P.email);
+  if (P.heard) b.append(f.heard, P.heard);
+  if (P.source) b.append(f.source, P.source);
+  if (P.dept) b.append(f.dept, P.dept);
+  try { await fetch(GOOGLE.formUrl, { method: "POST", mode: "no-cors", body: b }); } catch {}
+}
+
+/* ---------- keyboard: 1–4 / A–D answer, Enter = Lawan ---------- */
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (document.querySelector(".ans:not(:disabled)")) {
+    const k = "abcd".indexOf(e.key.toLowerCase()) >= 0 && e.key.length === 1 ? "abcd".indexOf(e.key.toLowerCase()) : "1234".indexOf(e.key);
+    const btn = k >= 0 && document.querySelector(`.ans[data-i="${k}"]:not(:disabled)`);
+    if (btn) btn.click();
+  }
+});
+// idle for 2 minutes mid-game → back to the title (shared booth laptop)
+let lastInput = Date.now();
+["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => lastInput = Date.now(), { passive: true }));
+setInterval(() => { if (G && Date.now() - lastInput > 120000 && !document.querySelector(".ans:not(:disabled)")) { P = null; title(); } }, 5000);
+
+title();
+</script>
+</html>

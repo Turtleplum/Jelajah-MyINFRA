@@ -193,6 +193,11 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 footer { color: var(--muted); font-size: .8rem; text-align: center; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; align-items: center; }
 .linkbtn { background: none; border: none; color: var(--muted); text-decoration: underline; font-size: .8rem; padding: 2px; }
 .topbar { display: flex; justify-content: flex-end; gap: 8px; }
+.lang { display: inline-flex; border: 2px solid #212f63; border-radius: 9px; overflow: hidden; box-shadow: 2px 2px 0 #212f63; background: #fff; }
+.lang button { border: 0; background: #fff; color: #212f63; font-weight: 800; font-size: .82rem; padding: 5px 11px; letter-spacing: .04em; }
+.lang button + button { border-left: 2px solid #212f63; }
+.lang button[aria-pressed="true"] { background: #0cbcd9; color: #fff; }
+.lang button:hover:not([aria-pressed="true"]) { background: #e6f7fc; }
 .smallbtn { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: .85rem; font-weight: 600; }
 .board { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .board-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -648,9 +653,9 @@ const ROUNDS = 5;    // questions per game
 const PRIZE_MIN = 3; // correct answers needed for a chance to spin the prize wheel
 // Topic chips shown on each question
 const ROUTES = {
-  pengenalan: { name: "Pengenalan" },
-  modul:      { name: "Modul MyINFRA" },
-  amalan:     { name: "Pengurusan Aset" }
+  pengenalan: { name: "Pengenalan", en: "Introduction" },
+  modul:      { name: "Modul MyINFRA", en: "MyINFRA Modules" },
+  amalan:     { name: "Pengurusan Aset", en: "Asset Management" }
 };
 
 // "Jom Kenali MyINFRA!" — kuiz santai untuk pengguna yang pertama kali mengenali sistem MyINFRA.
@@ -678,6 +683,30 @@ const BANK = [
   ["pengenalan","MyINFRA membantu pengurusan aset kerajaan melalui…",["Pengurusan maklumat aset secara berpusat dan sistematik","Pengurusan permainan digital","Pengurusan media sosial","Pengurusan pembelian peribadi"],"MyINFRA mengurus maklumat aset kerajaan secara berpusat dan sistematik."]
 ];
 
+// English version of BANK, same order (index i = BANK[i]); answers are still saved in the same Sheet
+const BANK_EN = [
+  ["intro","MyINFRA was created to help manage which kind of assets?",["Government immovable assets","Personal assets","Private vehicles","Assets owned by private companies only"],"MyINFRA helps manage government immovable assets, namely buildings and roads."],
+  ["intro","Which of these is an example of an asset that can be managed in MyINFRA?",["Government office buildings and roads","Personal mobile phones","Laptops owned by individuals","Furniture in private homes"],"Government office buildings and roads are government immovable assets managed in MyINFRA."],
+  ["module","MyINFRA has several modules to help manage assets. What are these modules for?",["Managing assets according to their own functions and management processes","Managing the department's social media accounts","Managing officers' leave schedules","Managing the department's sports activities"],"Each module supports one asset management function and process, for example receiving, maintenance and valuation."],
+  ["module","To record asset receiving and registration details, which module is relevant?",["PTRA – Penerimaan & Pendaftaran","PNA – Penilaian","KWGN – Kewangan","PLPH – Pelupusan"],"Asset receiving and registration details are recorded in PTRA – Penerimaan & Pendaftaran."],
+  ["module","To find information on asset operation and maintenance, which module should you refer to?",["OPA – Operasi & Penyenggaraan","PGSN – Pengurusan","PNA – Penilaian","PTRA – Penerimaan & Pendaftaran"],"Asset operation and maintenance information is in OPA – Operasi & Penyenggaraan."],
+  ["intro","In MyINFRA, road assets and building assets are categorised as…",["Immovable assets","Movable assets","Personal assets","Temporary assets"],"Roads and buildings cannot be moved, so both are immovable assets."],
+  ["practice","Why must asset information in MyINFRA always be kept up to date?",["So asset information is accurate and easy to refer to","So users have to log in more often","So all old records can be deleted","So the system holds more data for no purpose"],"Up-to-date information keeps asset records accurate and easy to refer to when making decisions."],
+  ["intro","Who can use the MyINFRA system?",["Users given access according to their roles and responsibilities","Anyone, with no access control","Social media users only","The public, without registering"],"MyINFRA access is given to registered users according to their roles and responsibilities."],
+  ["module","If an asset must go through disposal, loss or write-off, which module is relevant?",["PKH – Pelupusan, Kehilangan & Hapus Kira","PGSN – Pengurusan","PNA – Penilaian","PTRA – Penerimaan & Pendaftaran"],"Asset disposal, loss and write-off are handled in PKH – Pelupusan, Kehilangan & Hapus Kira."],
+  ["practice","How does MyINFRA benefit officers who manage assets?",["It lets asset information be managed more systematically","It removes the need for officers to manage assets","It replaces every asset management process without any user action","It lets all assets be disposed of automatically"],"MyINFRA helps officers manage asset information more systematically; officers still play the main role."],
+  ["intro","If a road is under JKR's supervision, what type of asset can be recorded in MyINFRA?",["Aset Jalan","Aset Perabot","Aset ICT","Aset Kenderaan"],"Roads are recorded as Aset Jalan in MyINFRA."],
+  ["intro","What does DPA stand for in road asset management?",["Daftar Premis Aset","Daftar Pengguna Aset","Daftar Pengurusan Awam","Daftar Pengurusan Aset"],"DPA stands for Daftar Premis Aset. Every asset is registered with a DPA number so it is easy to identify and refer to."],
+  ["intro","Why are asset records created in MyINFRA?",["To keep asset information for management and reference","To keep officers' personal information only","To record meeting attendance","To keep travel claim records"],"Asset records keep asset information so it can be managed and referred to."],
+  ["module","To view or manage financial information related to assets, which module is relevant?",["KWGN – Kewangan","OPA – Operasi & Penyenggaraan","PTRA – Penerimaan & Pendaftaran","PGSN – Pengurusan"],"Financial information related to assets is managed in KWGN – Kewangan."],
+  ["intro","Which of these is an example of a building asset?",["A government office building","A highway","A federal road","A road lane"],"A government office building is a building asset; highways, federal roads and lanes are road assets."],
+  ["practice","Why is asset maintenance important?",["It keeps assets in good, working condition","It reduces asset records in the system","It stops all officers from using assets","It makes sure assets are replaced every year"],"Maintenance keeps assets in good, working condition."],
+  ["practice","What should you do if asset information shown in the system is inaccurate?",["Check it and correct or update it following the set procedure","Ignore the information","Delete all the asset information","Create a new asset record without checking"],"Inaccurate information must be checked and corrected or updated following the set procedure."],
+  ["module","What does the PNA – Penilaian module do in MyINFRA?",["Manages asset valuation","Manages leave records","Manages email accounts","Manages attendance records"],"PNA – Penilaian manages asset valuation."],
+  ["intro","Why are MyINFRA users given different roles and access?",["So system functions are accessed according to each user's responsibilities","To limit system use to one module only","To stop all users from seeing asset records","So every user has administrator access"],"Different roles and access make sure each user uses the functions that suit their responsibilities."],
+  ["intro","MyINFRA helps manage government assets through…",["Centralised and systematic management of asset information","Managing digital games","Managing social media","Managing personal purchases"],"MyINFRA manages government asset information in a centralised and systematic way."]
+];
+
 const $app = document.getElementById("app");
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -686,26 +715,40 @@ const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
+/* ---------- language: "ms" (default) or "en"; BM | EN toggle on the start screen, remembered on this device.
+   MyINFRA terms (module names "ACR – Malay name", DPA, Bangunan/Jalan, Roda Hadiah…) stay the same in both languages. */
+let LANG = store.get("myinfra-lang") === "en" ? "en" : "ms";
+const T = (ms, en) => LANG === "en" ? en : ms;
+function setLang(l) { LANG = l; store.set("myinfra-lang", l); document.documentElement.lang = l; }
+document.documentElement.lang = LANG;
 const LOGOS = `<img class="logo light" src="assets/logo-light.svg" alt="MyINFRA"><img class="logo dark" src="assets/logo-dark.svg" alt="MyINFRA">`;
 
-const SAY = {
+const SAY_MS = {
   ask:   ["Soalan seterusnya!", "Cuba yang ini!", "Mari kita uji!", "Fikir baik-baik ya!"],
   right: ["Tepat sekali!", "Hebat!", "Betul! Teruskan!", "Bagus, anda memang tahu!"],
   wrong: ["Alamak, bukan yang itu.", "Hampir! Jom semak jawapannya.", "Tak mengapa, belajar dari sini."],
   late:  ["Masa dah tamat!", "Alamak, lambat sedikit!"],
   hurry: ["Cepat, masa hampir tamat!", "Hmm… fikir cepat sikit!", "Tinggal beberapa saat!"]
 };
+const SAY_EN = {
+  ask:   ["Next question!", "Try this one!", "Let's test you!", "Think carefully!"],
+  right: ["Spot on!", "Great!", "Correct! Keep going!", "Nice, you really know it!"],
+  wrong: ["Oops, not that one.", "Close! Let's check the answer.", "No worries, learn from this one."],
+  late:  ["Time's up!", "Oops, a little too slow!"],
+  hurry: ["Quick, time's nearly up!", "Hmm… think a bit faster!", "Only a few seconds left!"]
+};
+const SAY = new Proxy({}, { get: (_, k) => (LANG === "en" ? SAY_EN : SAY_MS)[k] });
 
 let S = null, tick = null;
 let NAME = "", EMAIL = "", HEARD = "", SOURCE = "", DEPT = "";  // per player, memory only (shared roadshow laptop)
 const resetPlayer = () => { NAME = ""; EMAIL = ""; HEARD = ""; SOURCE = ""; DEPT = ""; };
-const nm = () => NAME || "Rakan";
+const nm = () => NAME || T("Rakan", "Friend");
 
 /* ---------- Visual-novel scenes ----------
    Line: [speaker "in" (AMyIN, left) | "my" (AMy, right), pose, text]. {nama} = player's name.
    A line with ask:"name" shows the name box. */
 const STORY = {
-  all: { place: "Pejabat MyINFRA, KKR", time: "8:00 pagi", scene: "office", sky: ["#8fd9ef", "#e6f7fc"], sun: "#ffe08a", lines: [
+  all: { place: "Pejabat MyINFRA, KKR", placeEn: "MyINFRA Office, KKR", time: "8:00 pagi", timeEn: "8:00 a.m.", scene: "office", sky: ["#8fd9ef", "#e6f7fc"], sun: "#ffe08a", lines: [
     ["my", "wave", "Selamat datang ke MyINFRA! Saya AMy."],
     ["in", "wave", "Dan saya AMyIN. Kami akan bawa anda berkenalan dengan sistem ini."],
     ["my", "speech", "Sebelum kita mula, boleh kami tahu nama anda?", "name"],
@@ -719,6 +762,20 @@ const STORY = {
     ["in", "up", "Mari kita bayangkan perjalanan {nama} dalam KM, dan satu soalan bersamaan 1 KM! Mari kita mulakan!"],
     ["my", "speech", "Kalau jawab {p}/{n} atau lebih dengan betul, {nama} ada peluang untuk memenangi hadiah dari Roda Pintar!"],
     ["my", "affirm", "Jawab cepat untuk bonus, dan jawab betul berturut-turut untuk mata berganda. Sedia, {nama}?"]
+  ], linesEn: [
+    "Welcome to MyINFRA! I'm AMy.",
+    "And I'm AMyIN. We'll help you get to know this system.",
+    "Before we start, may we know your name?",
+    "Thank you, {nama}! You already know MyINFRA, so let's go straight to the quiz!",
+    "Thank you, {nama}! Let's start with the basics.",
+    "MyINFRA is KKR's Sistem Pengurusan Fasiliti Bersepadu. It helps manage government immovable assets in a centralised, systematic way.",
+    "For now there are two asset types: buildings, such as government office buildings, and roads, such as public roads.",
+    "Each module has its own function: PTRA – Penerimaan & Pendaftaran, OPA – Operasi & Penyenggaraan and PNA – Penilaian.",
+    "There are also KWGN – Kewangan, and PKH – Pelupusan, Kehilangan & Hapus Kira for assets at the end of their life.",
+    "Users get access according to their roles. Asset information must always be kept up to date so it stays accurate.",
+    "Let's imagine {nama}'s journey in KM, where each question is 1 KM! Let's begin!",
+    "If you answer {p}/{n} or more correctly, {nama} gets a chance to win a prize from the Roda Pintar!",
+    "Answer fast for a bonus, and answer correctly in a row for double points. Ready, {nama}?"
   ]}
 };
 const SPK = { in: { id: "amyin", name: "AMyIN", side: "l" }, my: { id: "amy", name: "AMy", side: "r" } };
@@ -749,22 +806,23 @@ function sceneSVG(sc, seed) {
 
 function story(route) {
   const sc = STORY[route];
-  let lines = sc.lines.slice();
+  // English: same lines (speaker, pose, flags), text swapped from linesEn
+  let lines = sc.lines.map((l, k) => LANG === "en" && sc.linesEn ? [l[0], l[1], sc.linesEn[k], ...l.slice(3)] : l.slice());
   const ni = lines.findIndex(l => l[3] === "name");
   if (ni >= 0) lines.splice(ni + 1, 0,
-    ["in", "speech", "Satu lagi: mahu tinggalkan emel? Ini untuk penjanaan sijil sahaja sekiranya {nama} inginkan sijil!", "email"],
-    ["my", "speech", "{nama}, pernah dengar tentang MyINFRA sebelum ini?", "heard"],
-    ["in", "speech", "Akhir sekali, anda dari jabatan mana? Ini pun pilihan sahaja.", "dept"]);
+    ["in", "speech", T("Satu lagi: mahu tinggalkan emel? Ini untuk penjanaan sijil sahaja sekiranya {nama} inginkan sijil!", "One more thing: would you like to leave your email? It's only for generating a certificate, if {nama} would like one!"), "email"],
+    ["my", "speech", T("{nama}, pernah dengar tentang MyINFRA sebelum ini?", "{nama}, have you heard of MyINFRA before?"), "heard"],
+    ["in", "speech", T("Akhir sekali, anda dari jabatan mana? Ini pun pilihan sahaja.", "Finally, which department are you from? This is optional too."), "dept"]);
   const seed = Object.keys(STORY).indexOf(route) + 3;
   const OFFICE = sc.scene === "office";
   $app.className = "wrap s-vn";
   $app.innerHTML = `
     <section class="vn">
       <div class="vn-top">
-        <span class="scene-tag"><b>E0 · Pengenalan MyINFRA</b> · ${sc.place}, ${sc.time}</span>
-        <button class="btn ghost" id="skip" style="padding:6px 12px;font-size:.85rem">Langkau cerita ›</button>
+        <span class="scene-tag"><b>E0 · ${T("Pengenalan MyINFRA", "Introduction to MyINFRA")}</b> · ${T(sc.place, sc.placeEn)}, ${T(sc.time, sc.timeEn)}</span>
+        <button class="btn ghost" id="skip" style="padding:6px 12px;font-size:.85rem">${T("Langkau cerita ›", "Skip story ›")}</button>
       </div>
-      <div class="stage-vn${OFFICE ? " office" : ""}" id="stage" role="button" tabindex="0" aria-label="Teruskan dialog">
+      <div class="stage-vn${OFFICE ? " office" : ""}" id="stage" role="button" tabindex="0" aria-label="${T("Teruskan dialog", "Continue dialogue")}">
         ${OFFICE ? `
         <div class="scene16">
           <img class="layer bg" src="assets/office-bg.webp" alt="">
@@ -776,9 +834,9 @@ function story(route) {
         ${sceneSVG(sc, seed)}
         <div class="sprite l idle" id="sp-in"><img alt="AMyIN" src="${spriteSrc("in", "wave")}"></div>
         <div class="sprite r idle" id="sp-my"><img alt="AMy" src="${spriteSrc("my", "wave")}"></div>`}
-        <div class="dialog" id="dlg"><span class="who" id="who"></span><div class="txt" id="txt" aria-live="polite"></div><div id="extra"></div><span class="more" id="more">klik / Enter ▸</span></div>
+        <div class="dialog" id="dlg"><span class="who" id="who"></span><div class="txt" id="txt" aria-live="polite"></div><div id="extra"></div><span class="more" id="more">${T("klik / Enter ▸", "click / Enter ▸")}</span></div>
       </div>
-      <div class="vn-bar"><div class="dots" id="dots">${lines.map(() => "<i></i>").join("")}</div><span class="hint">Klik pada adegan atau tekan Enter untuk teruskan</span></div>
+      <div class="vn-bar"><div class="dots" id="dots">${lines.map(() => "<i></i>").join("")}</div><span class="hint">${T("Klik pada adegan atau tekan Enter untuk teruskan", "Click the scene or press Enter to continue")}</span></div>
     </section>`;
   const V = { i: -1, typing: false, full: "", timer: null, waitName: false };
   S = null; VN = { adv };
@@ -806,13 +864,13 @@ function story(route) {
     const txt = document.getElementById("txt"), extra = document.getElementById("extra"), more = document.getElementById("more");
     extra.innerHTML = ""; V.waitName = !!ask;
     const last = i === lines.length - 1;
-    more.textContent = last ? "Mula kuiz ▸" : "klik / Enter ▸";
+    more.textContent = last ? T("Mula kuiz ▸", "Start quiz ▸") : T("klik / Enter ▸", "click / Enter ▸");
     const done = () => {
       V.typing = false; txt.textContent = V.full;
-      if (btxt) { btxt.textContent = V.full; bmore.hidden = V.waitName && ask !== "name"; bmore.textContent = last ? "Mula kuiz ▸" : "▸"; }
+      if (btxt) { btxt.textContent = V.full; bmore.hidden = V.waitName && ask !== "name"; bmore.textContent = last ? T("Mula kuiz ▸", "Start quiz ▸") : "▸"; }
       if (V.waitName && ask === "name") {
         // wait for the player to click / press Enter before the name pop-up opens
-        V.nameReady = true; more.hidden = false; more.textContent = "klik / Enter ▸";
+        V.nameReady = true; more.hidden = false; more.textContent = T("klik / Enter ▸", "click / Enter ▸");
       } else if (V.waitName) {
         more.hidden = true;
         const lineNo = i;
@@ -832,32 +890,32 @@ function story(route) {
   function askName() {
     const m = openModal(`
       <img class="modal-face" src="${pose("amy", "speech")}" alt="">
-      <h2 id="modal-title">Siapa nama anda?</h2>
+      <h2 id="modal-title">${T("Siapa nama anda?", "What's your name?")}</h2>
       <form id="nameform" class="modal-form">
-        <input id="name-input" maxlength="24" placeholder="Nama anda" value="${esc(NAME)}" autocomplete="given-name" aria-labelledby="modal-title">
-        <button class="btn" type="submit">Teruskan ▸</button>
+        <input id="name-input" maxlength="24" placeholder="${T("Nama anda", "Your name")}" value="${esc(NAME)}" autocomplete="given-name" aria-labelledby="modal-title">
+        <button class="btn" type="submit">${T("Teruskan ▸", "Continue ▸")}</button>
       </form>
-      <p class="modal-note" id="name-note">Nama ini akan dipaparkan di papan pendahulu. Jika nama yang sama sudah digunakan, nombor akan ditambah (cth. Siti #4821).</p>`);
+      <p class="modal-note" id="name-note">${T("Nama ini akan dipaparkan di papan pendahulu. Jika nama yang sama sudah digunakan, nombor akan ditambah (cth. Siti #4821).", "This name will be shown on the leaderboard. If the same name has been used, a number is added (e.g. Siti #4821).")}</p>`);
     const inp = m.querySelector("#name-input"), note = m.querySelector("#name-note"), btn = m.querySelector("#nameform .btn");
     const bad = msg => { note.textContent = msg; note.classList.add("bad"); inp.focus(); inp.select(); };
     let offered = null;   // "Name #1234" already shown to the player for confirmation
-    inp.addEventListener("input", () => { offered = null; btn.textContent = "Teruskan ▸"; note.classList.remove("bad"); });
+    inp.addEventListener("input", () => { offered = null; btn.textContent = T("Teruskan ▸", "Continue ▸"); note.classList.remove("bad"); });
     m.querySelector("#nameform").onsubmit = async e => {
       e.preventDefault();
       if (offered) { NAME = offered; markNameUsed(offered); return finishAsk(); }
       const v = inp.value.trim().replace(/\s+/g, " ").replace(/\s*#\d{1,4}$/, "").slice(0, 18);
-      if (v.length < 2) return bad("Sila masukkan nama anda (sekurang-kurangnya 2 huruf).");
-      btn.disabled = true; btn.textContent = "Menyemak…";
+      if (v.length < 2) return bad(T("Sila masukkan nama anda (sekurang-kurangnya 2 huruf).", "Please enter your name (at least 2 letters)."));
+      btn.disabled = true; btn.textContent = T("Menyemak…", "Checking…");
       if (CONFIGURED) await refreshBoard();          // pick up names already in the Google Sheet
-      btn.disabled = false; btn.textContent = "Teruskan ▸";
+      btn.disabled = false; btn.textContent = T("Teruskan ▸", "Continue ▸");
       if (!nameUsed(v)) { NAME = v; markNameUsed(v); return finishAsk(); }
       // same name already played: add a 4-digit number so each player stays identifiable
       let tagged = v;
       for (let i = 0; i < 50 && nameUsed(tagged); i++) tagged = `${v} #${1000 + Math.floor(Math.random() * 9000)}`;
       offered = tagged;
       note.classList.remove("bad");
-      note.innerHTML = `Nama “${esc(v)}” sudah digunakan. Anda akan dipaparkan sebagai <b>${esc(tagged)}</b>.`;
-      btn.textContent = `Teruskan sebagai ${tagged} ▸`;
+      note.innerHTML = T(`Nama “${esc(v)}” sudah digunakan. Anda akan dipaparkan sebagai <b>${esc(tagged)}</b>.`, `The name “${esc(v)}” has already been used. You will be shown as <b>${esc(tagged)}</b>.`);
+      btn.textContent = T(`Teruskan sebagai ${tagged} ▸`, `Continue as ${tagged} ▸`);
       btn.focus();
     };
     inp.focus(); inp.select();
@@ -868,7 +926,7 @@ function story(route) {
     clearChoices();
     [document.getElementById("bubble"), document.getElementById("extra")].filter(Boolean).forEach(t => {
       const w = document.createElement("div"); w.className = "choicewrap";
-      w.innerHTML = `<button class="btn" type="button" data-c="y">Ya</button><button class="btn ghost" type="button" data-c="n">Tidak</button>`;
+      w.innerHTML = `<button class="btn" type="button" data-c="y">${T("Ya", "Yes")}</button><button class="btn ghost" type="button" data-c="n">${T("Tidak", "No")}</button>`;
       w.onclick = e => e.stopPropagation();
       w.querySelectorAll("button").forEach(btn => btn.onclick = e => { e.stopPropagation(); clearChoices(); (btn.dataset.c === "y" ? onYes : onNo)(); });
       t.appendChild(w);
@@ -881,19 +939,19 @@ function story(route) {
     inlineChoice(() => {
       const m = openModal(`
         <img class="modal-face" src="${pose("amyin", "up")}" alt="">
-        <h2 id="modal-title">Masukkan emel anda</h2>
+        <h2 id="modal-title">${T("Masukkan emel anda", "Enter your email")}</h2>
         <form id="emailform" class="modal-form" novalidate>
-          <input id="email-input" type="email" maxlength="80" placeholder="nama@contoh.com" value="${esc(EMAIL)}" autocomplete="email" inputmode="email" aria-labelledby="modal-title">
-          <button class="btn" type="submit">Simpan ▸</button>
+          <input id="email-input" type="email" maxlength="80" placeholder="${T("nama@contoh.com", "name@example.com")}" value="${esc(EMAIL)}" autocomplete="email" inputmode="email" aria-labelledby="modal-title">
+          <button class="btn" type="submit">${T("Simpan ▸", "Save ▸")}</button>
         </form>
-        <p class="modal-note" id="email-note">Emel ini untuk penjanaan sijil sahaja dan tidak dipaparkan di papan pendahulu.</p>
-        <button class="linkbtn" type="button" id="email-back">Tak jadi, teruskan tanpa emel</button>`);
+        <p class="modal-note" id="email-note">${T("Emel ini untuk penjanaan sijil sahaja dan tidak dipaparkan di papan pendahulu.", "This email is only for generating a certificate and is not shown on the leaderboard.")}</p>
+        <button class="linkbtn" type="button" id="email-back">${T("Tak jadi, teruskan tanpa emel", "Never mind, continue without email")}</button>`);
       const inp = m.querySelector("#email-input");
       m.querySelector("#email-back").onclick = () => { EMAIL = ""; finishAsk(); };
       m.querySelector("#emailform").onsubmit = e => {
         e.preventDefault(); const v = inp.value.trim();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) {
-          const n = m.querySelector("#email-note"); n.textContent = "Format emel tidak sah. Contoh: nama@contoh.com"; n.classList.add("bad"); inp.focus(); return;
+          const n = m.querySelector("#email-note"); n.textContent = T("Format emel tidak sah. Contoh: nama@contoh.com", "Invalid email format. Example: name@example.com"); n.classList.add("bad"); inp.focus(); return;
         }
         EMAIL = v; finishAsk();
       };
@@ -904,17 +962,18 @@ function story(route) {
   function askHeard() {
     inlineChoice(() => {
       HEARD = "Ya";
-      const opts = ["Taklimat / latihan", "Rakan sekerja", "Emel / pekeliling rasmi", "Media sosial", "Laman web KKR / JKR", "Roadshow / pameran"];
+      // the BM value is what's saved to the Sheet, whatever the language
+      const opts = [["Taklimat / latihan", "Briefing / training"], ["Rakan sekerja", "Colleague"], ["Emel / pekeliling rasmi", "Email / official circular"], ["Media sosial", "Social media"], ["Laman web KKR / JKR", "KKR / JKR website"], ["Roadshow / pameran", "Roadshow / exhibition"]];
       const m = openModal(`
         <img class="modal-face" src="${pose("amy", "up")}" alt="">
-        <h2 id="modal-title">Dari mana anda mengetahuinya?</h2>
-        <p class="modal-note">Pilihan sahaja.</p>
-        <div class="chips-pick">${opts.map(o => `<button class="pick" type="button" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+        <h2 id="modal-title">${T("Dari mana anda mengetahuinya?", "Where did you hear about it?")}</h2>
+        <p class="modal-note">${T("Pilihan sahaja.", "Optional.")}</p>
+        <div class="chips-pick">${opts.map(([ms, en]) => `<button class="pick" type="button" data-v="${esc(ms)}">${esc(T(ms, en))}</button>`).join("")}</div>
         <form id="srcform" class="modal-form">
-          <input id="src-input" maxlength="60" placeholder="Lain-lain (nyatakan)" aria-label="Lain-lain, nyatakan">
-          <button class="btn" type="submit">Teruskan ▸</button>
+          <input id="src-input" maxlength="60" placeholder="${T("Lain-lain (nyatakan)", "Other (please specify)")}" aria-label="${T("Lain-lain, nyatakan", "Other, please specify")}">
+          <button class="btn" type="submit">${T("Teruskan ▸", "Continue ▸")}</button>
         </form>
-        <button class="linkbtn" type="button" id="src-skip">Langkau</button>`);
+        <button class="linkbtn" type="button" id="src-skip">${T("Langkau", "Skip")}</button>`);
       m.querySelectorAll(".pick").forEach(b => b.onclick = () => { SOURCE = b.dataset.v; finishAsk(); });
       m.querySelector("#src-skip").onclick = () => { SOURCE = ""; finishAsk(); };
       m.querySelector("#srcform").onsubmit = e => { e.preventDefault(); SOURCE = m.querySelector("#src-input").value.trim().slice(0, 60); finishAsk(); };
@@ -925,13 +984,13 @@ function story(route) {
   function askDept() {
     const m = openModal(`
       <img class="modal-face" src="${pose("amyin", "speech")}" alt="">
-      <h2 id="modal-title">Anda dari jabatan mana?</h2>
+      <h2 id="modal-title">${T("Anda dari jabatan mana?", "Which department are you from?")}</h2>
       <form id="deptform" class="modal-form">
-        <input id="dept-input" maxlength="80" placeholder="cth. JKR Daerah Seremban" value="${esc(DEPT)}" autocomplete="organization" aria-labelledby="modal-title">
-        <button class="btn" type="submit">Teruskan ▸</button>
+        <input id="dept-input" maxlength="80" placeholder="${T("cth. JKR Daerah Seremban", "e.g. JKR Daerah Seremban")}" value="${esc(DEPT)}" autocomplete="organization" aria-labelledby="modal-title">
+        <button class="btn" type="submit">${T("Teruskan ▸", "Continue ▸")}</button>
       </form>
-      <p class="modal-note">Pilihan sahaja. Tidak dipaparkan di papan pendahulu.</p>
-      <button class="linkbtn" type="button" id="dept-skip">Langkau</button>`);
+      <p class="modal-note">${T("Pilihan sahaja. Tidak dipaparkan di papan pendahulu.", "Optional. Not shown on the leaderboard.")}</p>
+      <button class="linkbtn" type="button" id="dept-skip">${T("Langkau", "Skip")}</button>`);
     const inp = m.querySelector("#dept-input");
     m.querySelector("#deptform").onsubmit = e => { e.preventDefault(); DEPT = inp.value.trim().slice(0, 80); finishAsk(); };
     m.querySelector("#dept-skip").onclick = () => { DEPT = ""; finishAsk(); };
@@ -1074,7 +1133,7 @@ function addPending(e) {
 }
 async function submitScore(entry, email) {
   if (!CONFIGURED) return false;
-  entry.d = IS_PHONE ? "telefon" : "laptop"; entry.e = NET.event;
+  entry.d = (IS_PHONE ? "telefon" : "laptop") + (LANG === "en" ? " · EN" : ""); entry.e = NET.event;
   // personal details go to the form only (never into the on-device leaderboard)
   const payload = Object.assign({}, entry, { m: email || "", h: HEARD, src: SOURCE, dp: DEPT });
   try { await postForm(payload); addPending(entry); return true; }
@@ -1095,15 +1154,15 @@ const routeName = () => "Pengenalan MyINFRA";
 function currentList(route) { return NET.online ? NET.list : (getBoard()[route] || []).slice(0, 10); }
 function boardHTML(route, me) {
   const list = currentList(route);
-  if (!list.length) return `<p class="empty">Belum ada markah lagi. Jadilah yang pertama!</p>`;
+  if (!list.length) return `<p class="empty">${T("Belum ada markah lagi. Jadilah yang pertama!", "No scores yet. Be the first!")}</p>`;
   const isMe = e => me && me.t && e.t === me.t;
   return `<table class="lb">${list.map((e, i) => `<tr class="${isMe(e) ? "me" : ""}"><td class="rk">${i + 1}</td><td class="nm">${esc(e.n)}</td><td class="pc">${e.p}%</td><td class="sc">${e.s}</td></tr>`).join("")}</table>`;
 }
 function boardWidget(route, me) {
   const w = document.createElement("section"); w.className = "board"; w.id = "board";
-  w.innerHTML = `<div class="board-head"><h3>Papan Pendahulu</h3><span class="net ${NET.online ? "on" : ""}">${NET.online ? "● Dalam talian" : "○ Luar talian"}</span></div>
-    <span class="label">${NET.online ? `10 teratas · ${NET.shownTotal || NET.total} peserta${NET.event ? " · " + esc(NET.event) : ""}` : "10 teratas di peranti ini"}</span>${boardHTML(route, me)}
-    ${NET.online ? `<span class="hint">Markah dari peranti lain muncul dalam beberapa minit.</span>` : ""}`;
+  w.innerHTML = `<div class="board-head"><h3>${T("Papan Pendahulu", "Leaderboard")}</h3><span class="net ${NET.online ? "on" : ""}">${NET.online ? T("● Dalam talian", "● Online") : T("○ Luar talian", "○ Offline")}</span></div>
+    <span class="label">${NET.online ? `${T("10 teratas", "Top 10")} · ${NET.shownTotal || NET.total} ${T("peserta", "players")}${NET.event ? " · " + esc(NET.event) : ""}` : T("10 teratas di peranti ini", "Top 10 on this device")}</span>${boardHTML(route, me)}
+    ${NET.online ? `<span class="hint">${T("Markah dari peranti lain muncul dalam beberapa minit.", "Scores from other devices appear within a few minutes.")}</span>` : ""}`;
   return w;
 }
 function redrawBoard(me) { const b = document.getElementById("board"); if (b) b.replaceWith(boardWidget("all", me)); }
@@ -1115,8 +1174,8 @@ const QR_LINK = "";
 const PLAY_URL = QR_LINK || (location.origin + location.pathname);
 function qrWidget() {
   const w = document.createElement("section"); w.className = "board qr"; w.id = "qrbox"; w.hidden = true;
-  w.innerHTML = `<h3>Main di telefon anda</h3><div class="qrimg" id="qrimg"></div>
-    <span class="label">Imbas kod QR dengan kamera telefon</span>`;
+  w.innerHTML = `<h3>${T("Main di telefon anda", "Play on your phone")}</h3><div class="qrimg" id="qrimg"></div>
+    <span class="label">${T("Imbas kod QR dengan kamera telefon", "Scan the QR code with your phone camera")}</span>`;
   return w;
 }
 function drawQR() {
@@ -1135,46 +1194,47 @@ function toggleFS() {
 let homeTimer = null;
 function home() {
   clearInterval(tick); clearInterval(homeTimer); closeModal(); VN = null; S = null; $app.className = "wrap s-home";
-  const bestTxt = k => { const top = currentList(k)[0]; return top ? `<span class="best" id="champ">Juara: <b>${top.s}</b> mata · ${esc(top.n)}</span>` : `<span class="best" id="champ"></span>`; };
+  const bestTxt = k => { const top = currentList(k)[0]; return top ? `<span class="best" id="champ">${T("Juara", "Champion")}: <b>${top.s}</b> ${T("mata", "pts")} · ${esc(top.n)}</span>` : `<span class="best" id="champ"></span>`; };
   $app.innerHTML = `
-    <div class="topbar"><button class="smallbtn" id="fs">⛶ Skrin penuh</button></div>
+    <div class="topbar"><div class="lang" role="group" aria-label="Bahasa / Language"><button data-l="ms" aria-pressed="${LANG === "ms"}">BM</button><button data-l="en" aria-pressed="${LANG === "en"}">EN</button></div><button class="smallbtn" id="fs">⛶ ${T("Skrin penuh", "Full screen")}</button></div>
     <div class="title-screen">
       <aside class="ts-side ts-left"><div id="qrslot"></div></aside>
       <section class="ts-center">
         <div class="comic-card">
-          <span class="comic-tag">Kuiz Interaktif!</span>
+          <span class="comic-tag">${T("Kuiz Interaktif!", "Interactive Quiz!")}</span>
           <h1 class="ts-title">
-            <span class="ts-jelajah">Jelajah</span>
+            <span class="ts-jelajah">${T("Jelajah", "Explore")}</span>
             <img class="wordmark" src="assets/myinfra-wordmark.png" alt="MyINFRA">
-            <span class="ts-with">bersama</span>
+            <span class="ts-with">${T("bersama", "with")}</span>
           </h1>
           <div class="cast">
-            <figure class="castcard" data-hello="Hai! Saya AMyIN"><span class="cast-pic"><img src="${pose("amyin","wave")}" alt="AMyIN melambai"></span><figcaption>AMyIN</figcaption></figure>
-            <figure class="castcard" data-hello="Hai! Saya AMy"><span class="cast-pic"><img src="assets/amy-wave-left.png" alt="AMy melambai"></span><figcaption>AMy</figcaption></figure>
+            <figure class="castcard" data-hello="${T("Hai! Saya AMyIN", "Hi! I'm AMyIN")}"><span class="cast-pic"><img src="${pose("amyin","wave")}" alt="${T("AMyIN melambai", "AMyIN waving")}"></span><figcaption>AMyIN</figcaption></figure>
+            <figure class="castcard" data-hello="${T("Hai! Saya AMy", "Hi! I'm AMy")}"><span class="cast-pic"><img src="assets/amy-wave-left.png" alt="${T("AMy melambai", "AMy waving")}"></span><figcaption>AMy</figcaption></figure>
           </div>
-          <p class="ts-lead">Baru mengenali <em>MyINFRA</em>? AMyIN &amp; AMy akan memperkenalkan <em>asas sistem</em> ini, kemudian menguji anda dengan <em>soalan ringkas</em>.</p>
+          <p class="ts-lead">${T("Baru mengenali <em>MyINFRA</em>? AMyIN &amp; AMy akan memperkenalkan <em>asas sistem</em> ini, kemudian menguji anda dengan <em>soalan ringkas</em>.", "New to <em>MyINFRA</em>? AMyIN &amp; AMy will introduce <em>the basics</em> of the system, then test you with <em>short questions</em>.")}</p>
           <div class="ftiles">
-            <div class="ftile t-cyan"><span class="ficon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M8 10.5l2.5 2.5L16 8"/></svg></span><span class="flabel">${ROUNDS} Soalan</span></div>
+            <div class="ftile t-cyan"><span class="ficon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M8 10.5l2.5 2.5L16 8"/></svg></span><span class="flabel">${ROUNDS} ${T("Soalan", "Questions")}</span></div>
             <span class="fplus" aria-hidden="true">+</span>
-            <div class="ftile t-green"><span class="ficon"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg></span><span class="flabel">${TIME} Saat<br>Setiap Soalan</span></div>
+            <div class="ftile t-green"><span class="ficon"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 2.5h5"/></svg></span><span class="flabel">${T(`${TIME} Saat<br>Setiap Soalan`, `${TIME} Seconds<br>Per Question`)}</span></div>
             <span class="fplus" aria-hidden="true">+</span>
-            <div class="ftile t-navy"><span class="ficon"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 5v16M4 13h16M6.3 7.3l11.4 11.4M17.7 7.3L6.3 18.7M10 2.5h4l-2 2.5z"/></svg></span><span class="flabel">${PRIZE_MIN}/${ROUNDS} Betul =<br>Roda Hadiah</span></div>
+            <div class="ftile t-navy"><span class="ficon"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 5v16M4 13h16M6.3 7.3l11.4 11.4M17.7 7.3L6.3 18.7M10 2.5h4l-2 2.5z"/></svg></span><span class="flabel">${PRIZE_MIN}/${ROUNDS} ${T("Betul", "Correct")} =<br>Roda Hadiah</span></div>
           </div>
         </div>
         <button class="play" id="go">
-          <span class="play-main">Mula!</span>
-          <span class="play-sub">E0 · Pengenalan MyINFRA · ±3 minit</span>
+          <span class="play-main">${T("Mula!", "Start!")}</span>
+          <span class="play-sub">E0 · ${T("Pengenalan MyINFRA · ±3 minit", "Introduction to MyINFRA · ±3 min")}</span>
         </button>
         ${bestTxt("all")}
       </section>
       <aside class="ts-side ts-right"><div id="boardslot"></div></aside>
     </div>
-    <footer><span>Soalan berdasarkan modul sistem MyINFRA · Untuk latihan pengguna sahaja</span><span id="resetwrap"><button class="linkbtn" id="reset">Kosongkan papan peranti ini</button></span></footer>`;
+    <footer><span>${T("Soalan berdasarkan modul sistem MyINFRA · Untuk latihan pengguna sahaja", "Questions based on MyINFRA system modules · For user training only")}</span><span id="resetwrap"><button class="linkbtn" id="reset">${T("Kosongkan papan peranti ini", "Clear this device's board")}</button></span></footer>`;
+  document.querySelectorAll(".lang button").forEach(b => b.onclick = () => { if (b.dataset.l !== LANG) { setLang(b.dataset.l); home(); } });
   document.getElementById("qrslot").replaceWith(qrWidget());
   document.getElementById("boardslot").replaceWith(boardWidget("all"));
   document.getElementById("fs").onclick = toggleFS;
   document.getElementById("reset").onclick = () => {
-    document.getElementById("resetwrap").innerHTML = `<span class="confirm">Padam markah dan senarai nama yang disimpan di peranti ini? (Papan pusat diurus dalam Google Sheet) <button class="smallbtn" id="yes">Ya, padam</button><button class="smallbtn" id="no">Batal</button></span>`;
+    document.getElementById("resetwrap").innerHTML = `<span class="confirm">${T("Padam markah dan senarai nama yang disimpan di peranti ini? (Papan pusat diurus dalam Google Sheet)", "Delete the scores and names saved on this device? (The central board is managed in the Google Sheet)")} <button class="smallbtn" id="yes">${T("Ya, padam", "Yes, delete")}</button><button class="smallbtn" id="no">${T("Batal", "Cancel")}</button></span>`;
     document.getElementById("yes").onclick = () => { store.set(BOARD_KEY, {}); store.set(USED_KEY, {}); home(); };
     document.getElementById("no").onclick = home;
   };
@@ -1185,7 +1245,7 @@ function home() {
     if (S || VN) return;
     redrawBoard(); drawQR();
     const c = document.getElementById("champ"), top = currentList("all")[0];
-    if (c) c.innerHTML = top ? `Juara: <b>${top.s}</b> mata · ${esc(top.n)}` : "";
+    if (c) c.innerHTML = top ? `${T("Juara", "Champion")}: <b>${top.s}</b> ${T("mata", "pts")} · ${esc(top.n)}` : "";
   };
   clearInterval(homeTimer); tickHome(); homeTimer = setInterval(tickHome, 15000);
   document.getElementById("go").onclick = () => story("all");
@@ -1209,8 +1269,9 @@ function home() {
 
 function start(route) {
   closeModal();
-  let pool = route === "all" ? BANK : BANK.filter(q => q[0] === route);
-  pool = shuffle(pool).slice(0, ROUNDS);
+  // pick by index so the English bank (same order) can be swapped in; the topic always comes from BANK
+  let pool = BANK.map((q, i) => i).filter(i => route === "all" || BANK[i][0] === route);
+  pool = shuffle(pool).slice(0, ROUNDS).map(i => LANG === "en" ? [BANK[i][0], ...BANK_EN[i].slice(1)] : BANK[i]);
   const first = Math.floor(Math.random() * 2);
   S = {
     route, i: 0, score: 0, streak: 0, bestStreak: 0, log: [],
@@ -1226,17 +1287,17 @@ function roadHTML() {
   const n = S.qs.length;
   return `<div class="trip">
     <div class="hud">
-      <div class="stat"><span class="label">Mata</span><span class="val c" id="score">${S.score}</span></div>
+      <div class="stat"><span class="label">${T("Mata", "Points")}</span><span class="val c" id="score">${S.score}</span></div>
       <div class="streak" id="streak">${streakTxt()}</div>
-      <div class="stat" style="text-align:right"><span class="label">Soalan</span><span class="val">${Math.min(S.i + 1, n)}/${n}</span></div>
+      <div class="stat" style="text-align:right"><span class="label">${T("Soalan", "Question")}</span><span class="val">${Math.min(S.i + 1, n)}/${n}</span></div>
     </div>
     <div class="road" aria-hidden="true">
       <div class="done" style="width:calc(22px + (100% - 44px) * ${S.i / n})"></div>
       <div class="car" style="left:calc(22px + (100% - 44px) * ${S.i / n})">${carSVG()}</div>
     </div>
-    <div class="posts"><span>KM 0</span><span>KM ${Math.round(n / 2)}</span><span>KM ${n} · DESTINASI</span></div></div>`;
+    <div class="posts"><span>KM 0</span><span>KM ${Math.round(n / 2)}</span><span>KM ${n} · ${T("DESTINASI", "DESTINATION")}</span></div></div>`;
 }
-const streakTxt = () => S.streak >= 2 ? `${S.streak} berturut-turut · mata ×2` : "";
+const streakTxt = () => S.streak >= 2 ? T(`${S.streak} berturut-turut · mata ×2`, `${S.streak} in a row · points ×2`) : "";
 
 function carSVG() {
   return `<svg width="40" height="22" viewBox="0 0 40 22"><rect x="1" y="4" width="36" height="14" rx="6" fill="#0cbcd9"/><rect x="21" y="6" width="10" height="10" rx="2" fill="#212f63"/><rect x="7" y="6" width="9" height="10" rx="2" fill="#212f63" opacity=".6"/><rect x="35" y="6" width="4" height="3" rx="1" fill="#fff"/><rect x="35" y="13" width="4" height="3" rx="1" fill="#fff"/><rect x="5" y="1" width="8" height="3" rx="1" fill="#111"/><rect x="5" y="18" width="8" height="3" rx="1" fill="#111"/><rect x="25" y="1" width="8" height="3" rx="1" fill="#111"/><rect x="25" y="18" width="8" height="3" rx="1" fill="#111"/></svg>`;
@@ -1270,7 +1331,7 @@ function ask() {
       <div class="stage-vn office qscene" aria-hidden="true">${quizScene(q.host)}</div>
       <div class="qpanel">
         <div class="bubble" id="bubble" aria-live="polite">
-          <div class="qtop"><span class="cat">${q.host.name} bertanya · ${ROUTES[q.cat].name}</span><span class="ch">CH ${S.i}+000</span></div>
+          <div class="qtop"><span class="cat">${q.host.name} ${T("bertanya", "asks")} · ${T(ROUTES[q.cat].name, ROUTES[q.cat].en)}</span><span class="ch">CH ${S.i}+000</span></div>
           <h2>${esc(q.q)}</h2>
           <div class="timer"><i id="bar"></i></div>
           <div id="fb"></div>
@@ -1278,7 +1339,7 @@ function ask() {
         <div class="answers">
           ${q.opts.map((o, k) => `<button class="ans" id="ans-${k}" data-k="${k}"><span class="k">${LETTERS[k]}</span><span>${esc(o)}</span></button>`).join("")}
         </div>
-        ${CONFIRM_TAP ? `<button class="btn confirm-ans" id="confirm-ans" disabled>Pilih satu jawapan</button>` : ""}
+        ${CONFIRM_TAP ? `<button class="btn confirm-ans" id="confirm-ans" disabled>${T("Pilih satu jawapan", "Choose an answer")}</button>` : ""}
       </div>
     </section>`;
   hostSay(pick(SAY.ask));
@@ -1290,7 +1351,7 @@ function ask() {
       if (S.locked) return;
       S.sel = +b.dataset.k;
       $app.querySelectorAll(".ans").forEach(x => x.classList.toggle("sel", x === b));
-      conf.disabled = false; conf.textContent = `Sahkan jawapan ${LETTERS[S.sel]} ✓`;
+      conf.disabled = false; conf.textContent = T(`Sahkan jawapan ${LETTERS[S.sel]} ✓`, `Confirm answer ${LETTERS[S.sel]} ✓`);
     });
     conf.onclick = () => { if (S.sel >= 0) { conf.hidden = true; answer(S.sel); } };
   } else {
@@ -1337,12 +1398,12 @@ function answer(k) {
   document.querySelector(".timer").hidden = true;
   document.getElementById("fb").innerHTML = `
     <div class="feedback ${ok ? "ok" : "no"}">
-      <span class="verdict">${ok ? `Betul! +${gained} mata` : k < 0 ? "Masa tamat" : "Kurang tepat"}</span>
+      <span class="verdict">${ok ? T(`Betul! +${gained} mata`, `Correct! +${gained} pts`) : k < 0 ? T("Masa tamat", "Time's up") : T("Kurang tepat", "Not quite")}</span>
       <p>${esc(q.why)}</p>
     </div>
     <div class="row" style="margin-top:10px">
-      <button class="btn" id="next">${last ? "Lihat keputusan" : "Seterusnya →"}</button>
-      <span class="hint">atau tekan Enter</span>
+      <button class="btn" id="next">${last ? T("Lihat keputusan", "See results") : T("Seterusnya →", "Next →")}</button>
+      <span class="hint">${T("atau tekan Enter", "or press Enter")}</span>
     </div>`;
   const nx = document.getElementById("next");
   nx.onclick = next; nx.focus({ preventScroll: true });
@@ -1372,29 +1433,29 @@ function finish() {
   const rank = CONFIGURED ? 0 : localRank;   // central board: shown once the score has been sent
   const host = pick(HOSTS);
   const [title, msg, p] =
-    pct >= 90 ? ["Pakar MyINFRA", "Anda kenal sistem ini seperti jalan ke rumah sendiri.", "affirm"] :
-    pct >= 70 ? ["Pemandu Berlesen", "Asas yang kukuh. Ulang kaji soalan yang tersalah untuk menjadi pakar.", "up"] :
-    pct >= 50 ? ["Lesen P", "Anda di jalan yang betul. Main sekali lagi untuk mengukuhkan kefahaman.", "thinking"] :
-                ["Perlu Kelas Memandu", "Semak semula modul MyINFRA dan cuba lagi. Penjelasan setiap jawapan ada di bawah.", "down"];
+    pct >= 90 ? [T("Pakar MyINFRA", "MyINFRA Expert"), T("Anda kenal sistem ini seperti jalan ke rumah sendiri.", "You know this system like the road home."), "affirm"] :
+    pct >= 70 ? [T("Pemandu Berlesen", "Licensed Driver"), T("Asas yang kukuh. Ulang kaji soalan yang tersalah untuk menjadi pakar.", "Solid basics. Review the ones you missed to become an expert."), "up"] :
+    pct >= 50 ? [T("Lesen P", "Probationary Licence"), T("Anda di jalan yang betul. Main sekali lagi untuk mengukuhkan kefahaman.", "You're on the right road. Play again to strengthen your understanding."), "thinking"] :
+                [T("Perlu Kelas Memandu", "Needs Driving Lessons"), T("Semak semula modul MyINFRA dan cuba lagi. Penjelasan setiap jawapan ada di bawah.", "Review the MyINFRA modules and try again. Each answer is explained below."), "down"];
   $app.className = "wrap s-result";
   $app.innerHTML = `
     <section class="result">
-      <span class="label">Destinasi tercapai · Pengenalan MyINFRA</span>
+      <span class="label">${T("Destinasi tercapai · Pengenalan MyINFRA", "Destination reached · Introduction to MyINFRA")}</span>
       ${right >= PRIZE_MIN ? `
       <div class="prize win" role="status">
         ${wheelSVG()}
         <div class="prize-txt">
-          <span class="prize-kicker">${right}/${n} betul · Tahniah, ${esc(nm())}!</span>
-          <h2>Anda layak memutar Roda Hadiah!</h2>
-          <p>Tunjukkan skrin ini kepada petugas MyINFRA di kaunter untuk memutar roda.</p>
+          <span class="prize-kicker">${right}/${n} ${T("betul", "correct")} · ${T("Tahniah", "Congratulations")}, ${esc(nm())}!</span>
+          <h2>${T("Anda layak memutar Roda Hadiah!", "You can spin the Roda Hadiah!")}</h2>
+          <p>${T("Tunjukkan skrin ini kepada petugas MyINFRA di kaunter untuk memutar roda.", "Show this screen to the MyINFRA staff at the counter to spin the wheel.")}</p>
         </div>
       </div>` : `
       <div class="prize miss" role="status">
         ${wheelSVG()}
         <div class="prize-txt">
-          <span class="prize-kicker">${right}/${n} betul</span>
-          <h2>Hampir! Perlu ${PRIZE_MIN} daripada ${n} jawapan betul untuk memutar Roda Hadiah.</h2>
-          <p>Terima kasih kerana mencuba! Semak penjelasan setiap jawapan di bawah.</p>
+          <span class="prize-kicker">${right}/${n} ${T("betul", "correct")}</span>
+          <h2>${T(`Hampir! Perlu ${PRIZE_MIN} daripada ${n} jawapan betul untuk memutar Roda Hadiah.`, `Close! You need ${PRIZE_MIN} of ${n} correct answers to spin the Roda Hadiah.`)}</h2>
+          <p>${T("Terima kasih kerana mencuba! Semak penjelasan setiap jawapan di bawah.", "Thanks for playing! Check the explanation for each answer below.")}</p>
         </div>
       </div>`}
       <div class="res-top"><div class="res-main">
@@ -1402,29 +1463,29 @@ function finish() {
         <img class="pop" src="${pose(host.id, p)}" alt="${host.name}">
         <div style="min-width:0">
           <div class="pct">${pct}%</div>
-          <span class="label">${right} daripada ${n} betul</span>
+          <span class="label">${T(`${right} daripada ${n} betul`, `${right} of ${n} correct`)}</span>
           <h2>${title}</h2>
           <span class="rankmsg" id="rankmsg">${rankMsg(rank, false)}</span>
-          <p><span class="say">${host.name}:</span> ${pct >= 50 ? "Tahniah" : "Syabas kerana mencuba"}, ${esc(nm())}! ${msg}</p>
+          <p><span class="say">${host.name}:</span> ${pct >= 50 ? T("Tahniah", "Congratulations") : T("Syabas kerana mencuba", "Well done for trying")}, ${esc(nm())}! ${msg}</p>
         </div>
       </div>
       <div class="tiles">
-        <div class="tile"><span class="label">Mata</span><div class="val" style="color:var(--cyan-ink)">${S.score}</div></div>
-        <div class="tile"><span class="label">Rentetan terbaik</span><div class="val">${S.bestStreak}</div></div>
-        <div class="tile"><span class="label">Kedudukan</span><div class="val" id="rankval">${rank ? "#" + rank : "…"}</div></div>
+        <div class="tile"><span class="label">${T("Mata", "Points")}</span><div class="val" style="color:var(--cyan-ink)">${S.score}</div></div>
+        <div class="tile"><span class="label">${T("Rentetan terbaik", "Best streak")}</span><div class="val">${S.bestStreak}</div></div>
+        <div class="tile"><span class="label">${T("Kedudukan", "Rank")}</span><div class="val" id="rankval">${rank ? "#" + rank : "…"}</div></div>
       </div>
       <div class="row">
-        <button class="btn" id="nextp">Pemain seterusnya</button>
-        <button class="btn ghost" id="menu">Halaman utama</button>
+        <button class="btn" id="nextp">${T("Pemain seterusnya", "Next player")}</button>
+        <button class="btn ghost" id="menu">${T("Halaman utama", "Home")}</button>
       </div>
       </div><aside><div id="boardslot"></div></aside></div>
-      <span class="label">Semakan jawapan</span>
+      <span class="label">${T("Semakan jawapan", "Answer review")}</span>
       <div class="review">
         ${S.log.map(l => `
           <div class="ritem">
             <span class="mk ${l.ok ? "ok" : "no"}">${l.ok ? "✓" : "✗"}</span>
             <span class="q">${esc(l.q)}</span>
-            <span class="a">${l.ok ? `<b>${esc(l.right)}</b>` : `Jawapan anda: ${l.picked ? esc(l.picked) : "tiada (masa tamat)"} · Betul: <b>${esc(l.right)}</b>`}</span>
+            <span class="a">${l.ok ? `<b>${esc(l.right)}</b>` : `${T("Jawapan anda", "Your answer")}: ${l.picked ? esc(l.picked) : T("tiada (masa tamat)", "none (time's up)")} · ${T("Betul", "Correct")}: <b>${esc(l.right)}</b>`}</span>
           </div>`).join("")}
       </div>
     </section>`;
@@ -1444,17 +1505,17 @@ function finish() {
       // sent but the central board can't be read here (e.g. opened as a local file), or not sent at all
       setRank(localRank, false);
       const m = document.getElementById("rankmsg");
-      if (m && ok) m.textContent = "Markah anda telah dihantar ke papan pendahulu pusat!";
+      if (m && ok) m.textContent = T("Markah anda telah dihantar ke papan pendahulu pusat!", "Your score has been sent to the central leaderboard!");
     }
     redrawBoard({ t: entry.t });
   });
 }
 function rankMsg(rank, online, total) {
-  if (!rank) return online ? "Markah anda telah dihantar ke papan pendahulu!" : "";
-  const where = online ? "semua peserta" : "peranti ini";
-  if (rank === 1) return `Markah tertinggi antara ${where}!`;
-  if (rank <= 10) return `Anda masuk 10 teratas, tempat #${rank}!`;
-  return online && total ? `Tempat #${rank} daripada ${total} peserta.` : "";
+  if (!rank) return online ? T("Markah anda telah dihantar ke papan pendahulu!", "Your score has been sent to the leaderboard!") : "";
+  const where = online ? T("semua peserta", "all players") : T("peranti ini", "this device");
+  if (rank === 1) return T(`Markah tertinggi antara ${where}!`, `Top score on ${where}!`);
+  if (rank <= 10) return T(`Anda masuk 10 teratas, tempat #${rank}!`, `You made the top 10, at #${rank}!`);
+  return online && total ? T(`Tempat #${rank} daripada ${total} peserta.`, `#${rank} of ${total} players.`) : "";
 }
 function setRank(rank, online, total) {
   const v = document.getElementById("rankval"), m = document.getElementById("rankmsg");

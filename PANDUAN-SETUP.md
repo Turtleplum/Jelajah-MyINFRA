@@ -124,3 +124,28 @@ When you open that address on the booth laptop, the start screen shows a **QR co
 - **No internet at the venue?** The game keeps working. It shows a leaderboard for that device and **queues** the scores, which are sent automatically the next time it's online.
 - **Cheating:** the form address is visible in the page's code, so a determined person could submit a fake score. The formula hides impossible scores, and you can delete the rest.
 - **Privacy:** the name box tells players their name will be shown on the leaderboard and suggests a nickname. Only name, score, number of correct answers, device type and event are stored.
+
+---
+
+## Pertarungan MyINFRA (battle.html): RPG leaderboard
+
+`battle.html` sends to the same Google Form, with the event recorded as **"<event> · RPG"**, so RPG scores never mix with quiz scores. To show a shared RPG top 10:
+
+1. In the Sheet, add a new tab named **Papan RPG**.
+2. Type these into the cells:
+
+   | Cell | Content |
+   |------|---------|
+   | **G1** | `Acara` |
+   | **G2** | `=Papan!G2&" · RPG"` ← follows the quiz event name automatically |
+   | **E1** | `Jumlah` |
+   | **E2** | `=COUNTIF('Form Responses 1'!F:F, G2)` |
+   | **A1** | the formula below |
+
+   ```
+   =QUERY('Form Responses 1'!A:F, "select B, C, D, A where B is not null and C >= D*100 and C <= D*300 and F = '"&G2&"' order by C desc, A asc limit 10", 1)
+   ```
+   Use your responses tab's real name in both formulas, as in the Papan tab.
+
+3. **File → Share → Publish to web**, choose **Papan RPG** and **Comma-separated values (.csv)**, then Publish and copy the link.
+4. Paste that link into `boardCsv` in the `GOOGLE` block of `battle.html` (or send it to Claude).
