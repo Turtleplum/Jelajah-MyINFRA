@@ -396,8 +396,12 @@ body { font-size: 1rem; }
 .actor.a-in { left: 10.2%; top: 22.87%; width: 34.3%; z-index: 3; transform-origin: 48% 90%; }
 /* speaker grows; listener eases back a little */
 .actor { transition: transform .35s cubic-bezier(.3,1.3,.5,1), filter .3s; }
-.actor.talk { transform: scale(1.09); filter: none; }
+.actor.talk { transform: scale(1.06); filter: none; }
 .actor.idle { transform: scale(.97); filter: saturate(.7) brightness(.92); }
+/* AMy stands and already fills most of the scene's height: grow her less, from her feet, so she doesn't swell into the bubble */
+.actor.a-my { transform-origin: 52% 100%; }
+.actor.a-my.talk { transform: scale(1.025); }
+.actor.a-my.idle { transform: scale(.97); }
 /* speech bubble (the supplied bubble artwork, tail points at the speaker) */
 .cbubble {
   position: absolute; z-index: 6; top: .5%; width: 31%; aspect-ratio: 474 / 321; left: 50.5%;
@@ -464,7 +468,7 @@ body { font-size: 1rem; }
 }
 .s-home .ts-center { gap: clamp(8px, 1.4vh, 22px); }
 .comic-card {
-  position: relative; width: min(100%, 780px); background: #f2f2f2; color: var(--ink);
+  position: relative; width: min(100%, 780px); background: #dfe4ec; color: var(--ink);
   border: 3.5px solid var(--ink); border-radius: 30px 38px 28px 36px / 34px 28px 38px 30px;
   box-shadow: 6px 7px 0 var(--ink); padding: clamp(22px, 3.4vh, 40px) clamp(16px, 3vw, 40px) clamp(12px, 2vh, 26px);
   display: flex; flex-direction: column; align-items: center; gap: clamp(4px, 1vh, 14px);
@@ -480,7 +484,7 @@ body { font-size: 1rem; }
 .wordmark { height: clamp(46px, 7.4vh, 108px); width: auto; display: block; }
 .s-home .ts-with { margin: 2px 0 0; font-family: var(--comic); font-style: normal; font-weight: 400; font-size: clamp(1.1rem, .9rem + .6vw, 1.6rem); letter-spacing: .1em; color: #0aa5c4; text-transform: uppercase; }
 .s-home .cast { gap: clamp(40px, 8vw, 140px); }
-.s-home .castcard img { width: clamp(80px, 7.4vw, 165px); display: block; }
+.s-home .castcard img { width: clamp(80px, 7.4vw, 165px); display: block; filter: drop-shadow(0 0 1.5px rgba(27,37,82,.55)) drop-shadow(0 4px 6px rgba(27,37,82,.18)); }
 .s-home .castcard figcaption { font-family: var(--comic); font-style: normal; font-weight: 400; letter-spacing: .06em; font-size: 1.05rem; background: var(--tag); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 10px 13px 9px 12px; padding: 1px 14px 0; box-shadow: 2px 2px 0 var(--ink); transform: rotate(-2deg); }
 .s-home .castcard:nth-child(2) figcaption { transform: rotate(2deg); }
 /* interactive cast: zoom + 3D tilt + parallax on hover */
@@ -538,8 +542,8 @@ body { font-size: 1rem; }
 .s-home .best { font-family: var(--letter); font-weight: 700; color: var(--muted); }
 /* side cards in the same ink style (always light, like the comic card) */
 .s-home .board {
-  --fg: #1b2552; --muted: #5b6785; --border: #dbe3ee; --surface: #f2f2f2; --surface-2: #e6e9ee; --cyan-ink: #0784a0; --ok: #3f8f1f;
-  background: #f2f2f2; color: var(--fg); border: 3px solid var(--ink); border-radius: 22px 26px 20px 25px / 24px 20px 26px 22px; box-shadow: 5px 5px 0 var(--ink);
+  --fg: #1b2552; --muted: #5b6785; --border: #dbe3ee; --surface: #dfe4ec; --surface-2: #d2d8e2; --cyan-ink: #0784a0; --ok: #3f8f1f;
+  background: #dfe4ec; color: var(--fg); border: 3px solid var(--ink); border-radius: 22px 26px 20px 25px / 24px 20px 26px 22px; box-shadow: 5px 5px 0 var(--ink);
 }
 .s-home .board h3 { font-family: var(--comic); font-weight: 400; letter-spacing: .06em; font-size: 1.45rem; text-transform: uppercase; }
 .s-home .qr h3 { color: #0aa5c4; }
@@ -1090,11 +1094,14 @@ function boardWidget(route, me) {
 function redrawBoard(me) { const b = document.getElementById("board"); if (b) b.replaceWith(boardWidget("all", me)); }
 
 // QR code so visitors can play on their own phone (needs the qrcode-generator script and a hosted page)
-const PLAY_URL = location.origin + location.pathname;
+// Where the QR code sends phones. Leave QR_LINK empty to use this page's own address, or put a
+// company link here (e.g. a short link or a KKR address that redirects to the game) to hide the hosting domain.
+const QR_LINK = "";
+const PLAY_URL = QR_LINK || (location.origin + location.pathname);
 function qrWidget() {
   const w = document.createElement("section"); w.className = "board qr"; w.id = "qrbox"; w.hidden = true;
   w.innerHTML = `<h3>Main di telefon anda</h3><div class="qrimg" id="qrimg"></div>
-    <span class="label">Imbas kod QR dengan kamera telefon</span><span class="qrurl" id="qrurl"></span>`;
+    <span class="label">Imbas kod QR dengan kamera telefon</span>`;
   return w;
 }
 function drawQR() {
@@ -1103,7 +1110,6 @@ function drawQR() {
   try {
     const qr = qrcode(0, "M"); qr.addData(PLAY_URL); qr.make();
     document.getElementById("qrimg").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
-    document.getElementById("qrurl").textContent = PLAY_URL.replace(/^https?:\/\//, "");
     box.hidden = false;
   } catch {}
 }
