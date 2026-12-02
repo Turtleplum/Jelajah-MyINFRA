@@ -94,6 +94,33 @@ body.talking .pad, body.talking .abtn, body.talking .joy { display: none; }
   .hint { font-size: .45rem; bottom: 170px; white-space: normal; max-width: 80vw; text-align: center; }
   .dlg { grid-template-columns: 1fr; } .dlg .face { display: none; } .opts { grid-template-columns: 1fr; }
 }
+/* monster fight (opens over the town) */
+.fight { z-index: 9; padding: 12px; }
+.fight .fbox { width: min(900px, 100%); max-height: calc(100dvh - 24px); overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.farena { position: relative; aspect-ratio: 16 / 7; min-height: 170px; border: 4px solid var(--ink); overflow: hidden;
+  background: url(assets/arena-px.png) center / 100% 100%; image-rendering: pixelated; }
+.farena.bg-jalan { background-image: url(assets/bg-jalan.png); } .farena.bg-bangunan { background-image: url(assets/bg-bangunan.png); }
+.farena.boss { box-shadow: inset 0 0 0 999px rgba(120, 20, 40, .22); }
+.farena img { position: absolute; bottom: 6%; image-rendering: pixelated; }
+.farena .fh { left: 4%; height: 62%; }
+.farena .ff { right: 6%; height: 56%; } .farena .ff.flip { transform: scaleX(-1); }
+.farena.boss .ff { height: 82%; right: 3%; filter: drop-shadow(0 0 6px #ff4d6d) drop-shadow(0 0 2px #fff); }
+.farena .ff.tint { filter: hue-rotate(-40deg) saturate(1.6) brightness(.8) drop-shadow(0 0 6px #ff4d6d); }
+.plate { position: absolute; top: 6px; padding: 4px 8px; background: #fff; border: 3px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); max-width: 46%; }
+.plate b { display: block; font-family: var(--pix); font-size: .5rem; line-height: 1.5; }
+.plate .hp { font-size: 1.05rem; line-height: 1; letter-spacing: 1px; word-break: break-all; }
+.plate.l { left: 6px; } .plate.r { right: 6px; text-align: right; }
+.hp i { font-style: normal; color: #e0483e; } .hp i.off { color: #c3cbd9; } .hp i.fix { color: #8cc63f; }
+.fmsg { font-size: clamp(1.2rem, 1rem + .6vw, 1.55rem); min-height: 2.2em; }
+.fmsg b { font-weight: 400; color: var(--cyan-ink); } .fmsg .muted { color: var(--muted); }
+.fbtns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.fight .opts { margin-top: 0; }
+@keyframes hitshake { 0%,100% { translate: 0 0; } 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
+.shake { animation: hitshake .3s steps(4); }
+.fflash { position: fixed; inset: 0; z-index: 20; background: #fff; pointer-events: none; animation: fflash .6s steps(6) forwards; }
+@keyframes fflash { 0%, 33%, 66% { opacity: 1; } 16%, 50%, 83% { opacity: 0; } 100% { opacity: 0; } }
+.toast { position: fixed; left: 50%; top: 84px; transform: translateX(-50%); z-index: 7; padding: 10px 16px; font-family: var(--pix); font-size: .6rem; line-height: 1.6; text-align: center; max-width: 90vw; }
+@media (max-width: 600px) { .farena { aspect-ratio: 4 / 3; } .farena .fh { left: -6%; height: 50%; } .farena .ff { height: 44%; } .farena.boss .ff { height: 58%; right: -2%; }.plate b { font-size: .42rem; } .plate .hp { font-size: .9rem; } }
 .set { width: min(520px, 100%); align-items: stretch; text-align: left; }
 .srow { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 3px dashed #c3cbd9; font-size: 1.35rem; }
 .srow .lang button { font-size: .55rem; padding: 9px 10px 8px; white-space: nowrap; }
@@ -115,6 +142,17 @@ body.talking .pad, body.talking .abtn, body.talking .joy { display: none; }
 <div class="pad" id="pad" hidden><button class="u" data-d="up">▲</button><button class="l" data-d="left">◀</button><button class="r" data-d="right">▶</button><button class="d" data-d="down">▼</button></div>
 <button class="abtn" id="abtn" hidden>A</button>
 <div class="joy" id="joy" hidden><div class="knob" id="knob"></div></div>
+<div class="cover fight" id="fight" hidden><div class="fbox ink">
+  <div class="farena" id="farena">
+    <div class="plate l"><b id="f-hn"></b><div class="hp" id="f-hhp"></div></div>
+    <div class="plate r"><b id="f-fn"></b><div class="hp" id="f-fhp"></div></div>
+    <img class="fh" id="f-hero" alt=""><img class="ff" id="f-foe" alt="">
+  </div>
+  <div class="fmsg" id="f-msg"></div>
+  <div id="f-opts"></div>
+  <div class="fbtns" id="f-btns"></div>
+</div></div>
+<div class="toast ink" id="toast" hidden></div>
 <div class="cover" id="settings" hidden><div class="card ink set">
   <h2 id="set-title"></h2>
   <div class="srow"><span id="set-lang-l"></span><div class="lang" id="lang"><button data-l="ms">BM</button><button data-l="en">EN</button></div></div>
@@ -126,12 +164,12 @@ body.talking .pad, body.talking .abtn, body.talking .joy { display: none; }
 </div></div>
 
 <script src="questions.js"></script>
+<script src="questions-tpata.js"></script>
+<script src="music.js"></script>
 <script>
 /* ============================== settings & text ============================== */
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
-let LANG = store.get("myinfra-rpg-lang") === "en" ? "en" : "ms";
-// music state (the chiptune player itself is further down); declared early because the settings panel reads it
-const MUSIC = { on: store.get("tpata-music") !== false, ac: null, out: null, timer: null, step: 0, next: 0 };
+let LANG = store.get("myinfra-lang") === "en" ? "en" : "ms";
 const T = (ms, en) => LANG === "en" ? en : ms;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -162,12 +200,9 @@ const MODS = [
          "Every premises gets a unique <b>DPA – Daftar Premis Aset number</b>, and every special asset gets a <b>DAK – Daftar Aset Khusus code</b>.",
          "It covers blocks, spaces, components and roads. The target: <b>100%</b> of received assets registered in MyINFRA.",
          "An asset that isn't registered? That's where <b>Si Tak Berdaftar</b> comes from!"],
-    quiz: { ms: ["Apakah urutan proses dalam PPA – Penerimaan & Pendaftaran?",
-                 ["Diterima → Diperiksa → Disahkan → Didaftarkan", "Didaftarkan → Diterima → Disahkan → Diperiksa", "Diperiksa → Didaftarkan → Diterima → Disahkan", "Disahkan → Diperiksa → Didaftarkan → Diterima"],
-                 "Setiap aset diterima, diperiksa, disahkan dan kemudian didaftarkan secara sistematik."],
-            en: ["What is the order of the process in PPA – Penerimaan & Pendaftaran?",
-                 ["Received → Inspected → Approved → Registered", "Registered → Received → Approved → Inspected", "Inspected → Registered → Received → Approved", "Approved → Inspected → Registered → Received"],
-                 "Every asset is received, inspected, approved and then registered systematically."] } },
+    // approved question ppa-03 (the process-order question was rejected in the review)
+    quiz: { ms: ["DPA bermaksud…", ["Daftar Premis Aset", "Data Pengurusan Aset", "Daftar Penilaian Aset", "Dokumen Penerimaan Aset"], "DPA = Daftar Premis Aset."],
+            en: ["DPA means…", ["Daftar Premis Aset", "Data Pengurusan Aset", "Daftar Penilaian Aset", "Dokumen Penerimaan Aset"], "DPA = Daftar Premis Aset."] } },
   { id: "opa", acr: "OPA", full: "Operasi & Penyenggaraan", wall: "#f4e3f7", roof: "#c040d6", bx: 19, by: 3,  npc: "amyin", q: null,
     ms: ["Ini bangunan OPA – Operasi & Penyenggaraan.",
          "Di sini kita urus <b>pengurusan harian dan penjagaan</b> aset tak alih kerajaan supaya sentiasa <b>bersih, selamat, selesa dan berfungsi</b>.",
@@ -268,6 +303,19 @@ const MONS = [
   { id: "hilang-jejak",   name: "Hantu Hilang Jejak", mod: "pkh",  area: [32, 22, 44, 29],
     ms: "Saya hilang… tanpa sebarang laporan kehilangan. Hihihi!", en: "I vanished… without any loss report. Hee hee!" }
 ];
+/* The boss appears in the plaza once all 7 monsters are beaten. 2.5x a monster's hearts.
+   Sprite: assets/monsters/boss-0..5.png (212px frames cut from assets/boss.png, faces left); if missing, a red-tinted Raja Salah Urus stands in. */
+const BOSS = { id: "boss", name: "Gergasi Aset Terbiar", boss: true, mod: null, area: [17, 16, 28, 17],
+  ms: "Aset tidak didaftar, tidak disenggara, tidak dinilai, hilang tanpa laporan… semuanya kekuatan saya! HAHAHA!",
+  en: "Unregistered, unmaintained, unassessed, lost without a report… all of it makes me stronger! HAHAHA!" };
+const FIGHT = { hp: 3, foeHp: 4, bossMul: 2.5 };          // hero hearts, monster hearts, boss = 2.5 x monster
+// questions each monster asks (topics in questions-tpata.js); the boss asks from everything
+const FIGHT_TOPICS = {
+  "tak-berdaftar": ["ppa"], "tak-beroperasi": ["opa"], "bangunan-bocor": ["ppun", "pna"], "jalan-retak": ["ppun", "pna"],
+  "hilang-jejak": ["pkh"], "salah-urus": ["tpata", "pspa", "jpak", "audit", "kewangan"], "data-lapuk": ["pna", "ppa", "myinfra", "pelanggan"]
+};
+const REPAIR = new Set(["bangunan-bocor", "jalan-retak"]);
+const MON_BG = { "jalan-retak": "bg-jalan", "bangunan-bocor": "bg-bangunan" };
 // sprites drawn facing right (same list as battle.html); flipped when they walk left
 const MON_FACES_RIGHT = new Set(["tak-berdaftar", "salah-urus", "tak-beroperasi", "data-lapuk", "jalan-retak", "bangunan-bocor"]);
 const GUIDE_LINES = {
@@ -275,14 +323,14 @@ const GUIDE_LINES = {
        "<b>TPATA</b> ialah Tatacara Pengurusan Aset Tak Alih Kerajaan: garis panduan standard untuk mengurus aset secara <b>sistematik, cekap dan berkesan</b> sepanjang kitaran hayatnya.",
        "Setiap bangunan di sini ialah satu peringkat TPATA dalam MyINFRA. Tujuannya: <b>tadbir urus kukuh</b> dan <b>prestasi aset meningkat</b>.",
        "Berbual dengan pegawai di pintu setiap bangunan. Jawab soalan mereka untuk dapat <b>cop modul</b>.",
-       "Hati-hati, raksasa salah urus aset berkeliaran! Belajar modul yang betul, kemudian bual dengan mereka untuk mengalahkan mereka.",
-       "Kumpul kesemua <b>5 cop</b> untuk menjadi Penjelajah TPATA. Selamat menjelajah!"],
+       "Hati-hati! Setiap kali anda mendapat cop, <b>raksasa modul itu akan muncul</b>. Bual dengannya untuk bertarung.",
+       "Kalahkan kesemua raksasa, dan <b>bos terakhir</b> akan keluar. Selamat menjelajah!"],
   en: ["Welcome to <b>TPATA Land</b>, {nama}!",
        "<b>TPATA</b> is the Tatacara Pengurusan Aset Tak Alih Kerajaan: the standard guideline for managing assets <b>systematically, efficiently and effectively</b> across their life cycle.",
        "Every building here is one TPATA stage in MyINFRA. The aim: <b>strong governance</b> and <b>better asset performance</b>.",
        "Talk to the officer at each building's door. Answer their question to earn a <b>module stamp</b>.",
-       "Careful, asset mismanagement monsters are roaming around! Learn the right module, then talk to them to beat them.",
-       "Collect all <b>5 stamps</b> to become a TPATA Explorer. Enjoy exploring!"]
+       "Careful! Every time you earn a stamp, <b>that module's monster appears</b>. Talk to it to fight.",
+       "Beat every monster, and the <b>final boss</b> will come out. Enjoy exploring!"]
 };
 const SIGN_LINES = {
   ms: ["<b>TANAH TPATA</b> · Atas: PPA · OPA · PNA. Bawah: PPUN · PKH. Pintu keluar di selatan."],
@@ -358,6 +406,7 @@ async function loadArt() {
   // module officers (assets/npc/<module>-0..5.png: 0-1 idle/blink, 2-3 talking, 4-5 waving, facing right)
   for (const m of MODS) for (let f = 0; f < 6; f++) jobs.push(loadImg(`assets/npc/${m.id}-${f}.png`).then(i => IMG[`npc-${m.id}-${f}`] = i));
   for (const m of MONS) for (const f of [0, 1, 3]) jobs.push(loadImg(`assets/monsters/${m.id}-${f}.png`).then(i => IMG[`mon-${m.id}-${f}`] = i));
+  for (const f of [0, 1, 3]) jobs.push(loadImg(`assets/monsters/boss-${f}.png`).then(i => { if (i) { IMG["mon-boss-" + f] = i; BOSS.art = true; } }));
   await Promise.all(jobs);
 }
 // officers = mascot frames with the shirt dyed in the module colour (so each building has its own officer)
@@ -472,6 +521,63 @@ function updateLeaves() {
   }
   if (LEAVES.length > 80) LEAVES.splice(0, LEAVES.length - 80);
 }
+/* Town life (all drawn in code): cloud shadows drift over the town, small flocks of birds fly across,
+   and butterflies flutter over the flower beds (they scatter when you walk close). */
+const LIFE = { clouds: [], birds: [], flies: [], nextFlock: 4000, last: 0 };
+for (let i = 0; i < 4; i++) LIFE.clouds.push({ x: Math.random() * 46 * 16, y: Math.random() * 32 * 16, r: 40 + Math.random() * 40, v: 4 + Math.random() * 4 });
+function flowerSpots() {
+  if (LIFE.spots) return LIFE.spots;
+  const out = []; for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (map[y][x] === G.flower) out.push([x, y]);
+  return (LIFE.spots = out);
+}
+const FLY_COLS = [["#f6cf3e", "#d99a1c"], ["#ffffff", "#c3cbd9"], ["#ff9ec7", "#e0483e"], ["#8fd8ff", "#2592eb"]];
+function updateLife() {
+  const now = anim, dt = Math.min(100, now - (LIFE.last || now)) / 1000; LIFE.last = now;
+  const vw = cv.width / Z, vh = cv.height / Z, W = MW * TS, H = MH * TS;
+  // cloud shadows: soft blobs sliding east, wrapping round the map
+  ctx.fillStyle = "rgba(27,37,82,.07)";
+  LIFE.clouds.forEach(c => {
+    c.x += c.v * dt; if (c.x - c.r * 1.6 > W) { c.x = -c.r * 1.6; c.y = Math.random() * H; }
+    const sx = (c.x - camX) * Z, sy = (c.y - camY) * Z, r = c.r * Z;
+    if (sx < -r * 2 || sx > cv.width + r * 2 || sy < -r || sy > cv.height + r) return;
+    ctx.beginPath(); ctx.ellipse(sx, sy, r * 1.5, r * .7, 0, 0, 6.29); ctx.ellipse(sx + r * .8, sy - r * .25, r, r * .55, 0, 0, 6.29); ctx.ellipse(sx - r * .9, sy + r * .1, r * .9, r * .5, 0, 0, 6.29); ctx.fill();
+  });
+  // butterflies: keep a few on screen, each circling a flower tile
+  const spots = flowerSpots().filter(([x, y]) => x * TS > camX - 8 && x * TS < camX + vw + 8 && y * TS > camY - 8 && y * TS < camY + vh + 8);
+  LIFE.flies = LIFE.flies.filter(f => f.life > 0 && f.x > camX - 60 && f.x < camX + vw + 60 && f.y > camY - 60 && f.y < camY + vh + 60);
+  while (LIFE.flies.length < Math.min(6, spots.length)) {
+    const [tx, ty] = spots[Math.floor(Math.random() * spots.length)];
+    LIFE.flies.push({ hx: tx * TS + 8, hy: ty * TS + 6, x: tx * TS + 8, y: ty * TS + 6, ph: Math.random() * 6.28, col: FLY_COLS[Math.floor(Math.random() * FLY_COLS.length)], flee: 0, life: 20 + Math.random() * 20 });
+  }
+  LIFE.flies.forEach(f => {
+    f.life -= dt; f.ph += dt * 2.2;
+    if (!f.flee && Math.hypot(f.x - me.x, f.y - 10 - me.y) < 18) { f.flee = 1; f.fx = Math.sign(f.x - me.x || 1); }
+    if (f.flee) { f.x += f.fx * 30 * dt; f.y -= 22 * dt; f.life = Math.min(f.life, 3); }
+    else { f.x = f.hx + Math.cos(f.ph) * 9 + Math.sin(f.ph * 2.3) * 3; f.y = f.hy - 6 + Math.sin(f.ph * 1.7) * 5; }
+    const sx = Math.round((f.x - camX) * Z), sy = Math.round((f.y - camY) * Z), u = Math.max(2, Math.round(Z * 1.2)), open = Math.sin(now / 70 + f.ph * 9) > 0;
+    ctx.fillStyle = "rgba(27,37,82,.18)"; ctx.fillRect(sx - u, Math.round((f.hy + 6 - camY) * Z), u * 2, u);   // tiny ground shadow
+    ctx.fillStyle = f.col[1]; ctx.fillRect(sx, sy - u, u, u * 3);                                                // body
+    ctx.fillStyle = f.col[0];
+    if (open) { ctx.fillRect(sx - u * 2, sy - u * 2, u * 2, u * 2); ctx.fillRect(sx + u, sy - u * 2, u * 2, u * 2); ctx.fillRect(sx - u, sy, u, u); ctx.fillRect(sx + u, sy, u, u); }
+    else { ctx.fillRect(sx - u, sy - u * 2, u, u * 2); ctx.fillRect(sx + u, sy - u * 2, u, u * 2); }
+  });
+  // birds: every 8-16 s a little V-flock crosses the screen, with shadows far below
+  if (now > LIFE.nextFlock) {
+    LIFE.nextFlock = now + 8000 + Math.random() * 8000;
+    const dir = Math.random() < .5 ? 1 : -1, y = camY + vh * (.15 + Math.random() * .5), n = 3 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) LIFE.birds.push({ x: dir > 0 ? camX - 20 - i * 9 : camX + vw + 20 + i * 9, y: y + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 6, v: dir * (55 + Math.random() * 6), ph: Math.random() * 6 });
+  }
+  LIFE.birds = LIFE.birds.filter(b => b.x > camX - 80 && b.x < camX + vw + 80);
+  LIFE.birds.forEach(b => {
+    b.x += b.v * dt; b.y += Math.sin(now / 400 + b.ph) * 4 * dt;
+    const sx = Math.round((b.x - camX) * Z), sy = Math.round((b.y - camY) * Z), u = Math.max(2, Math.round(Z)), up = Math.sin(now / 90 + b.ph) > 0;
+    ctx.fillStyle = "rgba(27,37,82,.15)"; ctx.fillRect(sx - u * 2, sy + 30 * Z, u * 4, u);                      // shadow on the ground
+    ctx.fillStyle = "#1b2552";
+    ctx.fillRect(sx - u, sy, u * 2, u);
+    if (up) { ctx.fillRect(sx - u * 3, sy - u, u * 2, u); ctx.fillRect(sx + u, sy - u, u * 2, u); ctx.fillRect(sx - u * 4, sy - u * 2, u, u); ctx.fillRect(sx + u * 3, sy - u * 2, u, u); }
+    else { ctx.fillRect(sx - u * 3, sy + u, u * 2, u); ctx.fillRect(sx + u, sy + u, u * 2, u); }
+  });
+}
 /* Ponds glisten: on every visible water tile, light glints drift slowly sideways and little
    star sparkles twinkle (deterministic per tile, out of phase, so it shimmers without flashing). */
 function drawWaterShine() {
@@ -556,12 +662,29 @@ const me = { x: SPAWN.x, y: SPAWN.y, dir: "up", moving: false, t: 0 };
 // monsters in the world: wander, can be talked to, vanish once beaten (beaten ones are remembered for this visit)
 const beaten = new Set((() => { try { return JSON.parse(sessionStorage.getItem("tpata-beaten-" + (PLAYER.id || "solo"))) || []; } catch { return []; } })());
 const saveBeaten = () => { try { sessionStorage.setItem("tpata-beaten-" + (PLAYER.id || "solo"), JSON.stringify([...beaten])); } catch {} };
-const ROAM = MONS.filter(m => !beaten.has(m.id)).map(m => {
-  const [x0, y0, x1, y1] = m.area;
-  return { kind: "mon", m, x: (x0 + x1) / 2 * TS, y: (y0 + y1) / 2 * TS + 8, tx: null, ty: null, wait: Math.random() * 1500, face: 1, fade: 0 };
-});
+const unlocked = m => m.mod ? stamps.has(m.mod) : stamps.size >= MODS.length;
+const makeMon = m => { const [x0, y0, x1, y1] = m.area; return { kind: "mon", m, x: (x0 + x1) / 2 * TS, y: (y0 + y1) / 2 * TS + 8, tx: null, ty: null, wait: Math.random() * 1500, face: 1, fade: 0 }; };
+const ROAM = [];                                          // filled below, once the stamps are loaded
+// called after a stamp is earned: monsters whose module is now known come out (with a puff of smoke)
+function releaseMonsters() {
+  const fresh = MONS.filter(m => !beaten.has(m.id) && unlocked(m) && !ROAM.some(o => o.m === m));
+  fresh.forEach(m => { const o = makeMon(m); o.appear = anim; ROAM.push(o); });
+  if (fresh.length) setTimeout(() => toast(T(`⚠ ${fresh.map(m => `<b>${esc(m.name)}</b>`).join(" & ")} telah muncul! Cari dan lawan!`,
+                                               `⚠ ${fresh.map(m => `<b>${esc(m.name)}</b>`).join(" & ")} ${fresh.length > 1 ? "have" : "has"} appeared! Find and fight ${fresh.length > 1 ? "them" : "it"}.`), 5000), 300);
+  drawHUD();
+}
+const allMonsBeaten = () => MONS.every(m => beaten.has(m.id));
+// the boss stands on the plaza south of the fountain once every monster is beaten
+function spawnBoss(announce) {
+  if (beaten.has("boss") || ROAM.some(o => o.m.boss)) return;
+  ROAM.push({ kind: "mon", m: BOSS, x: 23 * TS, y: 18 * TS + 4, tx: null, ty: null, wait: 1e9, face: -1, fade: 0 });
+  if (announce) toast(T("⚠ Semua raksasa tewas… tetapi <b>Gergasi Aset Terbiar</b> muncul di plaza air pancut!", "⚠ Every monster is beaten… but <b>Gergasi Aset Terbiar</b> has appeared at the fountain plaza!"), 6000);
+}
+if (allMonsBeaten()) spawnBoss(false);
+function toast(html, ms) { const t = $("toast"); t.innerHTML = html; t.hidden = false; clearTimeout(toast.tm); toast.tm = setTimeout(() => t.hidden = true, ms || 3500); }
 function roam(o, dt) {
   if (o.fade) { o.fade += dt; return; }
+  if (o.m.boss) return;                                     // the boss holds its ground
   if (talk && talk.npc === o) return;                       // stands still while you talk to it
   if (o.wait > 0) { o.wait -= dt; return; }
   const [x0, y0, x1, y1] = o.m.area;
@@ -588,6 +711,7 @@ const SKEY = "tpata-stamps-" + (PLAYER.id || "solo");
 const ses = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const stamps = new Set(ses.get(SKEY) || []);
 const saveStamps = () => ses.set(SKEY, [...stamps]);
+MONS.filter(m => !beaten.has(m.id) && unlocked(m)).forEach(m => ROAM.unshift(makeMon(m)));   // monsters from stamps earned earlier in this visit
 let metGuide = false;
 
 const solidAt = (wx, wy) => { const x = Math.floor(wx / TS), y = Math.floor(wy / TS); if (x < 0 || y < 0 || x >= MW || y >= MH) return true; return SOLID.has(map[y][x]); };
@@ -601,6 +725,7 @@ const blocked = (x, y) => {
 const keys = new Set();
 const KEYMAP = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right" };
 addEventListener("keydown", e => {
+  if (F) return fightKey(e);
   if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); e.preventDefault(); }
   if (["Enter", "Space", "KeyE"].includes(e.code)) { e.preventDefault(); act(); }
   if (talk && talk.opts && !talk.answered) { const k = "1234".indexOf(e.key) >= 0 ? "1234".indexOf(e.key) : "abcd".indexOf(e.key.toLowerCase()); if (k >= 0 && e.key.length === 1) choose(k); }
@@ -646,7 +771,7 @@ let typing = null;
 // portraits use the officer's standing frame (symmetric, so the head sits in the middle of the frame)
 function faceCanvas(npc) {
   const c = document.createElement("canvas");
-  const src = npc.kind === "mod" ? (IMG[`npc-${npc.m.id}-0`] || NPC_ART[npc.m.id]) : npc.kind === "guide" ? IMG[`${GUIDE}-stand`] : npc.kind === "mon" ? IMG[`mon-${npc.m.id}-0`] : null;
+  const src = npc.kind === "mod" ? (IMG[`npc-${npc.m.id}-0`] || NPC_ART[npc.m.id]) : npc.kind === "guide" ? IMG[`${GUIDE}-stand`] : npc.kind === "mon" ? (IMG[`mon-${npc.m.id}-0`] || IMG["mon-salah-urus-0"]) : null;
   if (!src) { c.width = 1; c.height = 1; return c; }
   if (npc.kind === "mon") {   // monsters are small: show the whole sprite, a bit bigger
     c.width = src.width * 1.35; c.height = src.height * 1.35; const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
@@ -687,16 +812,17 @@ function startTalk(n) {
 // a monster taunts you and tells you which building to visit; once you know its module, you beat it
 function monsterTalk(o) {
   const m = o.m, mod = m.mod && MODS.find(x => x.id === m.mod);
-  const canBeat = mod ? stamps.has(mod.id) : stamps.size >= MODS.length;
+  const canBeat = m.boss || (mod ? stamps.has(mod.id) : stamps.size >= MODS.length);
   const lines = [`“${T(m.ms, m.en)}”`];
-  if (canBeat) lines.push(mod
-    ? T(`Anda sudah faham <b>${esc(NM(mod))}</b>! ${esc(m.name)} tidak dapat bertahan…`, `You understand <b>${esc(NM(mod))}</b>! ${esc(m.name)} can't stand up to that…`)
-    : T(`Anda sudah kenal kesemua modul asas MyINFRA! ${esc(m.name)} tidak dapat bertahan…`, `You know all the basic MyINFRA modules! ${esc(m.name)} can't stand up to that…`));
+  if (m.boss) lines.push(T(`Inilah bos terakhir, dengan <b>${bossHp()} hati</b>. Gunakan semua yang anda pelajari di Tanah TPATA!`, `This is the final boss, with <b>${bossHp()} hearts</b>. Use everything you learnt in TPATA Land!`));
+  else if (canBeat) lines.push(mod
+    ? T(`Anda sudah faham <b>${esc(NM(mod))}</b>. Sekarang buktikan: lawan ${esc(m.name)}!`, `You understand <b>${esc(NM(mod))}</b>. Now prove it: fight ${esc(m.name)}!`)
+    : T(`Anda sudah kenal kesemua modul asas MyINFRA. Sekarang buktikan: lawan ${esc(m.name)}!`, `You know all the basic MyINFRA modules. Now prove it: fight ${esc(m.name)}!`));
   else lines.push(mod
     ? T(`Untuk mengalahkan ${esc(m.name)}, pelajari modul <b>${esc(mod.acr)}</b> di bangunannya dan dapatkan copnya.`, `To beat ${esc(m.name)}, learn the <b>${esc(mod.acr)}</b> module at its building and earn its stamp.`)
     : T(`${esc(m.name)} hanya kalah kepada yang sudah mengumpul <b>kesemua ${MODS.length} cop</b> modul.`, `${esc(m.name)} only falls to someone who has collected <b>all ${MODS.length} module stamps</b>.`));
   talk = { npc: o, lines, i: 0, quiz: false };
-  if (canBeat) talk.onEnd = () => { o.fade = 1; beaten.add(m.id); saveBeaten(); drawHUD(); };
+  if (canBeat) talk.onEnd = () => startFight(o);
   document.body.classList.add("talking"); keys.clear();
   $("dlg").hidden = false; $("hint").hidden = true;
   $("face").innerHTML = ""; $("face").appendChild(faceCanvas(o)); $("face").hidden = false;
@@ -720,7 +846,7 @@ function act() {
   if (talk.swap && !talk.swapAsked) return askSwap();
   if (talk.quiz && !talk.asked) {
     if (talk.npc.m.q == null && !talk.npc.m.quiz) {   // no question for this module yet: the talk itself earns the stamp
-      const m = talk.npc.m; stamps.add(m.id); saveStamps(); drawStamps(m.id); talk.asked = true;
+      const m = talk.npc.m; stamps.add(m.id); saveStamps(); drawStamps(m.id); talk.asked = true; releaseMonsters();
       talk.lines.push(`<b>${T(`Cop ${m.acr} diterima!`, `${m.acr} stamp received!`)}</b>`); talk.i++; return showLine();
     }
     return askQuestion();
@@ -776,14 +902,16 @@ function choose(i) {
     $("opts").querySelectorAll(".opt").forEach((b, j) => { b.disabled = true; if (j === i) b.classList.add("right"); });
     if (i === 0) { swapHero(); $("txt").innerHTML = T(`Baik! Sekarang anda bermain sebagai <b>${HERO_NAME[PLAYER.hero]}</b>. Saya, ${HERO_NAME[GUIDE]}, akan menunggu di sini.`, `Done! You're now playing as <b>${HERO_NAME[PLAYER.hero]}</b>. I'm ${HERO_NAME[GUIDE]}, and I'll wait here.`); }
     else $("txt").innerHTML = T("Baiklah, teruskan menjelajah!", "Alright, keep exploring!");
-    $("more").hidden = false; talk.after = endTalk; return;
+    $("more").hidden = false; talk.after = endTalk;
+    const t = talk; setTimeout(() => { if (talk === t) endTalk(); }, 5000);   // closes by itself after 5 s (or earlier on a tap)
+    return;
   }
   if (!talk || !talk.opts || talk.answered) return;
   talk.answered = true; clearInterval(typing); typing = null;
   const ok = i === talk.correct, m = talk.npc.m;
   $("opts").querySelectorAll(".opt").forEach((b, j) => { b.disabled = true; if (j === talk.correct) b.classList.add("right"); else if (j === i) b.classList.add("wrong"); });
   if (ok) {
-    stamps.add(m.id); saveStamps(); drawStamps(m.id);
+    stamps.add(m.id); saveStamps(); drawStamps(m.id); releaseMonsters();
     $("txt").innerHTML = `${T("Betul!", "Correct!")} ${esc(talk.why)} <b>${T(`Cop ${m.acr} diterima!`, `${m.acr} stamp received!`)}</b>`;
   } else {
     $("txt").innerHTML = `${T("Belum tepat.", "Not quite.")} ${esc(talk.why)} ${T("Cakap dengan saya lagi untuk cuba semula.", "Talk to me again to try once more.")}`;
@@ -794,8 +922,8 @@ function choose(i) {
 
 /* ============================== HUD ============================== */
 function drawHUD() {
-  document.documentElement.lang = LANG;
-  $("place").innerHTML = `${T("Tanah TPATA", "TPATA Land")}<small>${T(`Bual dengan pegawai modul · kumpul ${MODS.length} cop`, `Talk to module officers · collect ${MODS.length} stamps`)}</small><small>${T("Raksasa dikalahkan", "Monsters beaten")}: ${beaten.size}/${MONS.length}</small>`;
+  document.documentElement.lang = LANG; document.title = T("Tanah TPATA · MyINFRA", "TPATA Land · MyINFRA");
+  $("place").innerHTML = `${T("Tanah TPATA", "TPATA Land")}<small>${T(`Bual dengan pegawai modul · kumpul ${MODS.length} cop`, `Talk to module officers · collect ${MODS.length} stamps`)}</small><small>${T("Raksasa dikalahkan", "Monsters beaten")}: ${MONS.filter(m => beaten.has(m.id)).length}/${MONS.length}${beaten.has("boss") ? " · " + T("Bos ✓", "Boss ✓") : allMonsBeaten() ? " · " + T("Bos!", "Boss!") : ""}</small>`;
   $("gear").textContent = T("⚙ Tetapan", "⚙ Settings");
   drawSettings();
   $("lang").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === LANG));
@@ -804,7 +932,7 @@ function drawHUD() {
 function drawStamps(fresh) {
   $("stamps").innerHTML = MODS.map(m => `<div class="stamp${stamps.has(m.id) ? " got" : ""}" style="${stamps.has(m.id) ? `background:${m.roof}` : ""};${fresh && fresh !== m.id ? "animation:none" : ""}" title="${esc(NM(m))}">${m.acr}</div>`).join("");
 }
-$("lang").querySelectorAll("button").forEach(b => b.onclick = () => { LANG = b.dataset.l; store.set("myinfra-rpg-lang", LANG); drawHUD(); });
+$("lang").querySelectorAll("button").forEach(b => b.onclick = () => { LANG = b.dataset.l; store.set("myinfra-lang", LANG); drawHUD(); });
 $("exit").onclick = leave;
 function drawSettings() {
   if (!$("set-title")) return;
@@ -834,40 +962,129 @@ $("musseg").querySelectorAll("button").forEach(b => b.onclick = () => setMusic(b
 $("mute").onclick = () => setMusic(!MUSIC.on);
 addEventListener("keydown", e => { if (e.key === "Escape") $("settings").hidden = !$("settings").hidden; });
 
-/* ---------- chiptune town theme (WebAudio, no audio files). Starts on the first tap/key (browser autoplay rule). ---------- */
-const MEL = [76,0,79,0,81,79,76,0, 74,0,76,0,72,0,0,0, 76,0,79,0,84,81,79,0, 81,0,79,0,76,0,0,0,
-             77,0,81,0,84,81,77,0, 76,0,79,0,76,72,74,0, 72,0,74,76,79,0,76,74, 72,0,0,0,67,0,71,0];
-const ROOTS = [48, 43, 48, 41, 41, 48, 43, 48];                // C G C F F C G C
-const EIGHTH = 60 / 112 / 2;
-const midi = n => 440 * Math.pow(2, (n - 69) / 12);
-function blip(freq, t, dur, type, vol) {
-  const o = MUSIC.ac.createOscillator(), g = MUSIC.ac.createGain();
-  o.type = type; o.frequency.value = freq; o.connect(g); g.connect(MUSIC.out);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
-  o.start(t); o.stop(t + dur + .02);
+/* ---------- music: music.js (town theme while exploring, battle theme in monster fights) ---------- */
+function setMusic(on) { MUSIC.set(on); }
+MUSIC.onchange = drawSettings;
+function leave() { MUSIC.stop(); location.href = "battle.html"; }
+
+/* ============================== monster fights ==============================
+   Answer questions on the monster's module: right = 1 heart off the monster (repair monsters fill up instead),
+   wrong = you lose 1 heart. Lose all 3 and the monster stays in town: learn more and try again. */
+let F = null;
+const bossHp = () => Math.round(FIGHT.foeHp * FIGHT.bossMul);
+const heroSrc = pose => `assets/sprites/${PLAYER.hero}-${pose}.png`;
+function heartsRow(n, max, cls) { let h = ""; for (let i = 0; i < max; i++) h += `<i class="${i < n ? cls : "off"}">♥</i>`; return h; }
+function fightQuestions(m) {
+  const all = (window.TPQ || []).filter(q => q.ok !== false);
+  const pool = m.boss ? all : all.filter(q => (FIGHT_TOPICS[m.id] || []).includes(q.topic));
+  return shuffle(pool.length ? pool : all);
 }
-function schedule() {
-  while (MUSIC.next < MUSIC.ac.currentTime + .15) {
-    const i = MUSIC.step % MEL.length, bar = Math.floor(i / 8), b = i % 8, root = ROOTS[bar];
-    if (MEL[i]) blip(midi(MEL[i]), MUSIC.next, EIGHTH * 1.7, "square", .045);
-    if (b % 2 === 0) blip(midi(root + [0, 12, 7, 12][b / 2]), MUSIC.next, EIGHTH * 1.6, "triangle", .11);
-    if (b === 2 || b === 6) blip(midi(root + 28), MUSIC.next, EIGHTH * .9, "square", .012);   // soft off-beat chord blip
-    MUSIC.next += EIGHTH; MUSIC.step++;
+function startFight(o) {
+  const m = o.m, max = m.boss ? bossHp() : FIGHT.foeHp;
+  F = { o, m, hp: FIGHT.hp, foe: max, max, repair: REPAIR.has(m.id), qs: fightQuestions(m), qi: 0, timers: [] };
+  keys.clear(); cancelPath(); MUSIC.track("battle"); $("hint").hidden = true; document.body.classList.add("talking");
+  const fl = document.createElement("div"); fl.className = "fflash"; document.body.appendChild(fl); setTimeout(() => fl.remove(), 700);
+  const ar = $("farena"); ar.className = "farena" + (m.boss ? " boss" : "") + (MON_BG[m.id] ? " " + MON_BG[m.id] : "");
+  $("f-hn").textContent = `${HERO_NAME[PLAYER.hero]} · ${disp(PLAYER.name) || T("Pemain", "Player")}`;
+  $("f-fn").textContent = m.name + (m.boss ? " · BOS" : "");
+  heroPose("stance"); foeFrame(0); drawFightHP();
+  setTimeout(() => { $("fight").hidden = false; }, 250);
+  const verb = F.repair ? T("perlu dibaiki", "needs repairing") : T("mahu bertarung", "wants to fight");
+  fmsg(`<b>${esc(m.name.toUpperCase())}</b> ${verb}! ` + (F.repair
+    ? T(`Jawab betul untuk membaikinya (${max} hati). Salah jawab, anda hilang 1 hati.`, `Answer correctly to repair it (${max} hearts). A wrong answer costs you 1 heart.`)
+    : T(`Jawab betul untuk menyerang (${max} hati). Salah jawab, anda hilang 1 hati.`, `Answer correctly to attack (${max} hearts). A wrong answer costs you 1 heart.`)));
+  fbtns([[T("⚔ Lawan!", "⚔ Fight!"), "btn cyan", fightAsk], [T("Lari", "Run"), "btn alt", () => endFight("run")]]);
+}
+function heroPose(p) {
+  clearInterval(F && F.anim);
+  const im = $("f-hero");
+  if (p === "stance") { let k = 0; im.src = heroSrc("stance-0"); if (F) F.anim = setInterval(() => { k = (k + 1) % 8; im.src = heroSrc("stance-" + k); }, 140); }
+  else im.src = heroSrc(p);
+}
+function foeFrame(f) {
+  const m = F.m, im = $("f-foe");
+  const id = m.boss && !BOSS.art ? "salah-urus" : m.id;
+  im.src = `assets/monsters/${id}-${f}.png`;
+  im.classList.toggle("flip", m.boss ? !BOSS.art : MON_FACES_RIGHT.has(m.id));
+  im.classList.toggle("tint", !!m.boss && !BOSS.art);
+  clearInterval(F.foeAnim);
+  if (f === 0) { let k = 0; F.foeAnim = setInterval(() => { k ^= 1; im.src = `assets/monsters/${id}-${k}.png`; }, 520); }
+}
+function drawFightHP() {
+  $("f-hhp").innerHTML = heartsRow(F.hp, FIGHT.hp, "");
+  $("f-fhp").innerHTML = F.repair ? heartsRow(F.max - F.foe, F.max, "fix") : heartsRow(F.foe, F.max, "");
+}
+const fmsg = html => { $("f-msg").innerHTML = html; };
+function fbtns(list) {
+  $("f-btns").innerHTML = ""; $("f-opts").innerHTML = "";
+  list.forEach(([label, cls, fn], i) => { const b = document.createElement("button"); b.className = cls; b.textContent = label; b.onclick = fn; $("f-btns").appendChild(b); if (!i) setTimeout(() => b.focus({ preventScroll: true }), 30); });
+}
+function fightAsk() {
+  if (F.qi >= F.qs.length) { F.qs = shuffle(F.qs); F.qi = 0; }
+  const q = F.qs[F.qi++], [text, opts, why] = q[LANG === "en" ? "en" : "ms"], order = shuffle([0, 1, 2, 3]);
+  F.q = { why, opts: order.map(i => opts[i]), correct: order.indexOf(0), done: false };
+  fmsg(`<b>${T("Soalan", "Question")}:</b> ${esc(text)}`);
+  $("f-btns").innerHTML = "";
+  $("f-opts").innerHTML = `<div class="opts">${F.q.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${"ABCD"[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>`;
+  $("f-opts").querySelectorAll(".opt").forEach(b => b.onclick = () => fightAnswer(+b.dataset.i));
+}
+function fightAnswer(i) {
+  if (!F || !F.q || F.q.done) return;
+  F.q.done = true;
+  const ok = i === F.q.correct, m = F.m;
+  $("f-opts").querySelectorAll(".opt").forEach((b, j) => { b.disabled = true; if (j === F.q.correct) b.classList.add("right"); else if (j === i) b.classList.add("wrong"); });
+  if (ok) {
+    F.foe--; heroPose("atk-0"); foeFrame(3); $("f-foe").classList.remove("shake"); void $("f-foe").offsetWidth; $("f-foe").classList.add("shake");
+    fmsg(`${T("Betul!", "Correct!")} ${F.repair ? T(`${esc(m.name)} semakin pulih.`, `${esc(m.name)} is getting repaired.`) : T(`${esc(m.name)} terkena!`, `${esc(m.name)} is hit!`)} <span class="muted">${esc(F.q.why)}</span>`);
+  } else {
+    F.hp--; heroPose("hurt"); foeFrame(2); $("f-hero").classList.remove("shake"); void $("f-hero").offsetWidth; $("f-hero").classList.add("shake");
+    fmsg(`${T("Salah!", "Wrong!")} ${T("Jawapan betul", "The right answer")}: <b>${esc(F.q.opts[F.q.correct])}</b>. <span class="muted">${esc(F.q.why)}</span>`);
+  }
+  drawFightHP();
+  if (F.foe <= 0) return fbtns([[T("Teruskan ▶", "Continue ▶"), "btn cyan", fightWon]]);
+  if (F.hp <= 0) return fbtns([[T("Teruskan ▶", "Continue ▶"), "btn cyan", fightLost]]);
+  fbtns([[T("Soalan seterusnya ▶", "Next question ▶"), "btn cyan", () => { heroPose("stance"); foeFrame(0); fightAsk(); }]]);
+}
+function fightWon() {
+  const m = F.m;
+  heroPose("win"); foeFrame(F.repair ? 5 : 4); MUSIC.track("town");
+  fmsg(m.boss ? T(`🏆 <b>${esc(m.name)}</b> tumpas! Tanah TPATA kini selamat, semua aset diurus mengikut tatacara.`, `🏆 <b>${esc(m.name)}</b> is defeated! TPATA Land is safe, and every asset is managed by the tatacara.`)
+    : F.repair ? T(`🔧 <b>${esc(m.name)}</b> berjaya dibaiki sepenuhnya!`, `🔧 <b>${esc(m.name)}</b> is fully repaired!`)
+    : T(`🏆 <b>${esc(m.name)}</b> telah dikalahkan!`, `🏆 <b>${esc(m.name)}</b> is defeated!`));
+  F.result = "won";
+  fbtns([[T("Kembali ke Tanah TPATA", "Back to TPATA Land"), "btn cyan", () => endFight("won")]]);
+}
+function fightLost() {
+  heroPose("hurt"); foeFrame(5); MUSIC.track("town");
+  const mod = F.m.mod && MODS.find(x => x.id === F.m.mod);
+  fmsg(T(`💫 Anda kehabisan hati… <b>${esc(F.m.name)}</b> masih berkeliaran. ${mod ? `Ulang kaji di bangunan ${mod.acr}, kemudian` : "Ulang kaji dengan pegawai modul, kemudian"} cuba lagi!`,
+         `💫 You're out of hearts… <b>${esc(F.m.name)}</b> is still on the loose. ${mod ? `Revise at the ${mod.acr} building, then` : "Revise with the module officers, then"} try again!`));
+  F.result = "lost";
+  fbtns([[T("Kembali ke Tanah TPATA", "Back to TPATA Land"), "btn cyan", () => endFight("lost")]]);
+}
+function endFight(how) {
+  const f = F; if (!f) return;
+  clearInterval(f.anim); clearInterval(f.foeAnim);
+  F = null; $("fight").hidden = true; MUSIC.track("town"); keys.clear(); document.body.classList.remove("talking");
+  if (how === "won") {
+    f.o.fade = 1; beaten.add(f.m.id); saveBeaten(); drawHUD();
+    if (f.m.boss) setTimeout(bossCard, 900);
+    else if (allMonsBeaten()) setTimeout(() => { spawnBoss(true); drawHUD(); }, 900);
   }
 }
-function startMusic() {
-  if (!MUSIC.on) return;
-  try {
-    if (!MUSIC.ac) { MUSIC.ac = new (window.AudioContext || window.webkitAudioContext)(); MUSIC.out = MUSIC.ac.createGain(); MUSIC.out.gain.value = .9; MUSIC.out.connect(MUSIC.ac.destination); }
-    MUSIC.ac.resume();
-    if (!MUSIC.timer) { MUSIC.next = MUSIC.ac.currentTime + .05; MUSIC.timer = setInterval(schedule, 30); }
-  } catch {}
+function fightKey(e) {
+  if (F.q && !F.q.done) { const k = "1234".indexOf(e.key) >= 0 ? "1234".indexOf(e.key) : "abcd".indexOf(e.key.toLowerCase()); if (k >= 0 && e.key.length === 1) fightAnswer(k); }
 }
-function stopMusic() { clearInterval(MUSIC.timer); MUSIC.timer = null; if (MUSIC.ac) MUSIC.ac.suspend(); }
-function setMusic(on) { MUSIC.on = on; store.set("tpata-music", on); on ? startMusic() : stopMusic(); drawSettings(); }
-["pointerdown", "keydown"].forEach(ev => addEventListener(ev, () => { if (MUSIC.on && !MUSIC.timer) startMusic(); }, { passive: true }));
-document.addEventListener("visibilitychange", () => { if (document.hidden) stopMusic(); else if (MUSIC.on && MUSIC.ac) startMusic(); });
-function leave() { stopMusic(); location.href = "battle.html"; }
+function bossCard() {
+  const c = document.createElement("div"); c.className = "cover";
+  c.innerHTML = `<div class="card ink">
+    <h2>${T("Juara Tanah TPATA!", "Champion of TPATA Land!")}</h2>
+    <p>${T(`Anda mengalahkan kesemua ${MONS.length} raksasa dan <b>${esc(BOSS.name)}</b>. Pengurusan aset tak alih kerajaan kini sistematik, cekap dan berkesan!`, `You beat all ${MONS.length} monsters and <b>${esc(BOSS.name)}</b>. Government immovable assets are now managed systematically, efficiently and effectively!`)}</p>
+    <div class="row"><button class="btn cyan" id="boss-back">${T("Kembali ke Pertarungan", "Back to the Battle")}</button><button class="btn alt" id="boss-stay">${T("Terus menjelajah", "Keep exploring")}</button></div>
+  </div>`;
+  document.body.appendChild(c);
+  c.querySelector("#boss-back").onclick = leave; c.querySelector("#boss-stay").onclick = () => c.remove();
+}
 
 function finishCard() {
   const c = document.createElement("div"); c.className = "cover";
@@ -966,7 +1183,8 @@ function step(dt) {
   } else me.t = 0;
   const n = nearNPC();
   const h = $("hint");
-  if (n) { h.hidden = false; h.textContent = `${matchMedia("(pointer: coarse)").matches ? T("A / ketik", "A / tap") : "Enter"} · ${T("Bual", "Talk")}: ${npcName(n)}`; }
+  if (F) h.hidden = true;
+  else if (n) { h.hidden = false; h.textContent = `${matchMedia("(pointer: coarse)").matches ? T("A / ketik", "A / tap") : "Enter"} · ${T("Bual", "Talk")}: ${npcName(n)}`; }
   else if (atGate()) { h.hidden = false; h.textContent = `${matchMedia("(pointer: coarse)").matches ? "A" : "Enter"} · ${T("Keluar dari Tanah TPATA", "Leave TPATA Land")}`; }
   else h.hidden = true;
 }
@@ -1003,7 +1221,18 @@ function draw() {
       const moving = o.tx != null && o.wait <= 0 && !o.fade, f = o.fade ? 3 : (moving ? Math.floor(anim / 260) % 2 : Math.floor(anim / 520) % 2);
       const flip = MON_FACES_RIGHT.has(o.m.id) ? o.face < 0 : o.face > 0;      // face the way it walks
       ctx.save(); if (o.fade) ctx.globalAlpha = Math.max(0, 1 - o.fade / 700);
-      shadow(o.x, o.y); drawSprite(IMG[`mon-${o.m.id}-${f}`], o.x, o.y + (o.fade ? -o.fade / 40 : 0), flip, 26 / 72 * Z);
+      if (o.appear && anim - o.appear < 900) {             // appearing: grow out of a ring of smoke
+        const t = (anim - o.appear) / 900; ctx.globalAlpha = Math.min(1, t * 1.6);
+        ctx.fillStyle = `rgba(255,255,255,${(.8 * (1 - t)).toFixed(2)})`;
+        for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, rr = (4 + t * 16) * Z, x = (o.x - camX) * Z + Math.cos(a) * rr, y = (o.y - 8 - camY) * Z + Math.sin(a) * rr * .6; ctx.fillRect(Math.round(x) - Z * 1.5, Math.round(y) - Z * 1.5, Z * 3, Z * 3); }
+      }
+      if (o.m.boss) {
+        const img = IMG[`mon-boss-${f}`] || IMG[`mon-salah-urus-${f}`];
+        if (!BOSS.art) ctx.filter = "hue-rotate(-40deg) saturate(1.6) brightness(.85)";
+        shadow(o.x - 6, o.y); shadow(o.x + 6, o.y);
+        drawSprite(img, o.x, o.y + (o.fade ? -o.fade / 40 : 0), BOSS.art ? false : true, (BOSS.art && img ? 64 / img.height : 44 / 72) * Z);
+        ctx.filter = "none";
+      } else { shadow(o.x, o.y); drawSprite(IMG[`mon-${o.m.id}-${f}`], o.x, o.y + (o.fade ? -o.fade / 40 : 0), flip, 26 / 72 * Z); }
       ctx.restore();
     } })),
     { y: me.y, draw: () => {
@@ -1029,6 +1258,7 @@ function draw() {
   }
   actors.forEach(a => a.draw());
   updateLeaves();
+  updateLife();
   // "!" over the officer you can talk to; stamped officers get a ✓
   const n = !talk && nearNPC();
   [...NPCS, ...ROAM.filter(o => !o.fade)].forEach(o => {

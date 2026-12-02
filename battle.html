@@ -56,6 +56,18 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   background: #fff; border: 3px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); font-size: 1.3rem; line-height: 1; cursor: pointer; }
 .mute.off { opacity: .55; }
 @media (max-width: 640px) { body:has(.ans) .mute { display: none; } }   /* phones: keep it off the answer buttons */
+.say .tut { display: block; margin-top: 6px; padding: 4px 8px; background: #fff7d1; border: 2px dashed #d9b84a; font-size: .95em; }
+.say .tut b { color: var(--ink); }
+/* easter-egg jumpscare */
+.scare { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; align-content: center; gap: 12px; background: #000; animation: scareflash .5s steps(5); cursor: pointer; }
+.scare img { width: min(90vw, 90vh); image-rendering: pixelated; animation: scarezoom .35s steps(5) forwards, scareshake .08s steps(2) 6 .35s; }
+.scare img.stand-in { filter: hue-rotate(-40deg) saturate(1.6) brightness(.85) drop-shadow(0 0 12px #ff3355); }
+.scare p { margin: 0; color: #ff5a6e; font-family: var(--pix, monospace); font-size: clamp(.6rem, .4rem + 1vw, 1rem); text-align: center; padding: 0 16px; opacity: 0; transition: opacity .4s; }
+.scare.calm p { opacity: 1; } .scare.calm img { width: min(50vw, 50vh); transition: width .4s; }
+.scare.out { opacity: 0; transition: opacity .35s; }
+@keyframes scarezoom { from { transform: scale(.05); } to { transform: scale(1); } }
+@keyframes scareshake { 0% { translate: -14px 6px; } 100% { translate: 14px -6px; } }
+@keyframes scareflash { 0%, 40% { background: #b3001b; } 20%, 60%, 100% { background: #000; } }
 .smallbtn { background: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: 4px 10px; font-weight: 700; font-size: .85rem; box-shadow: 2px 2px 0 var(--ink); }
 
 /* ---------- Title ---------- */
@@ -483,6 +495,8 @@ footer { font-size: 1.05rem; }
 <div class="app" id="app"></div>
 
 <script src="questions.js"></script>
+<script src="questions-tpata.js"></script>
+<script src="music.js"></script>
 <script>
 /* =====================================================================
    PERTARUNGAN MyINFRA — turn-based battle quiz (prototype; sprites are placeholders)
@@ -495,7 +509,8 @@ const CFG = {
   endlessMinTimer: 8,   // endless mode: timer shrinks 1 s per monster beaten, down to this
   foeHPStep: 2,         // endless mode: monsters gain +2 hearts …
   foeHPEvery: 5,        // … every 5 monsters beaten
-  heroMaxCap: 6,        // most hearts a hero can have with upgrades
+  heroMaxCap: 5,        // most hearts a hero can have with upgrades
+  upgradeEvery: 2,      // endless mode: choose an upgrade after every 2nd monster (not every one)
   runsPerGame: 1,       // LARI uses per game
   // endless mode only: a correct (non-critical) answer can still MISS. Chance grows as more monsters are beaten.
   missBase: 0.10,       // 10% chance at the start of endless mode …
@@ -626,16 +641,29 @@ function setHero(pose) { const im = $("hero-img"); if (!im) return; im.style.tra
 Object.entries(HEROES).forEach(([id, h]) => { for (let i = 0; i < 4; i++) new Image().src = `assets/sprites/${id}-idle-${i}.png`; ["hit", "hurt", "win", "think"].forEach(p => new Image().src = `assets/sprites/${id}-${p}.png`); });
 const LETTERS = ["A", "B", "C", "D"];
 const PTS = () => T("mata", "pts");
-const ASK = () => T("Apa tindakan anda?", "What will you do?");
+const ASK = () => T("Apa tindakan anda?", "What will you do?") + tutTip();
+/* The main battle is a short tutorial: simple MyINFRA questions, with a tip under the prompt the first few times. */
+const TUT = [
+  ["Tekan <b>⚔ LAWAN</b> untuk menjawab soalan. Jawapan betul = serangan ke atas raksasa.", "Press <b>⚔ FIGHT</b> to answer a question. A right answer = an attack on the monster."],
+  ["Jawab dalam <b>zon kuning</b> (5 saat pertama) untuk serangan <b>KRITIKAL ⚡</b>: 2 hati sekali gus!", "Answer inside the <b>yellow zone</b> (the first 5 seconds) for a <b>CRITICAL ⚡</b> hit: 2 hearts at once!"],
+  ["Jawapan salah atau masa tamat = anda hilang 1 hati. Buka <b>🎒 ITEM</b>: Kopi O pulihkan hati, Petunjuk SOP buang 2 pilihan salah.", "A wrong answer or time out = you lose 1 heart. Open <b>🎒 ITEMS</b>: Kopi O restores a heart, Petunjuk SOP removes 2 wrong choices."],
+  ["Bagus! Kalahkan raksasa ini untuk menamatkan latihan. Selepas itu, Tanah TPATA menanti!", "Nice! Beat this monster to finish the training. After that, TPATA Land awaits!"]
+];
+function tutTip() {
+  if (!G || G.mode !== "main" || (G.tut || 0) >= TUT.length) return "";
+  const k = G.tut || 0, [ms, en] = TUT[k]; G.tut = k + 1;
+  return `<span class="tut">🎓 ${T("Tutorial", "Tutorial")}: ${T(ms, en)}</span>`;
+}
 // Endless-mode upgrades: after every monster beaten, pick 1 of 3
 const UPGRADES = {
-  hati:    { icon: "❤", en: "Extra Heart", name: "Hati Tambahan",  desc: "+1 hati maksimum dan pulihkan 1 hati.", descEn: "+1 max heart and restore 1 heart.", ok: () => G.maxHp < CFG.heroMaxCap, apply: () => { G.maxHp++; G.hp = Math.min(G.maxHp, G.hp + 1); } },
-  pulih:   { icon: "✚", en: "Full Heal", name: "Pulih Penuh",    desc: "Pulihkan semua hati.", descEn: "Restore all hearts.", ok: () => G.hp < G.maxHp, apply: () => { G.hp = G.maxHp; } },
-  tajam:   { icon: "⚔", en: "Sharp Attack", name: "Serangan Tajam", desc: "+1 kerosakan / baikan untuk setiap jawapan betul.", descEn: "+1 damage / repair for every correct answer.", ok: () => G.up.dmg < 3, apply: () => { G.up.dmg++; } },
-  refleks: { icon: "⚡", en: "Quick Reflex", name: "Refleks Pantas", desc: "Tetingkap kritikal +2 saat.", descEn: "Critical window +2 seconds.", ok: () => G.up.crit < 6, apply: () => { G.up.crit += 2; } },
-  masa:    { icon: "⏱", en: "Extra Time", name: "Masa Lanjut",    desc: "+3 saat untuk setiap soalan.", descEn: "+3 seconds for every question.", ok: () => G.up.time < 9, apply: () => { G.up.time += 3; } },
-  perisai: { icon: "🛡", en: "SOP Shield", name: "Perisai SOP",    desc: "Halang 1 serangan raksasa.", descEn: "Block 1 monster attack.", ok: () => true, apply: () => { G.up.shield++; } },
-  bekalan: { icon: "🎒", en: "Item Supply", name: "Bekalan Item",   desc: "+1 setiap item (Kopi, SOP, Masa).", descEn: "+1 of every item (Kopi, SOP, Masa).", ok: () => true, apply: () => { Object.keys(G.items).forEach(k => G.items[k]++); } }
+  // (2026-12-02) toned down so Endless runs stay challenging for longer: offered every 2nd monster, smaller effects, lower caps
+  hati:    { icon: "❤", en: "Extra Heart", name: "Hati Tambahan",  desc: "+1 hati maksimum (had 5).", descEn: "+1 max heart (up to 5).", ok: () => G.maxHp < CFG.heroMaxCap, apply: () => { G.maxHp++; } },
+  pulih:   { icon: "✚", en: "Heal", name: "Pulih Hati",    desc: "Pulihkan 2 hati.", descEn: "Restore 2 hearts.", ok: () => G.hp < G.maxHp, apply: () => { G.hp = Math.min(G.maxHp, G.hp + 2); } },
+  tajam:   { icon: "⚔", en: "Sharp Attack", name: "Serangan Tajam", desc: "+1 kerosakan / baikan untuk setiap jawapan betul (sekali sahaja).", descEn: "+1 damage / repair for every correct answer (once only).", ok: () => G.up.dmg < 1, apply: () => { G.up.dmg++; } },
+  refleks: { icon: "⚡", en: "Quick Reflex", name: "Refleks Pantas", desc: "Tetingkap kritikal +1 saat.", descEn: "Critical window +1 second.", ok: () => G.up.crit < 3, apply: () => { G.up.crit += 1; } },
+  masa:    { icon: "⏱", en: "Extra Time", name: "Masa Lanjut",    desc: "+2 saat untuk setiap soalan.", descEn: "+2 seconds for every question.", ok: () => G.up.time < 6, apply: () => { G.up.time += 2; } },
+  perisai: { icon: "🛡", en: "SOP Shield", name: "Perisai SOP",    desc: "Halang 1 serangan raksasa.", descEn: "Block 1 monster attack.", ok: () => G.up.shield < 2, apply: () => { G.up.shield++; } },
+  bekalan: { icon: "🎒", en: "Item Supply", name: "Bekalan Item",   desc: "+1 item rawak (Kopi, SOP atau Masa).", descEn: "+1 random item (Kopi, SOP or Masa).", ok: () => true, apply: () => { G.items[pick(Object.keys(G.items))]++; } }
 };
 
 /* ---------- helpers ---------- */
@@ -695,7 +723,7 @@ const PEEKERS = [
   ["jalan-retak", "l", 62, 1.5], ["bangunan-bocor", "r", 62, 0.9]
 ];
 function title() {
-  clearInterval(tick); G = null;
+  clearInterval(tick); G = null; MUSIC.track("town");
   $app.className = "app";
   $app.innerHTML = `
     <div class="topbar"><img class="wordmark" src="assets/myinfra-wordmark.png" alt="MyINFRA"><div class="row" style="gap:10px"><div class="lang" role="group" aria-label="Bahasa / Language"><button data-l="ms" aria-pressed="${LANG === "ms"}">BM</button><button data-l="en" aria-pressed="${LANG === "en"}">EN</button></div><button class="smallbtn" id="fs">⛶ ${T("Skrin penuh", "Full screen")}</button></div></div>
@@ -713,7 +741,7 @@ function title() {
           <div class="rule"><span class="ico">❤️</span><b>${T("3 Hati Anda", "3 Hearts")}</b><span>${T("Jawapan salah atau masa tamat = hilang 1 hati.", "Wrong answer or time out = lose 1 heart.")}</span></div>
           <div class="rule"><span class="ico">⏱️</span><b>${CFG.timer} ${T("Saat", "Seconds")}</b><span>${T("Masa bermula apabila anda tekan LAWAN.", "The clock starts when you press FIGHT.")}</span></div>
           <div class="rule"><span class="ico">⚡</span><b>${T("Kritikal!", "Critical!")}</b><span>${T("Jawab dalam 5 saat = 2 hati kerosakan.", "Answer within 5 seconds = 2 hearts of damage.")}</span></div>
-          <div class="rule"><span class="ico">♾️</span><b>${T("Tanpa Henti", "Endless")}</b><span>${T("Selepas pertarungan utama, kejar markah tertinggi!", "After the main battle, chase the high score!")}</span></div>
+          <div class="rule"><span class="ico">🗺️</span><b>${T("Tanah TPATA", "TPATA Land")}</b><span>${T("Lepas latihan ini, jelajah modul TPATA dan lawan raksasanya!", "After this training, explore the TPATA modules and fight their monsters!")}</span></div>
         </div>
         <button class="btn cyan" id="go" style="font-size:2.2rem;padding:.25em 2.2em .15em">${T("Mula!", "Start!")}</button>
       </div>
@@ -744,7 +772,35 @@ function titleFX() {
     const im = w.querySelector("img");
     w.onpointerenter = () => { im.dataset.state = "attack"; im.src = `assets/monsters/${im.dataset.mid}-2.png`; };
     w.onpointerleave = () => { im.dataset.state = "idle"; im.src = `assets/monsters/${im.dataset.mid}-0.png`; };
+    // easter egg: poke the same monster more than 10 times and the TPATA Land boss jumps out
+    w.onclick = () => {
+      const id = im.dataset.mid; EGG[id] = (EGG[id] || 0) + 1;
+      w.animate([{ translate: "0 0" }, { translate: "0 -6px" }, { translate: "0 0" }], { duration: 160, easing: "steps(3)" });
+      if (EGG[id] > 10) { EGG[id] = 0; jumpscare(); }
+    };
   });
+}
+const EGG = {};
+function jumpscare() {
+  if (document.querySelector(".scare")) return;
+  const o = document.createElement("div"); o.className = "scare";
+  o.innerHTML = `<img class="pix" alt="" src="assets/monsters/boss-5.png"><p>${T("Gergasi Aset Terbiar sedang menunggu anda di Tanah TPATA…", "Gergasi Aset Terbiar is waiting for you in TPATA Land…")}</p>`;
+  const im = o.querySelector("img");
+  im.onerror = () => { im.onerror = null; im.classList.add("stand-in"); im.src = "assets/monsters/salah-urus-5.png"; };   // until the boss sprite is saved
+  document.body.appendChild(o);
+  // a screech: noise burst + falling low saw (only if the music engine has been unlocked by a tap)
+  try {
+    const ac = MUSIC.ac || (MUSIC.ac = new (window.AudioContext || window.webkitAudioContext)()); ac.resume();
+    const t = ac.currentTime, g = ac.createGain(); g.connect(ac.destination);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .03); g.gain.exponentialRampToValueAtTime(.001, t + 1.1);
+    const n = ac.sampleRate, buf = ac.createBuffer(1, n, n), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const src = ac.createBufferSource(); src.buffer = buf; src.connect(g); src.start(t); src.stop(t + 1.1);
+    const os = ac.createOscillator(); os.type = "sawtooth"; os.frequency.setValueAtTime(220, t); os.frequency.exponentialRampToValueAtTime(40, t + 1); os.connect(g); os.start(t); os.stop(t + 1.1);
+  } catch {}
+  const close = () => { o.classList.add("out"); setTimeout(() => o.remove(), 400); };
+  setTimeout(() => o.classList.add("calm"), 1300);
+  setTimeout(close, 3800);
+  o.onclick = close;
 }
 
 function setup() {
@@ -852,11 +908,16 @@ const LORE = [
             "Si Tak Berdaftar, Raja Salah Urus, Si Tak Beroperasi, Hantu Hilang Jejak… Only MyINFRA knowledge can defeat them. Ready, {nama}?"]
 ];
 function lore() {
+  scene(LORE, { tag: T("Kisah MyINFRA", "The MyINFRA Story"), last: T("Ke Medan Tempur ›", "To Battle ›"), done: newGame });
+}
+/* two-mascot dialogue scene. lines: [who, ms, en]; who = "amy" | "amyin" | "p" (the player's hero) | "g" (the other mascot) */
+function scene(LINES, opt) {
   $app.className = "app";
   let i = 0;
+  const who = w => w === "p" ? P.hero : w === "g" ? (P.hero === "amy" ? "amyin" : "amy") : w;
   $app.innerHTML = `
     <section class="panel ink lore">
-      <span class="tag" style="position:absolute;top:-18px;left:26px">${T("Kisah MyINFRA", "The MyINFRA Story")}</span>
+      <span class="tag" style="position:absolute;top:-18px;left:26px">${opt.tag}</span>
       <div class="lore-stage">
         <div class="lore-who" id="lw-amy">${spr("amy", "stand")}</div>
         <div class="lore-who" id="lw-amyin">${spr("amyin", "stand")}</div>
@@ -866,17 +927,18 @@ function lore() {
         <button class="btn alt" id="lore-skip">${T("Langkau", "Skip")}</button><button class="btn cyan" id="lore-next">${T("Seterusnya", "Next")} ›</button></div>
     </section>`;
   const show = () => {
-    const [who, ms, en] = LORE[i], text = T(ms, en);
-    $("lore-name").textContent = HEROES[who].name;
-    $("lore-text").textContent = text.replace(/\{nama\}/g, disp(P.name));
-    $("lw-amy").classList.toggle("talk", who === "amy"); $("lw-amyin").classList.toggle("talk", who === "amyin");
-    $("lore-step").textContent = `${i + 1} / ${LORE.length}`;
-    $("lore-next").textContent = i === LORE.length - 1 ? T("Ke Medan Tempur ›", "To Battle ›") : T("Seterusnya ›", "Next ›");
+    const [w, ms, en] = LINES[i], h = who(w), text = T(ms, en);
+    $("lore-name").textContent = HEROES[h].name;
+    $("lore-text").innerHTML = text.replace(/\{nama\}/g, esc(disp(P.name)));
+    $("lw-amy").classList.toggle("talk", h === "amy"); $("lw-amyin").classList.toggle("talk", h === "amyin");
+    $("lore-step").textContent = `${i + 1} / ${LINES.length}`;
+    $("lore-next").textContent = i === LINES.length - 1 ? opt.last : T("Seterusnya ›", "Next ›");
   };
-  const next = () => { if (++i >= LORE.length) { document.removeEventListener("keydown", key); return newGame(); } show(); };
+  const finish = () => { document.removeEventListener("keydown", key); opt.done(); };
+  const next = () => { if (++i >= LINES.length) return finish(); show(); };
   const key = e => { if ((e.key === "Enter" || e.key === " ") && e.target.tagName !== "BUTTON") { e.preventDefault(); next(); } };
   $("lore-next").onclick = next; $("lore-box").onclick = next;
-  $("lore-skip").onclick = () => { document.removeEventListener("keydown", key); newGame(); };
+  $("lore-skip").onclick = finish;
   document.addEventListener("keydown", key);
   show(); $("lore-next").focus();
 }
@@ -891,9 +953,14 @@ function newGame() {
   nextFoe();
 }
 function nextQ() {
-  if (!G.pool.length) G.pool = shuffle(window.QBANK.map((q, i) => i));
+  if (!G.pool.length) {
+    G.pool = window.QBANK.map((q, i) => i);
+    if (G.mode === "endless") (window.TPQ || []).forEach((q, i) => { if (q.ok === true) G.pool.push("t" + i); });
+    G.pool = shuffle(G.pool);
+  }
   const bank = LANG === "en" && window.QBANK_EN ? window.QBANK_EN : window.QBANK;   // same order in both banks
-  const [topic, q, opts, why] = bank[G.pool.pop()];
+  const pk = G.pool.pop();
+  const [topic, q, opts, why] = typeof pk === "string" ? ["tpata", ...window.TPQ[+pk.slice(1)][LANG === "en" ? "en" : "ms"]] : bank[pk];
   const order = shuffle([0, 1, 2, 3]);
   return { q, why, opts: order.map(o => opts[o]), correct: order.indexOf(0) };
 }
@@ -902,6 +969,7 @@ const missChance = () => G && G.mode === "endless" ? Math.min(CFG.missMax, CFG.m
 let ENCOUNTERING = false;
 function nextFoe() {
   if (ENCOUNTERING) return;            // an encounter is already playing (e.g. Enter pressed again on the old button)
+  MUSIC.track("battle");
   if (!G.foeOrder.length) G.foeOrder = shuffle(FOES);
   const f = G.foeOrder.pop();
   const max = CFG.foeHP + (G.mode === "endless" ? CFG.foeHPStep * Math.floor(G.beaten / CFG.foeHPEvery) : 0);
@@ -915,7 +983,7 @@ function nextFoe() {
     const fe = $("foe"); if (fe) fe.animate([{ transform: "translateX(70%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 650, easing: "steps(6)" });
     heroJump();
     const verb = G.foe.kind === "repair" ? T("perlu dibaiki", "needs repair") : T("muncul", "appears");
-    say(`<b>${esc(G.foe.name.toUpperCase())}</b> ${verb}! ${esc(tx(G.foe, "intro"))}`, true);
+    say(`<b>${esc(G.foe.name.toUpperCase())}</b> ${verb}! ${esc(tx(G.foe, "intro"))}` + tutTip(), true);
   };
   encounter(show);
 }
@@ -941,7 +1009,7 @@ function drawBattle() {
   $app.className = "app s-battle";
   $app.innerHTML = `
     <div class="hud">
-      <span class="mode">${G.mode === "main" ? T("Pertarungan Utama", "Main Battle") : `${T("Mod Tanpa Henti", "Endless Mode")} · ${T("Raksasa", "Monster")} #${G.beaten + 1} · ❤${G.foe.max}`}</span>
+      <span class="mode">${G.mode === "main" ? T("Latihan · Pertarungan Utama", "Training · Main Battle") : `${T("Mod Tanpa Henti", "Endless Mode")} · ${T("Raksasa", "Monster")} #${G.beaten + 1} · ❤${G.foe.max}`}</span>
       <span class="score" id="score">${G.score} ${PTS()}</span>
     </div>
     <section class="arena${f.bg ? " has-bg" : ""}" id="arena"${f.bg ? ` style="--bg:url('${f.bg}')"` : ""}>
@@ -1148,9 +1216,11 @@ async function foeDown() {
   if (G.beaten % CFG.foeHPEvery === 0) {
     { const n = CFG.foeHP + CFG.foeHPStep * (G.beaten / CFG.foeHPEvery); say(T(`⚠ Raksasa semakin kuat! Mulai sekarang mereka ada <b>${n} hati</b>.`, `⚠ The monsters are getting stronger! From now on they have <b>${n} hearts</b>.`)); } await sleep(2200);
   }
-  chooseUpgrade();
+  if (G.beaten % CFG.upgradeEvery === 0) chooseUpgrade();
+  else { say(T(`Naik taraf seterusnya selepas ${CFG.upgradeEvery - G.beaten % CFG.upgradeEvery} lagi raksasa…`, `Next upgrade after ${CFG.upgradeEvery - G.beaten % CFG.upgradeEvery} more monster…`)); await sleep(1400); nextFoe(); }
 }
 function chooseUpgrade() {
+  MUSIC.track("town");                 // calm theme while choosing
   const opts = shuffle(Object.keys(UPGRADES).filter(k => UPGRADES[k].ok())).slice(0, 3);
   $("cmd").innerHTML = `<div class="items ink upg">
     <span class="upg-title">${T("Pilih 1 naik taraf!", "Choose 1 upgrade!")}</span>
@@ -1183,7 +1253,7 @@ async function heroDown() {
 
 /* ---------- after the main battle ---------- */
 function mainResult(won, ran) {
-  clearInterval(tick);
+  clearInterval(tick); MUSIC.track("town");
   sendMain();
   $app.className = "app";
   const h = HEROES[P.hero];
@@ -1206,20 +1276,16 @@ function mainResult(won, ran) {
         <div class="stat"><span>${T("Hati berbaki", "Hearts left")}</span><b>${Math.max(0, G.hp)}</b></div>
       </div>
       <div class="ink" style="padding:16px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center">
-        <span class="tag">${T("Mod Tanpa Henti", "Endless Mode")}</span>
-        <p style="margin:0">${T("Teruskan bertarung dengan 3 hati penuh. Raksasa datang tanpa henti dan masa semakin singkat. Berapa lama anda boleh bertahan?", "Keep fighting with 3 full hearts. Monsters keep coming and the clock gets shorter. How long can you last?")}</p>
-        <div class="row"><button class="btn cyan" id="endless">♾ ${T("Teruskan", "Continue")}</button><button class="btn alt" id="finish">${T("Tamat &amp; lihat papan markah", "End &amp; see the leaderboard")}</button></div>
-      </div>
-      <div class="ink" style="padding:16px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center">
-        <span class="tag">${T("Tanah TPATA", "TPATA Land")}</span>
-        <p style="margin:0">${T("Jelajah dunia modul MyINFRA, berbual dengan pegawai setiap modul dan kumpul 6 cop! Markah anda disimpan dahulu.", "Explore the world of MyINFRA modules, talk to each module's officer and collect 6 stamps! Your score is saved first.")}</p>
-        <div class="row"><button class="btn" id="tpata">🗺 ${T("Jelajah Tanah TPATA", "Explore TPATA Land")}</button></div>
+        <span class="tag">${T("Latihan selesai", "Training complete")}</span>
+        <p style="margin:0">${T("Anda sudah kenal asas MyINFRA. Seterusnya: Tanah TPATA, tempat setiap modul diajar dan raksasa sebenar menanti!", "You know the MyINFRA basics. Next: TPATA Land, where every module is taught and the real monsters wait!")}</p>
+        <div class="row"><button class="btn cyan" id="tpata">${T("Teruskan ›", "Continue ›")}</button></div>
+        <div class="row" style="gap:8px"><button class="smallbtn" id="endless">♾ ${T("Mod Tanpa Henti", "Endless Mode")}</button><button class="smallbtn" id="finish">${T("Tamat &amp; papan markah", "End &amp; leaderboard")}</button></div>
       </div>
     </section>`;
-  $("endless").onclick = () => { G.mode = "endless"; G.hp = G.maxHp; G.beaten = 0; G.runs = Math.max(G.runs, 1); nextFoe(); };
+  $("endless").onclick = () => { G.mode = "endless"; G.hp = G.maxHp; G.beaten = 0; G.pool = []; G.runs = Math.max(G.runs, 1); nextFoe(); };
   $("finish").onclick = scoreboard;
-  $("tpata").onclick = goTPATA;
-  $("endless").focus();
+  $("tpata").onclick = () => readyScene(won);
+  $("tpata").focus();
 }
 
 /* ---------- scoreboard ---------- */
@@ -1233,13 +1299,27 @@ function recordResult() {
   if (!G.sent) { G.sent = true; sendScore(); }
   return (G.recorded = entry);
 }
+// "you're ready" scene after the tutorial battle, then off to TPATA Land
+function readyScene(won) {
+  const lines = [
+    won ? ["g", "Hebat, {nama}! Latihan pertama anda berjaya. Anda sudah kenal asas MyINFRA.", "Great job, {nama}! Your first training is a success. You know the MyINFRA basics."]
+        : ["g", "Tidak mengapa, {nama}! Latihan tadi sudah memperkenalkan asas MyINFRA kepada anda.", "Don't worry, {nama}! That training has introduced you to the MyINFRA basics."],
+    ["p", "Jadi, apa yang seterusnya?", "So, what's next?"],
+    ["g", "<b>Tanah TPATA</b>! TPATA ialah Tatacara Pengurusan Aset Tak Alih Kerajaan, dan setiap bangunan di sana ialah satu modul.", "<b>TPATA Land</b>! TPATA is the Tatacara Pengurusan Aset Tak Alih Kerajaan, and every building there is one module."],
+    ["g", "Bual dengan pegawai setiap modul, dengar ringkasan mereka dan jawab soalan untuk mendapat <b>cop modul</b>.", "Talk to each module's officer, hear their summary and answer a question to earn the <b>module stamp</b>."],
+    ["p", "Dan raksasa salah urus aset?", "And the asset mismanagement monsters?"],
+    ["g", "Setiap cop akan memanggil keluar raksasa modul itu. Kalahkan kesemuanya… dan <b>bos terakhir</b> akan muncul!", "Every stamp calls out that module's monster. Beat them all… and the <b>final boss</b> will appear!"],
+    ["p", "Saya sudah bersedia!", "I'm ready!"]
+  ];
+  scene(lines, { tag: T("Anda sudah bersedia!", "You're ready!"), last: T("🗺 Ke Tanah TPATA ›", "🗺 To TPATA Land ›"), done: goTPATA });
+}
 function goTPATA() {
   recordResult();
   try { sessionStorage.setItem("tpata-player", JSON.stringify({ name: P.name, hero: P.hero, id: Date.now() })); } catch {}
   setTimeout(() => location.href = "tpata.html", 400);   // give the score a moment to send
 }
 async function scoreboard() {
-  clearInterval(tick);
+  clearInterval(tick); MUSIC.track("town");
   $app.className = "app";
   const entry = recordResult();
   const list = store.get(BOARD_KEY) || [];
@@ -1375,49 +1455,17 @@ let lastInput = Date.now();
 ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => lastInput = Date.now(), { passive: true }));
 setInterval(() => { if (G && Date.now() - lastInput > 120000 && !document.querySelector(".ans:not(:disabled)")) { P = null; title(); } }, 5000);
 
-/* ---------- music: the same chiptune theme as TPATA Land (WebAudio, no audio files).
-   Starts on the first tap/key (browser autoplay rule); on/off is shared with TPATA Land ("tpata-music"). ---------- */
-const MUSIC = { on: store.get("tpata-music") !== false, ac: null, out: null, timer: null, step: 0, next: 0 };
-const MEL = [76,0,79,0,81,79,76,0, 74,0,76,0,72,0,0,0, 76,0,79,0,84,81,79,0, 81,0,79,0,76,0,0,0,
-             77,0,81,0,84,81,77,0, 76,0,79,0,76,72,74,0, 72,0,74,76,79,0,76,74, 72,0,0,0,67,0,71,0];
-const ROOTS = [48, 43, 48, 41, 41, 48, 43, 48];                // C G C F F C G C
-const EIGHTH = 60 / 112 / 2;
-const midi = n => 440 * Math.pow(2, (n - 69) / 12);
-function blip(freq, t, dur, type, vol) {
-  const o = MUSIC.ac.createOscillator(), g = MUSIC.ac.createGain();
-  o.type = type; o.frequency.value = freq; o.connect(g); g.connect(MUSIC.out);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
-  o.start(t); o.stop(t + dur + .02);
-}
-function schedule() {
-  while (MUSIC.next < MUSIC.ac.currentTime + .15) {
-    const i = MUSIC.step % MEL.length, bar = Math.floor(i / 8), b = i % 8, root = ROOTS[bar];
-    if (MEL[i]) blip(midi(MEL[i]), MUSIC.next, EIGHTH * 1.7, "square", .045);
-    if (b % 2 === 0) blip(midi(root + [0, 12, 7, 12][b / 2]), MUSIC.next, EIGHTH * 1.6, "triangle", .11);
-    if (b === 2 || b === 6) blip(midi(root + 28), MUSIC.next, EIGHTH * .9, "square", .012);
-    MUSIC.next += EIGHTH; MUSIC.step++;
-  }
-}
-function startMusic() {
-  if (!MUSIC.on) return;
-  try {
-    if (!MUSIC.ac) { MUSIC.ac = new (window.AudioContext || window.webkitAudioContext)(); MUSIC.out = MUSIC.ac.createGain(); MUSIC.out.gain.value = .9; MUSIC.out.connect(MUSIC.ac.destination); }
-    MUSIC.ac.resume();
-    if (!MUSIC.timer) { MUSIC.next = MUSIC.ac.currentTime + .05; MUSIC.timer = setInterval(schedule, 30); }
-  } catch {}
-}
-function stopMusic() { clearInterval(MUSIC.timer); MUSIC.timer = null; if (MUSIC.ac) MUSIC.ac.suspend(); }
+/* ---------- music (music.js): town theme on menus / results / upgrades, battle theme while fighting ---------- */
 const muteBtn = document.createElement("button");
 muteBtn.className = "mute"; document.body.appendChild(muteBtn);
 function drawMute() {
   muteBtn.textContent = MUSIC.on ? "♪" : "♪̸"; muteBtn.classList.toggle("off", !MUSIC.on);
   muteBtn.title = muteBtn.ariaLabel = MUSIC.on ? T("Senyapkan muzik", "Mute music") : T("Hidupkan muzik", "Play music");
 }
-function setMusic(on) { MUSIC.on = on; store.set("tpata-music", on); on ? startMusic() : stopMusic(); drawMute(); }
-muteBtn.onclick = e => { e.stopPropagation(); setMusic(!MUSIC.on); };
+MUSIC.onchange = drawMute;
+muteBtn.onclick = e => { e.stopPropagation(); MUSIC.set(!MUSIC.on); };
 drawMute();
-["pointerdown", "keydown"].forEach(ev => addEventListener(ev, () => { drawMute(); if (MUSIC.on && !MUSIC.timer) startMusic(); }, { passive: true }));
-document.addEventListener("visibilitychange", () => { if (document.hidden) stopMusic(); else if (MUSIC.on && MUSIC.ac) startMusic(); });
+addEventListener("pointerdown", drawMute, { passive: true });
 
 title();
 </script>
