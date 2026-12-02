@@ -730,7 +730,7 @@ const PEEKERS = [
   ["jalan-retak", "l", 62, 1.5], ["bangunan-bocor", "r", 62, 0.9]
 ];
 function title() {
-  clearInterval(tick); G = null; MUSIC.track("town");
+  clearInterval(tick); G = null; P = null; MUSIC.track("town");   // a new player starts with an empty form (shared booth laptop)
   $app.className = "app";
   $app.innerHTML = `
     <div class="topbar"><img class="wordmark" src="assets/myinfra-wordmark.png" alt="MyINFRA"><div class="row" style="gap:10px"><div class="lang" role="group" aria-label="Bahasa / Language"><button data-l="ms" aria-pressed="${LANG === "ms"}">BM</button><button data-l="en" aria-pressed="${LANG === "en"}">EN</button></div><button class="smallbtn" id="fs">⛶ ${T("Skrin penuh", "Full screen")}</button></div></div>
@@ -842,6 +842,10 @@ function setup() {
     $("src-field").hidden = heard !== "Ya";
   });
   $("back").onclick = title;
+  if (P) {                                                 // came back from the hero pick: fill the form in again
+    $("f-name").value = disp(P.name); $("f-email").value = P.email || ""; $("f-dept").value = P.dept || "";
+    if (P.heard) { heard = P.heard; document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === heard)); $("src-field").hidden = heard !== "Ya"; $("f-src").value = P.source || ""; }
+  }
   $("f-name").focus();
   $("pf").onsubmit = e => {
     e.preventDefault();
@@ -851,7 +855,7 @@ function setup() {
     if (name.length < 2) return bad(T("Sila masukkan nama anda (sekurang-kurangnya 2 huruf).", "Please enter your name (at least 2 letters)."), $("f-name"));
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return bad(T("Format emel tidak sah. Contoh: nama@contoh.com", "Invalid email format. Example: name@example.com"), $("f-email"));
     if (!heard) return bad(T("Sila pilih Ya atau Tidak untuk soalan 'Pernah dengar'.", "Please choose Yes or No for 'Have you heard of MyINFRA'."));
-    name = uniqueName(name);
+    name = P && name === disp(P.name) ? P.name : uniqueName(name);   // same name as before: keep its tag, don't add another
     P = { name, email, heard, source: heard === "Ya" ? $("f-src").value : "", dept: $("f-dept").value.trim().slice(0, 80), hero: null };
     choose();
   };
@@ -880,7 +884,7 @@ function choose() {
             ${spr(id, "stand")}<b>${h.name}</b><span>${tx(h, "line")}</span>
           </button>`).join("")}
       </div>
-      <div class="row"><button class="btn cyan" id="start" disabled>${T("Ke Medan Tempur", "To Battle")} ›</button></div>
+      <div class="row"><button class="btn alt" id="pick-back">‹ ${T("Kembali", "Back")}</button><button class="btn cyan" id="start" disabled>${T("Ke Medan Tempur", "To Battle")} ›</button></div>
     </section>`;
   // hovering (or picking) a hero switches them into the battle stance
   const pose = (b, p) => { const im = b.querySelector("img.spr"); if (im.dataset.pose !== p) { im.dataset.pose = p; im.src = HEROES[b.dataset.h].img(p); } };
@@ -893,28 +897,32 @@ function choose() {
     $("start").disabled = false; $("start").focus();
   });
   $("start").onclick = () => P.heard === "Tidak" ? lore() : newGame();
+  $("pick-back").onclick = setup;                          // back to the sign-up form, with the answers kept
 }
 
 /* ---------- background story for players new to MyINFRA ---------- */
+/* told by the mascot the player did NOT pick ("g"); the player's hero ("p") answers at the end */
 const LORE = [
-  ["amy",   "Selamat datang! Oleh sebab {nama} belum kenal MyINFRA, biar kami ceritakan dahulu.",
-            "Welcome! Since {nama} doesn't know MyINFRA yet, let us tell you about it first."],
-  ["amyin", "MyINFRA ialah Sistem Pengurusan Fasiliti Bersepadu di bawah Kementerian Kerja Raya (KKR).",
+  ["g",   "Selamat datang! Oleh sebab {nama} belum kenal MyINFRA, biar saya ceritakan dahulu.",
+            "Welcome! Since {nama} doesn't know MyINFRA yet, let me tell you about it first."],
+  ["g",     "MyINFRA ialah Sistem Pengurusan Fasiliti Bersepadu di bawah Kementerian Kerja Raya (KKR).",
             "MyINFRA is the Sistem Pengurusan Fasiliti Bersepadu under Kementerian Kerja Raya (KKR), the Ministry of Works."],
-  ["amy",   "Ia membantu kerajaan mengurus aset tak alih secara berpusat dan sistematik. Buat masa ini, dua jenis aset: Bangunan dan Jalan.",
+  ["g",   "Ia membantu kerajaan mengurus aset tak alih secara berpusat dan sistematik. Buat masa ini, dua jenis aset: Bangunan dan Jalan.",
             "It helps the government manage immovable assets in a centralised, systematic way. For now, there are two asset types: Bangunan and Jalan."],
-  ["amyin", "Setiap aset didaftarkan dengan nombor DPA, iaitu Daftar Premis Aset, supaya mudah dikenal pasti dan dirujuk.",
+  ["g",     "Setiap aset didaftarkan dengan nombor DPA, iaitu Daftar Premis Aset, supaya mudah dikenal pasti dan dirujuk.",
             "Every asset is registered with a DPA number, Daftar Premis Aset, so it is easy to identify and refer to."],
-  ["amy",   "Kitaran hayat aset diurus melalui modul: PTRA – Penerimaan & Pendaftaran, OPA – Operasi & Penyenggaraan dan PNA – Penilaian.",
+  ["g",   "Kitaran hayat aset diurus melalui modul: PTRA – Penerimaan & Pendaftaran, OPA – Operasi & Penyenggaraan dan PNA – Penilaian.",
             "The asset life cycle is managed through modules: PTRA – Penerimaan & Pendaftaran, OPA – Operasi & Penyenggaraan and PNA – Penilaian."],
-  ["amyin", "Ada juga KWGN – Kewangan, PGSN – Pengurusan dan PKH – Pelupusan, Kehilangan & Hapus Kira untuk aset di hujung hayatnya.",
+  ["g",     "Ada juga KWGN – Kewangan, PGSN – Pengurusan dan PKH – Pelupusan, Kehilangan & Hapus Kira untuk aset di hujung hayatnya.",
             "There are also KWGN – Kewangan, PGSN – Pengurusan and PKH – Pelupusan, Kehilangan & Hapus Kira for assets at the end of their life."],
-  ["amy",   "Pengguna diberi akses mengikut peranan, dan maklumat aset mesti sentiasa dikemas kini supaya tepat.",
+  ["g",   "Pengguna diberi akses mengikut peranan, dan maklumat aset mesti sentiasa dikemas kini supaya tepat.",
             "Users get access according to their roles, and asset information must always be kept up to date so it stays accurate."],
-  ["amyin", "Tetapi bila aset tidak didaftar, tidak disenggara atau hilang tanpa laporan… lahirlah raksasa salah urus aset!",
+  ["g",     "Tetapi bila aset tidak didaftar, tidak disenggara atau hilang tanpa laporan… lahirlah raksasa salah urus aset!",
             "But when assets go unregistered, unmaintained or lost without a report… asset mismanagement monsters are born!"],
-  ["amy",   "Si Tak Berdaftar, Raja Salah Urus, Si Tak Beroperasi, Hantu Hilang Jejak… Hanya pengetahuan MyINFRA yang dapat mengalahkan mereka. Sedia, {nama}?",
-            "Si Tak Berdaftar, Raja Salah Urus, Si Tak Beroperasi, Hantu Hilang Jejak… Only MyINFRA knowledge can defeat them. Ready, {nama}?"]
+  ["g",   "Si Tak Berdaftar, Raja Salah Urus, Si Tak Beroperasi, Hantu Hilang Jejak… Hanya pengetahuan MyINFRA yang dapat mengalahkan mereka. Sedia, {nama}?",
+            "Si Tak Berdaftar, Raja Salah Urus, Si Tak Beroperasi, Hantu Hilang Jejak… Only MyINFRA knowledge can defeat them. Ready, {nama}?"],
+  ["p",     "Sedia! Jom kalahkan mereka!",
+            "Ready! Let's beat them!"]
 ];
 function lore() {
   scene(LORE, { tag: T("Kisah MyINFRA", "The MyINFRA Story"), last: T("Ke Medan Tempur ›", "To Battle ›"), done: newGame });
