@@ -95,20 +95,22 @@ body.talking .pad, body.talking .abtn, body.talking .joy { display: none; }
   .dlg { grid-template-columns: 1fr; } .dlg .face { display: none; } .opts { grid-template-columns: 1fr; }
 }
 /* monster fight (opens over the town) */
-.fight { z-index: 9; padding: 12px; }
-.fight .fbox { width: min(900px, 100%); max-height: calc(100dvh - 24px); overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; }
-.farena { position: relative; aspect-ratio: 16 / 7; min-height: 170px; border: 4px solid var(--ink); overflow: hidden;
+/* full screen: the arena takes all the height the question area leaves */
+.fight { z-index: 9; padding: 0; background: var(--ink); }
+.fight .fbox { width: 100vw; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 0; box-shadow: none; overflow: hidden; }
+.fight .fbox > :not(.farena) { width: min(1100px, 100%); align-self: center; flex: none; }
+.farena { position: relative; flex: 1 1 auto; min-height: 160px; border: 4px solid var(--ink); overflow: hidden;
   background: url(assets/arena-px.png) center / 100% 100%; image-rendering: pixelated; }
 .farena.bg-jalan { background-image: url(assets/bg-jalan.png); } .farena.bg-bangunan { background-image: url(assets/bg-bangunan.png); }
 .farena.boss { box-shadow: inset 0 0 0 999px rgba(120, 20, 40, .22); }
-.farena img { position: absolute; bottom: 6%; image-rendering: pixelated; }
+.farena img { position: absolute; bottom: 6%; image-rendering: pixelated; max-width: 48%; object-fit: contain; object-position: bottom; }
 .farena .fh { left: 4%; height: 62%; }
 .farena .ff { right: 6%; height: 56%; } .farena .ff.flip { transform: scaleX(-1); }
 .farena.boss .ff { height: 82%; right: 3%; filter: drop-shadow(0 0 6px #ff4d6d) drop-shadow(0 0 2px #fff); }
 .farena .ff.tint { filter: hue-rotate(-40deg) saturate(1.6) brightness(.8) drop-shadow(0 0 6px #ff4d6d); }
 .plate { position: absolute; top: 6px; padding: 4px 8px; background: #fff; border: 3px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); max-width: 46%; }
-.plate b { display: block; font-family: var(--pix); font-size: .5rem; line-height: 1.5; }
-.plate .hp { font-size: 1.05rem; line-height: 1; letter-spacing: 1px; word-break: break-all; }
+.plate b { display: block; font-family: var(--pix); font-size: clamp(.5rem, .3rem + .5vw, .8rem); line-height: 1.5; }
+.plate .hp { font-size: clamp(1.05rem, .8rem + .8vw, 1.8rem); line-height: 1; letter-spacing: 1px; word-break: break-all; }
 .plate.l { left: 6px; } .plate.r { right: 6px; text-align: right; }
 .hp i { font-style: normal; color: #e0483e; } .hp i.off { color: #c3cbd9; } .hp i.fix { color: #8cc63f; }
 .fmsg { font-size: clamp(1.2rem, 1rem + .6vw, 1.55rem); min-height: 2.2em; }
@@ -120,7 +122,21 @@ body.talking .pad, body.talking .abtn, body.talking .joy { display: none; }
 .fflash { position: fixed; inset: 0; z-index: 20; background: #fff; pointer-events: none; animation: fflash .6s steps(6) forwards; }
 @keyframes fflash { 0%, 33%, 66% { opacity: 1; } 16%, 50%, 83% { opacity: 0; } 100% { opacity: 0; } }
 .toast { position: fixed; left: 50%; top: 84px; transform: translateX(-50%); z-index: 7; padding: 10px 16px; font-family: var(--pix); font-size: .6rem; line-height: 1.6; text-align: center; max-width: 90vw; }
-@media (max-width: 600px) { .farena { aspect-ratio: 4 / 3; } .farena .fh { left: -6%; height: 50%; } .farena .ff { height: 44%; } .farena.boss .ff { height: 58%; right: -2%; }.plate b { font-size: .42rem; } .plate .hp { font-size: .9rem; } }
+@media (max-width: 600px) { .fight .fbox { padding: 8px; gap: 8px; } .farena .fh { left: -6%; height: 50%; } .farena .ff { height: 44%; } .farena.boss .ff { height: 58%; right: -2%; }.plate b { font-size: .42rem; } .plate .hp { font-size: .9rem; } }
+/* sign-up (only for players who open TPATA Land directly, without the battle) */
+.signup { z-index: 12; overflow: auto; align-items: start; }
+.signup .card { width: min(560px, 100%); align-items: stretch; text-align: left; margin: auto; }
+.signup .card h2 { text-align: center; }
+.field { display: flex; flex-direction: column; gap: 5px; font-size: 1.3rem; }
+.field small { color: var(--muted); }
+.field input, .field select { font: inherit; font-size: 1.3rem; padding: 6px 10px; border: 3px solid var(--ink); background: #fff; min-width: 0; }
+.field .lang { align-self: flex-start; }
+#su-heard button, #su-lang button { font-size: .6rem; padding: 10px 18px 9px; }
+.heroes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.heroes button { background: #fff; border: 4px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: var(--pix); font-size: .6rem; }
+.heroes button img { width: 100%; height: 110px; object-fit: cover; object-position: top; image-rendering: pixelated; }
+.heroes button[aria-pressed="true"] { background: #dff6fa; outline: 3px solid var(--cyan); }
+.su-note { margin: 0; font-size: 1.15rem; color: var(--muted); } .su-note.bad { color: var(--red); }
 .set { width: min(520px, 100%); align-items: stretch; text-align: left; }
 .srow { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 3px dashed #c3cbd9; font-size: 1.35rem; }
 .srow .lang button { font-size: .55rem; padding: 9px 10px 8px; white-space: nowrap; }
@@ -181,6 +197,13 @@ const qsHero = new URLSearchParams(location.search).get("hero"); if (qsHero === 
 const disp = n => String(n || "").replace(/\s#\d{4}$/, "");
 let GUIDE = PLAYER.hero === "amy" ? "amyin" : "amy";        // the other mascot welcomes you (and can swap places with you)
 const HERO_NAME = { amy: "AMy", amyin: "AMyIN" };
+const GOOGLE = {
+  formUrl: "https://docs.google.com/forms/d/e/1FAIpQLSfEZnKPbtAoPNIdjh4xrXM2IX6osZ8hpKHuMygAUMtTESSHEQ/formResponse",
+  fields: { name: "entry.754652057", score: "entry.784871634", correct: "entry.1033911577",
+            device: "entry.1655919683", event: "entry.799767730", email: "entry.1218792969",
+            heard: "entry.1837552198", source: "entry.1191455934", dept: "entry.1601937594" },
+  event: "Roadshow MyINFRA 2026 · TPATA"     // sign-ups made in TPATA Land (no score), kept apart from the quiz / RPG boards
+};
 
 /* Module buildings. Text sticks to what the MyINFRA question bank already says; module names stay
    exactly "ACR – Malay name" in both languages. q = index into QBANK / QBANK_EN (same order). */
@@ -550,32 +573,51 @@ function updateLife() {
     LIFE.flies.push({ hx: tx * TS + 8, hy: ty * TS + 6, x: tx * TS + 8, y: ty * TS + 6, ph: Math.random() * 6.28, col: FLY_COLS[Math.floor(Math.random() * FLY_COLS.length)], flee: 0, life: 20 + Math.random() * 20 });
   }
   LIFE.flies.forEach(f => {
-    f.life -= dt; f.ph += dt * 2.2;
-    if (!f.flee && Math.hypot(f.x - me.x, f.y - 10 - me.y) < 18) { f.flee = 1; f.fx = Math.sign(f.x - me.x || 1); }
-    if (f.flee) { f.x += f.fx * 30 * dt; f.y -= 22 * dt; f.life = Math.min(f.life, 3); }
-    else { f.x = f.hx + Math.cos(f.ph) * 9 + Math.sin(f.ph * 2.3) * 3; f.y = f.hy - 6 + Math.sin(f.ph * 1.7) * 5; }
-    const sx = Math.round((f.x - camX) * Z), sy = Math.round((f.y - camY) * Z), u = Math.max(2, Math.round(Z * 1.2)), open = Math.sin(now / 70 + f.ph * 9) > 0;
-    ctx.fillStyle = "rgba(27,37,82,.18)"; ctx.fillRect(sx - u, Math.round((f.hy + 6 - camY) * Z), u * 2, u);   // tiny ground shadow
-    ctx.fillStyle = f.col[1]; ctx.fillRect(sx, sy - u, u, u * 3);                                                // body
+    f.ph += dt * 2.2;
+    // walk near a butterfly and it takes off to another flower bed, away from you
+    const near = Math.hypot(f.x - me.x, f.y - (me.y - 10)) < 30;
+    if (near && f.mode !== "flee") {
+      const far = flowerSpots().filter(([x, y]) => Math.hypot(x * TS + 8 - me.x, y * TS + 6 - me.y) > 70 && Math.hypot(x * TS + 8 - f.x, y * TS + 6 - f.y) < 160);
+      const t = far.length ? far[Math.floor(Math.random() * far.length)] : null;
+      f.mode = "flee"; f.away = Math.atan2(f.y - me.y, f.x - me.x); f.burst = .6;            // first a quick dart straight away from you…
+      if (t) { f.hx = t[0] * TS + 8; f.hy = t[1] * TS + 6; } else f.life = 0;               // …then off to a new flower (or gone)
+    }
+    if (f.mode === "flee") {
+      if (f.burst > 0) { f.burst -= dt; f.x += Math.cos(f.away) * 70 * dt; f.y += Math.sin(f.away) * 70 * dt - 20 * dt; }
+      else {
+        const dx = f.hx - f.x, dy = f.hy - 6 - f.y, d = Math.hypot(dx, dy);
+        if (d < 3) { f.mode = null; f.ph = 0; }
+        else { f.x += dx / d * 45 * dt + Math.sin(f.ph * 6) * 18 * dt; f.y += dy / d * 45 * dt + Math.cos(f.ph * 5) * 14 * dt; }
+      }
+    } else { f.life -= dt; f.x = f.hx + Math.cos(f.ph) * 9 + Math.sin(f.ph * 2.3) * 3; f.y = f.hy - 6 + Math.sin(f.ph * 1.7) * 5; }
+    const sx = Math.round((f.x - camX) * Z), sy = Math.round((f.y - camY) * Z), u = Math.max(2, Math.round(Z * 1.2)), open = Math.sin(now / (f.mode === "flee" ? 35 : 70) + f.ph * 9) > 0;
+    ctx.fillStyle = "rgba(27,37,82,.18)"; ctx.fillRect(sx - u, sy + 10 * Z, u * 2, u);           // tiny shadow just below
+    ctx.fillStyle = f.col[1]; ctx.fillRect(sx, sy - u, u, u * 3);                                // body
     ctx.fillStyle = f.col[0];
     if (open) { ctx.fillRect(sx - u * 2, sy - u * 2, u * 2, u * 2); ctx.fillRect(sx + u, sy - u * 2, u * 2, u * 2); ctx.fillRect(sx - u, sy, u, u); ctx.fillRect(sx + u, sy, u, u); }
     else { ctx.fillRect(sx - u, sy - u * 2, u, u * 2); ctx.fillRect(sx + u, sy - u * 2, u, u * 2); }
   });
-  // birds: every 8-16 s a little V-flock crosses the screen, with shadows far below
+  // birds high overhead: only their soft shadows glide across the ground, every 8-16 s, in a loose V
   if (now > LIFE.nextFlock) {
     LIFE.nextFlock = now + 8000 + Math.random() * 8000;
-    const dir = Math.random() < .5 ? 1 : -1, y = camY + vh * (.15 + Math.random() * .5), n = 3 + Math.floor(Math.random() * 3);
-    for (let i = 0; i < n; i++) LIFE.birds.push({ x: dir > 0 ? camX - 20 - i * 9 : camX + vw + 20 + i * 9, y: y + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 6, v: dir * (55 + Math.random() * 6), ph: Math.random() * 6 });
+    const dir = Math.random() < .5 ? 1 : -1, y = camY + vh * (.2 + Math.random() * .6), n = 3 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) LIFE.birds.push({ x: dir > 0 ? camX - 40 - i * 22 : camX + vw + 40 + i * 22, y: y + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 16, v: dir * (42 + Math.random() * 4), ph: Math.random() * 6, dir });
   }
-  LIFE.birds = LIFE.birds.filter(b => b.x > camX - 80 && b.x < camX + vw + 80);
+  LIFE.birds = LIFE.birds.filter(b => b.x > camX - 100 && b.x < camX + vw + 100);
+  // wing-beat frames seen from below (cells, flying right): wings level → raised (short span) → level → swept down and back
+  const BODY = [[0,0],[1,0],[2,0],[-1,0],[-2,0]];
+  const WING = [
+    [[0,-1],[0,1],[0,-2],[0,2],[-1,-3],[-1,3],[-1,-4],[-1,4],[-2,-5],[-2,5]],   // level, full span
+    [[0,-1],[0,1],[1,-2],[1,2],[1,-3],[1,3]],                                    // up: tips forward, short shadow
+    [[0,-1],[0,1],[0,-2],[0,2],[-1,-3],[-1,3],[-1,-4],[-1,4],[-2,-5],[-2,5]],   // level again
+    [[-1,-1],[-1,1],[-2,-2],[-2,2],[-3,-3],[-3,3],[-4,-3],[-4,3]]               // down stroke: swept back
+  ];
+  ctx.fillStyle = "rgba(27,37,82,.24)";
   LIFE.birds.forEach(b => {
-    b.x += b.v * dt; b.y += Math.sin(now / 400 + b.ph) * 4 * dt;
-    const sx = Math.round((b.x - camX) * Z), sy = Math.round((b.y - camY) * Z), u = Math.max(2, Math.round(Z)), up = Math.sin(now / 90 + b.ph) > 0;
-    ctx.fillStyle = "rgba(27,37,82,.15)"; ctx.fillRect(sx - u * 2, sy + 30 * Z, u * 4, u);                      // shadow on the ground
-    ctx.fillStyle = "#1b2552";
-    ctx.fillRect(sx - u, sy, u * 2, u);
-    if (up) { ctx.fillRect(sx - u * 3, sy - u, u * 2, u); ctx.fillRect(sx + u, sy - u, u * 2, u); ctx.fillRect(sx - u * 4, sy - u * 2, u, u); ctx.fillRect(sx + u * 3, sy - u * 2, u, u); }
-    else { ctx.fillRect(sx - u * 3, sy + u, u * 2, u); ctx.fillRect(sx + u, sy + u, u * 2, u); }
+    b.x += b.v * dt; b.y += Math.sin(now / 900 + b.ph) * 3 * dt;
+    const u = Math.max(3, Math.round(Z * 2.2)), sx = Math.round((b.x - camX) * Z), sy = Math.round((b.y - camY) * Z);
+    const k = Math.floor(now / 110 + b.ph * 3) % 4;                               // keeps flapping; each bird slightly out of step
+    [...BODY, ...WING[k]].forEach(([cx, cy]) => ctx.fillRect(sx + cx * u * b.dir - u / 2, sy + cy * u - u / 2, u, u));
   });
 }
 /* Ponds glisten: on every visible water tile, light glints drift slowly sideways and little
@@ -725,6 +767,7 @@ const blocked = (x, y) => {
 const keys = new Set();
 const KEYMAP = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right" };
 addEventListener("keydown", e => {
+  if (document.querySelector(".signup") || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;   // typing in the sign-up form
   if (F) return fightKey(e);
   if (KEYMAP[e.code]) { keys.add(KEYMAP[e.code]); e.preventDefault(); }
   if (["Enter", "Space", "KeyE"].includes(e.code)) { e.preventDefault(); act(); }
@@ -1094,6 +1137,70 @@ function bossCard() {
   c.querySelector("#boss-back").onclick = leave; c.querySelector("#boss-stay").onclick = () => c.remove();
 }
 
+/* Sign-up for players who open TPATA Land directly (from the battle, the name is already known).
+   Same questions as the battle's "Daftar Wira"; values go to the Sheet in BM whatever the language. */
+function signup(done) {
+  const srcOpts = [["Taklimat / latihan", "Briefing / training"], ["Rakan sekerja", "Colleague"], ["Emel / pekeliling rasmi", "Email / official circular"], ["Media sosial", "Social media"],
+                   ["Laman web KKR / JKR", "KKR / JKR website"], ["Roadshow / pameran", "Roadshow / exhibition"], ["Lain-lain", "Other"]];
+  const c = document.createElement("div"); c.className = "cover signup";
+  let heard = "", hero = PLAYER.hero === "amy" ? "amy" : "amyin";
+  const draw = () => {
+    const keep = c.querySelector("form") ? { n: $("su-name").value, e: $("su-email").value, d: $("su-dept").value, s: $("su-src").value } : null;
+    c.innerHTML = `<div class="card ink">
+      <h2>${T("Selamat datang ke Tanah TPATA!", "Welcome to TPATA Land!")}</h2>
+      <div class="lang" id="su-lang" style="align-self:center"><button data-l="ms" aria-pressed="${LANG === "ms"}">BM</button><button data-l="en" aria-pressed="${LANG === "en"}">EN</button></div>
+      <form id="su-form" novalidate style="display:flex;flex-direction:column;gap:12px">
+        <div class="field"><label for="su-name">${T("Nama", "Name")}</label><input id="su-name" maxlength="18" autocomplete="given-name" placeholder="${T("Nama anda", "Your name")}"></div>
+        <div class="field"><label for="su-email">${T("Emel", "Email")} <small>${T("(pilihan · untuk penjanaan sijil sahaja)", "(optional · only for generating your certificate)")}</small></label>
+          <input id="su-email" type="email" inputmode="email" maxlength="80" autocomplete="email" placeholder="${T("nama@contoh.com", "name@example.com")}"></div>
+        <div class="field"><label>${T("Pernah dengar tentang MyINFRA sebelum ini?", "Have you heard of MyINFRA before?")}</label>
+          <div class="lang" id="su-heard"><button type="button" data-v="Ya" aria-pressed="${heard === "Ya"}">${T("Ya", "Yes")}</button><button type="button" data-v="Tidak" aria-pressed="${heard === "Tidak"}">${T("Tidak", "No")}</button></div></div>
+        <div class="field" id="su-src-f" ${heard === "Ya" ? "" : "hidden"}><label for="su-src">${T("Dari mana?", "Where from?")} <small>${T("(pilihan)", "(optional)")}</small></label>
+          <select id="su-src"><option value="">${T("— Pilih —", "— Choose —")}</option>${srcOpts.map(([ms, en]) => `<option value="${esc(ms)}">${esc(T(ms, en))}</option>`).join("")}</select></div>
+        <div class="field"><label for="su-dept">${T("Jabatan", "Department")} <small>${T("(pilihan)", "(optional)")}</small></label>
+          <input id="su-dept" maxlength="80" autocomplete="organization" placeholder="${T("cth. JKR Daerah Seremban", "e.g. JKR Daerah Seremban")}"></div>
+        <div class="field"><label>${T("Pilih wira anda", "Choose your hero")}</label>
+          <div class="heroes">${["amyin", "amy"].map(h => `<button type="button" data-h="${h}" aria-pressed="${h === hero}"><img src="assets/sprites/${h}-stand-0.png" alt=""><span>${HERO_NAME[h]}</span></button>`).join("")}</div></div>
+        <p class="su-note" id="su-note">${T("Maklumat ini membantu kami menambah baik latihan MyINFRA.", "This information helps us improve MyINFRA training.")}</p>
+        <button class="btn cyan" type="submit">${T("Mula menjelajah ›", "Start exploring ›")}</button>
+      </form></div>`;
+    if (keep) { $("su-name").value = keep.n; $("su-email").value = keep.e; $("su-dept").value = keep.d; $("su-src").value = keep.s; }
+    c.querySelectorAll("#su-lang button").forEach(b => b.onclick = () => { LANG = b.dataset.l; store.set("myinfra-lang", LANG); drawHUD(); draw(); });
+    c.querySelectorAll("#su-heard button").forEach(b => b.onclick = () => { heard = b.dataset.v; c.querySelectorAll("#su-heard button").forEach(x => x.setAttribute("aria-pressed", x === b)); $("su-src-f").hidden = heard !== "Ya"; });
+    c.querySelectorAll(".heroes button").forEach(b => b.onclick = () => { hero = b.dataset.h; c.querySelectorAll(".heroes button").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+    $("su-form").onsubmit = e => {
+      e.preventDefault();
+      const note = $("su-note"), bad = (m, el) => { note.textContent = m; note.classList.add("bad"); el && el.focus(); };
+      let name = $("su-name").value.trim().replace(/\s+/g, " ").slice(0, 18);
+      const email = $("su-email").value.trim();
+      if (name.length < 2) return bad(T("Sila masukkan nama anda (sekurang-kurangnya 2 huruf).", "Please enter your name (at least 2 letters)."), $("su-name"));
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return bad(T("Format emel tidak sah. Contoh: nama@contoh.com", "Invalid email format. Example: name@example.com"), $("su-email"));
+      if (!heard) return bad(T("Sila pilih Ya atau Tidak untuk soalan 'Pernah dengar'.", "Please choose Yes or No for 'Have you heard of MyINFRA'."));
+      // same device name list as the battle: a repeated name gets a hidden " #1234" tag so it stays unique in the Sheet
+      const used = store.get("myinfra-rpg-names") || [], k = x => x.toLowerCase(); let out = name;
+      for (let i = 0; i < 50 && used.includes(k(out)); i++) out = `${name} #${1000 + Math.floor(Math.random() * 9000)}`;
+      used.push(k(out)); store.set("myinfra-rpg-names", used.slice(-3000));
+      const info = { name: out, email, heard, source: heard === "Ya" ? $("su-src").value : "", dept: $("su-dept").value.trim().slice(0, 80) };
+      sendSignup(info, hero);
+      done({ name: out, hero, id: Date.now() });
+    };
+    setTimeout(() => $("su-name") && !keep && $("su-name").focus(), 50);
+  };
+  document.body.appendChild(c); draw();
+}
+function sendSignup(info, hero) {
+  if (!GOOGLE.formUrl) return;
+  const f = GOOGLE.fields, b = new URLSearchParams();
+  b.append(f.name, info.name);
+  b.append(f.device, (matchMedia("(max-width: 900px) and (pointer: coarse)").matches ? "telefon" : "laptop") + " · Tanah TPATA · " + HERO_NAME[hero] + (LANG === "en" ? " · EN" : ""));
+  b.append(f.event, GOOGLE.event);
+  if (info.email) b.append(f.email, info.email);
+  if (info.heard) b.append(f.heard, info.heard);
+  if (info.source) b.append(f.source, info.source);
+  if (info.dept) b.append(f.dept, info.dept);
+  try { fetch(GOOGLE.formUrl, { method: "POST", mode: "no-cors", body: b }); } catch {}
+}
+
 function finishCard() {
   const c = document.createElement("div"); c.className = "cover";
   c.innerHTML = `<div class="card ink">
@@ -1287,6 +1394,11 @@ function loop(t) { const dt = Math.min(50, t - last || 16); last = t; anim = t; 
   MODS.forEach(m => NPC_ART[m.id] = dyeNPC(m));
   paintWorld();
   requestAnimationFrame(loop);
+  // opened directly (no player from the battle, and no ?hero= test link): sign up first, then start fresh as that player
+  if (!PLAYER.name && !qsHero) return signup(p => {
+    try { sessionStorage.setItem("tpata-player", JSON.stringify(p)); } catch {}
+    setTimeout(() => location.reload(), 350);            // give the sign-up a moment to send
+  });
   // the guide greets you straight away on the first visit
   if (!stamps.size) setTimeout(() => startTalk(NPCS.find(n => n.kind === "guide")), 400);
 })();
