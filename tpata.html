@@ -117,6 +117,7 @@ body.talking .pad, body.talking .abtn, body.talking .joy { display: none; }
 .fmsg b { font-weight: 400; color: var(--cyan-ink); } .fmsg .muted { color: var(--muted); }
 .fbtns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .fbtns .btn { min-width: 9em; }
+.fmsg .combo { display: block; margin-bottom: 2px; color: #b05a00; font-family: var(--pix); font-size: .6rem; }
 .fnext { display: block; margin-top: 6px; padding: 4px 10px; background: #fff7d1; border: 3px dashed #d9b84a; font-size: .92em; }
 .ftimer { position: relative; height: 22px; border: 3px solid var(--ink); background: #fff; margin-bottom: 8px; overflow: hidden; }
 .ftimer .cz { position: absolute; left: 0; top: 0; bottom: 0; background: #fff0a8; }
@@ -135,8 +136,35 @@ body.talking .pad, body.talking .abtn, body.talking .joy { display: none; }
 .shake { animation: hitshake .3s steps(4); }
 .fflash { position: fixed; inset: 0; z-index: 20; background: #fff; pointer-events: none; animation: fflash .6s steps(6) forwards; }
 @keyframes fflash { 0%, 33%, 66% { opacity: 1; } 16%, 50%, 83% { opacity: 0; } 100% { opacity: 0; } }
+/* boss finale */
+.farena.quake { animation: quake .1s steps(2) infinite; }
+@keyframes quake { 0% { translate: -5px 3px; } 50% { translate: 5px -3px; } 100% { translate: -3px -4px; } }
+.boom { position: absolute; width: 70px; height: 70px; margin: -35px 0 0 -35px; pointer-events: none; z-index: 3;
+  background: radial-gradient(circle, #fff 0 16%, #ffe066 17% 36%, #ff8c1a 37% 56%, #e0483e 57% 70%, transparent 71%); animation: boomfx .5s steps(5) forwards; }
+.boom.big { width: 130px; height: 130px; margin: -65px 0 0 -65px; }
+@keyframes boomfx { 0% { transform: scale(.15); opacity: 1; } 60% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
+.farena .ff.vanish { transition: opacity .6s steps(6), transform .6s steps(6); opacity: 0; transform: scale(1.4) translateY(10%); }
+.whiteout { position: fixed; inset: 0; z-index: 30; background: #fff; pointer-events: none; animation: whiteout 1.4s ease-out forwards; }
+@keyframes whiteout { 0% { opacity: 0; } 8% { opacity: 1; } 35% { opacity: 1; } 100% { opacity: 0; } }
+.confetto { position: absolute; top: -12px; width: 8px; height: 12px; z-index: 4; pointer-events: none; animation: confall 2.4s linear forwards; }
+.cover > .confetto { position: fixed; }
+@keyframes confall { to { transform: translate(var(--dx), 110vh) rotate(var(--rot)); } }
 .toast { position: fixed; left: 50%; top: 84px; transform: translateX(-50%); z-index: 7; padding: 10px 16px; font-family: var(--pix); font-size: .6rem; line-height: 1.6; text-align: center; max-width: 90vw; }
 @media (max-width: 600px) { .fight .fbox { padding: 8px; gap: 8px; } .farena .fh { left: -6%; height: 50%; } .farena .ff { height: 44%; } .farena.boss .ff { height: 58%; right: -2%; }.plate b { font-size: .42rem; } .plate .hp { font-size: .9rem; } }
+/* loading screen between battle.html and the town */
+.loading { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
+  background: repeating-linear-gradient(0deg, #1b2552 0 3px, #202c5e 3px 6px); color: #fff; transition: opacity .5s; }
+.loading.out { opacity: 0; pointer-events: none; }
+.ld-box { width: min(560px, 100%); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.ld-title { font-family: var(--pix); font-size: clamp(1.1rem, .8rem + 2vw, 2rem); color: var(--yellow); text-shadow: 4px 4px 0 #0b1233; }
+.ld-walk { width: 100%; height: 110px; position: relative; overflow: hidden; border-bottom: 4px dashed rgba(255,255,255,.35); }
+.ld-walk img { position: absolute; bottom: 0; left: 0; height: 100px; image-rendering: pixelated; animation: ldwalk 4s linear infinite; }
+@keyframes ldwalk { from { translate: -20% 0; } to { translate: 520% 0; } }
+.ld-bar { width: 100%; height: 26px; border: 4px solid #fff; background: #0b1233; padding: 3px; }
+.ld-bar i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--cyan) 0 14px, #7fe3f3 14px 18px); transition: width .2s steps(4); }
+.ld-pct { font-family: var(--pix); font-size: .7rem; }
+.ld-tip { margin: 0; font-size: 1.35rem; min-height: 3em; color: #dfe7ff; }
+.ld-tip b { color: var(--yellow); font-weight: 400; }
 /* sign-up (only for players who open TPATA Land directly, without the battle) */
 .signup { z-index: 12; overflow: auto; align-items: start; }
 .signup .card { width: min(560px, 100%); align-items: stretch; text-align: left; margin: auto; }
@@ -159,6 +187,15 @@ body.talking .pad, body.talking .abtn, body.talking .joy { display: none; }
 .set .row { margin-top: 6px; }
 </style>
 
+<div class="loading" id="loading">
+  <div class="ld-box">
+    <div class="ld-title">Tanah TPATA</div>
+    <div class="ld-walk"><img id="ld-hero" alt=""></div>
+    <div class="ld-bar"><i id="ld-fill"></i></div>
+    <div class="ld-pct" id="ld-pct">0%</div>
+    <p class="ld-tip" id="ld-tip"></p>
+  </div>
+</div>
 <canvas id="world"></canvas>
 <div class="hud">
   <div class="place ink" id="place"></div>
@@ -216,8 +253,15 @@ const GOOGLE = {
   fields: { name: "entry.754652057", score: "entry.784871634", correct: "entry.1033911577",
             device: "entry.1655919683", event: "entry.799767730", email: "entry.1218792969",
             heard: "entry.1837552198", source: "entry.1191455934", dept: "entry.1601937594" },
-  event: "Roadshow MyINFRA 2026 · TPATA"     // sign-ups made in TPATA Land (no score), kept apart from the quiz / RPG boards
+  event: "Roadshow MyINFRA 2026 · TPATA",    // sign-ups made in TPATA Land (no score), kept apart from the quiz / RPG boards
+  scoreEvent: "Roadshow MyINFRA 2026 · RPG"  // the adventure total (battle + TPATA points) goes to the battle's RPG board
 };
+/* Points in TPATA Land, same as battle.html: 100 per right answer, 200 for a KRITIKAL, with a combo for criticals in a row.
+   The battle score carried over from battle.html is the starting total. Sent ONCE: when the boss falls, when you leave, or when the page is closed. */
+const PTS = { right: 100, crit: 200 };
+// critical hits in a row build a combo: 2nd = x1.25, 3rd+ = x1.5. Max 300 per answer, because the leaderboard hides
+// any row above 300 points per correct answer (so there are no monster / boss bonus points either).
+const comboMult = n => n >= 3 ? 1.5 : n === 2 ? 1.25 : 1;
 
 /* Module buildings. Text sticks to what the MyINFRA question bank already says; module names stay
    exactly "ACR – Malay name" in both languages. q = index into QBANK / QBANK_EN (same order). */
@@ -446,6 +490,30 @@ const TOWN_IMG = ["grass-0", "grass-1", "grass-2", "grass-flower", "path", "wate
 // measured white signboard [x, y, w, h] on each building image
 const TOWN = { ppa: { sign: [117, 174, 130, 43] }, opa: { sign: [116, 176, 132, 44] }, pna: { sign: [117, 177, 131, 43] },
                ppun: { sign: [117, 175, 130, 43] }, pkh: { sign: [117, 176, 130, 43] } };
+// loading screen: walking hero, progress, a tip every few seconds
+const LOADING = { done: 0, total: 1, t0: performance.now() };
+(function loadingScreen() {
+  const dir = "right", h = PLAYER.hero === "amy" ? "amy" : "amyin", im = $("ld-hero"); let f = 0;
+  LOADING.walk = setInterval(() => { im.src = `assets/sprites/${h}-tw-${dir}-${f = (f + 1) % 4}.png`; }, 160); im.src = `assets/sprites/${h}-tw-${dir}-0.png`;
+  const tips = [T("<b>TPATA</b> = Tatacara Pengurusan Aset Tak Alih Kerajaan.", "<b>TPATA</b> = Tatacara Pengurusan Aset Tak Alih Kerajaan."),
+    T("Bual dengan pegawai setiap modul untuk mendapat <b>cop</b>.", "Talk to each module's officer to earn a <b>stamp</b>."),
+    T("Setiap cop memanggil keluar <b>raksasa</b> modul itu!", "Every stamp calls out that module's <b>monster</b>!"),
+    T("Jawab dalam 5 saat pertama untuk serangan <b>KRITIKAL ⚡</b>.", "Answer in the first 5 seconds for a <b>CRITICAL ⚡</b> hit."),
+    T("Kalahkan kesemua raksasa… dan <b>bos terakhir</b> akan muncul.", "Beat every monster… and the <b>final boss</b> will appear.")];
+  let k = 0; const tip = () => { $("ld-tip").innerHTML = "💡 " + tips[k++ % tips.length]; }; tip(); LOADING.tips = setInterval(tip, 2600);
+  document.querySelector("#loading .ld-title").textContent = T("Menuju ke Tanah TPATA…", "Heading to TPATA Land…");
+})();
+function loadingProgress() {
+  const p = Math.round(LOADING.done / LOADING.total * 100);
+  $("ld-fill").style.width = p + "%"; $("ld-pct").textContent = p + "%";
+}
+async function hideLoading() {
+  const wait = 1600 - (performance.now() - LOADING.t0);        // stay up long enough to read, even when everything is cached
+  if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  $("ld-fill").style.width = "100%"; $("ld-pct").textContent = "100%";
+  await new Promise(r => setTimeout(r, 250));
+  $("loading").classList.add("out"); setTimeout(() => { $("loading").remove(); clearInterval(LOADING.walk); clearInterval(LOADING.tips); }, 600);
+}
 async function loadArt() {
   const jobs = [];
   for (const id of ["amy", "amyin"]) for (const [dir, [r, n]] of Object.entries(ROW)) for (let f = 0; f < n; f++) {
@@ -458,6 +526,7 @@ async function loadArt() {
   for (const m of MODS) for (let f = 0; f < 6; f++) jobs.push(loadImg(`assets/npc/${m.id}-${f}.png`).then(i => IMG[`npc-${m.id}-${f}`] = i));
   for (const m of MONS) for (const f of [0, 1, 3]) jobs.push(loadImg(`assets/monsters/${m.id}-${f}.png`).then(i => IMG[`mon-${m.id}-${f}`] = i));
   for (const f of [0, 1, 3]) jobs.push(loadImg(`assets/monsters/boss-${f}.png`).then(i => { if (i) { IMG["mon-boss-" + f] = i; BOSS.art = true; } }));
+  LOADING.total = jobs.length; jobs.forEach(j => j.then(() => { LOADING.done++; loadingProgress(); }));
   await Promise.all(jobs);
 }
 // officers = mascot frames with the shirt dyed in the module colour (so each building has its own officer)
@@ -747,10 +816,45 @@ const allMonsBeaten = () => MONS.every(m => beaten.has(m.id));
 // the boss stands on the plaza south of the fountain once every monster is beaten
 function spawnBoss(announce) {
   if (beaten.has("boss") || ROAM.some(o => o.m.boss)) return;
-  ROAM.push({ kind: "mon", m: BOSS, x: 23 * TS, y: 18 * TS + 4, tx: null, ty: null, wait: 1e9, face: -1, fade: 0 });
-  if (announce) toast(T("⚠ Semua raksasa tewas… tetapi <b>Gergasi Aset Terbiar</b> muncul di plaza air pancut!", "⚠ Every monster is beaten… but <b>Gergasi Aset Terbiar</b> has appeared at the fountain plaza!"), 6000);
+  const o = { kind: "mon", m: BOSS, x: 23 * TS, y: 18 * TS + 4, tx: null, ty: null, wait: 1e9, face: -1, fade: 0 };
+  ROAM.push(o);
+  if (announce) {
+    // the boss crashes down from the sky onto the plaza: rumble first, camera swings over, then a ground-shaking landing
+    o.drop = anim + 700; camFocus = { x: o.x, y: o.y - 20, until: anim + 3400 };
+    shake(800, 4); boom(false);
+    toast(T("⚠ Semua raksasa tewas… tetapi <b>Gergasi Aset Terbiar</b> muncul di plaza air pancut!", "⚠ Every monster is beaten… but <b>Gergasi Aset Terbiar</b> has appeared at the fountain plaza!"), 6000);
+  }
 }
 if (allMonsBeaten()) spawnBoss(false);
+/* screen shake (the world canvas, plus the fight box when it is open) and a WebAudio boom */
+const SHAKE = { until: 0, mag: 0, len: 1 };
+function shake(ms, mag) { SHAKE.until = performance.now() + ms; SHAKE.len = ms; SHAKE.mag = mag; }
+function applyShake(now) {
+  const left = SHAKE.until - now, el = [cv, document.querySelector(".fight .fbox")];
+  if (left <= 0) { el.forEach(e => e && (e.style.translate = "")); return; }
+  const k = SHAKE.mag * (left / SHAKE.len), x = Math.round((Math.random() * 2 - 1) * k), y = Math.round((Math.random() * 2 - 1) * k);
+  el.forEach(e => e && (e.style.translate = `${x}px ${y}px`));
+}
+function boom(big) {
+  try {
+    if (!MUSIC.on) return;
+    const ac = MUSIC.ctx(); ac.resume();
+    const t = ac.currentTime, g = ac.createGain(); g.connect(ac.destination);
+    g.gain.setValueAtTime(big ? .7 : .35, t); g.gain.exponentialRampToValueAtTime(.001, t + (big ? 1.4 : .45));
+    const n = ac.sampleRate, buf = ac.createBuffer(1, n, n), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = ac.createBufferSource(), lp = ac.createBiquadFilter(); src.buffer = buf; lp.type = "lowpass"; lp.frequency.setValueAtTime(big ? 900 : 1600, t); lp.frequency.exponentialRampToValueAtTime(120, t + (big ? 1.2 : .4));
+    src.connect(lp); lp.connect(g); src.start(t); src.stop(t + 1.5);
+    const o = ac.createOscillator(); o.type = "sine"; o.frequency.setValueAtTime(big ? 90 : 140, t); o.frequency.exponentialRampToValueAtTime(30, t + (big ? 1 : .35)); o.connect(g); o.start(t); o.stop(t + 1.2);
+  } catch {}
+}
+function fanfare() {
+  try {
+    if (!MUSIC.on || !MUSIC.ac || !MUSIC.out) return;
+    const t = MUSIC.ac.currentTime + .05, N = [72, 76, 79, 84, 79, 84, 88];
+    N.forEach((n, i) => MUSIC.blip(440 * Math.pow(2, (n - 69) / 12), t + i * .14 + (i > 3 ? .1 : 0), i === N.length - 1 ? .9 : .2, "square", .07));
+  } catch {}
+}
+let camFocus = null;                                        // briefly point the camera at something (the boss landing)
 function toast(html, ms) { const t = $("toast"); t.innerHTML = html; t.hidden = false; clearTimeout(toast.tm); toast.tm = setTimeout(() => t.hidden = true, ms || 3500); }
 function roam(o, dt) {
   if (o.fade) { o.fade += dt; return; }
@@ -778,6 +882,23 @@ const NPCS = [
 ];
 // stamps belong to this player's visit only (shared booth laptop): kept in sessionStorage under the player's id from battle.html
 const SKEY = "tpata-stamps-" + (PLAYER.id || "solo");
+const SCORE_KEY = "tpata-score-" + (PLAYER.id || "solo");
+const SCORE = Object.assign({ base: +PLAYER.score || 0, baseC: +PLAYER.correct || 0, pts: 0, c: 0, sent: false }, (() => { try { return JSON.parse(sessionStorage.getItem(SCORE_KEY)) || {}; } catch { return {}; } })());
+const saveScore = () => { try { sessionStorage.setItem(SCORE_KEY, JSON.stringify(SCORE)); } catch {} };
+function addPoints(n, correct) { SCORE.pts += n; if (correct) SCORE.c++; saveScore(); drawHUD(); }
+// one row for the whole adventure; sendBeacon still delivers while the page is closing
+function sendTotal() {
+  if (SCORE.sent || !GOOGLE.formUrl || !PLAYER.name || !(SCORE.pts || SCORE.base)) return;
+  SCORE.sent = true; saveScore();
+  const f = GOOGLE.fields, b = new URLSearchParams();
+  b.append(f.name, PLAYER.name); b.append(f.score, String(SCORE.base + SCORE.pts)); b.append(f.correct, String(SCORE.baseC + SCORE.c));
+  b.append(f.device, (matchMedia("(max-width: 900px) and (pointer: coarse)").matches ? "telefon" : "laptop") + " · Pertarungan + Tanah TPATA · " + HERO_NAME[PLAYER.hero] + (LANG === "en" ? " · EN" : ""));
+  b.append(f.event, GOOGLE.scoreEvent);
+  ["email", "heard", "source", "dept"].forEach(k => { if (PLAYER[k]) b.append(f[k], PLAYER[k]); });
+  try { if (navigator.sendBeacon && navigator.sendBeacon(GOOGLE.formUrl, b)) return; } catch {}
+  try { fetch(GOOGLE.formUrl, { method: "POST", mode: "no-cors", body: b, keepalive: true }); } catch {}
+}
+addEventListener("pagehide", sendTotal);
 const ses = { get(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const stamps = new Set(ses.get(SKEY) || []);
 const saveStamps = () => ses.set(SKEY, [...stamps]);
@@ -866,7 +987,7 @@ function startTalk(n) {
   if (n.kind === "mon") return monsterTalk(n);
   if (n.kind === "sign") lines = SIGN_LINES[LANG];
   else if (n.kind === "guide") lines = stamps.size >= MODS.length
-    ? [T(`Hebat, {nama}! Anda sudah kumpul kesemua ${MODS.length} cop modul.`, `Amazing, {nama}! You've collected all ${MODS.length} module stamps.`), T("Anda kini <b>Penjelajah TPATA</b> yang sebenar!", "You're now a true <b>TPATA Explorer</b>!")]
+    ? [T(`Hebat, {nama}! Anda sudah kumpul kesemua ${MODS.length} cop modul.`, `Amazing, {nama}! You've collected all ${MODS.length} module stamps.`), huntLine()]
     : metGuide ? [T(`Anda ada ${stamps.size} daripada ${MODS.length} cop. Teruskan, cari pegawai yang belum anda temui!`, `You have ${stamps.size} of ${MODS.length} stamps. Keep going and find the officers you haven't met!`)] : GUIDE_LINES[LANG];
   else lines = stamps.has(n.m.id)
     ? [T(`Anda sudah ada cop ${n.m.acr}. Ingat: ${NM(n.m)}!`, `You already have the ${n.m.acr} stamp. Remember: ${NM(n.m)}!`)]
@@ -904,7 +1025,7 @@ function typeOut(html) {
   clearInterval(typing); const el = $("txt"); const plain = html.replace(/<[^>]+>/g, ""); let k = 0;
   talk.cur = html;                       // what a click shows when it skips the typing
   el.innerHTML = ""; $("more").hidden = true;
-  typing = setInterval(() => { k += 2; el.textContent = plain.slice(0, k); if (k >= plain.length) { clearInterval(typing); typing = null; el.innerHTML = html; $("more").hidden = !!talk.opts; } }, 18);
+  typing = setInterval(() => { k += 2; el.textContent = plain.slice(0, k); if (k >= plain.length) { clearInterval(typing); typing = null; el.innerHTML = html; $("more").hidden = !!(talk && talk.opts); } }, 18);
 }
 function showLine() { $("opts").innerHTML = ""; talk.opts = null; typeOut(talk.lines[talk.i]); }
 function act() {
@@ -925,6 +1046,7 @@ function act() {
   endTalk();
 }
 function endTalk() {
+  clearInterval(typing); typing = null;                    // stop any text still typing out
   const done = talk && talk.onEnd;
   talk = null; if (done) done(); $("dlg").hidden = true; document.body.classList.remove("talking");
   if (stamps.size >= MODS.length && !ses.get(SKEY + "-done")) { ses.set(SKEY + "-done", true); finishCard(); }
@@ -945,8 +1067,12 @@ function showSummary() {
 function askQuestion() {
   $("who").textContent = npcName(talk.npc);
   const m = talk.npc.m, bank = LANG === "en" && window.QBANK_EN ? window.QBANK_EN : window.QBANK;
-  // a module's own question (m.quiz) or one from the shared bank (m.q); the first option is always the right one
-  const [q, opts, why] = m.quiz ? m.quiz[LANG === "en" ? "en" : "ms"] : bank[m.q].slice(1), order = shuffle([0, 1, 2, 3]);
+  // a random question on this module from questions-tpata.js (never the same one twice in a row);
+  // falls back to the module's own question (m.quiz) or the shared bank (m.q). The first option is always the right one.
+  const pool = (window.TPQ || []).filter(x => x.topic === m.id && x.ok !== false);
+  let pickQ = null;
+  if (pool.length) { const fresh = pool.filter(x => x.id !== m.lastQ); pickQ = fresh[Math.floor(Math.random() * fresh.length)] || pool[0]; m.lastQ = pickQ.id; }
+  const [q, opts, why] = pickQ ? pickQ[LANG === "en" ? "en" : "ms"] : m.quiz ? m.quiz[LANG === "en" ? "en" : "ms"] : bank[m.q].slice(1), order = shuffle([0, 1, 2, 3]);
   talk.asked = true; talk.why = why; talk.correct = order.indexOf(0); talk.opts = order.map(o => opts[o]); talk.answered = false;
   typeOut(`<b>${T("Soalan", "Question")}:</b> ${esc(q)}`);
   $("opts").innerHTML = `<div class="opts">${talk.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${"ABCD"[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>`;
@@ -997,12 +1123,13 @@ function choose(i) {
   }
   $("more").hidden = false;
   talk.after = endTalk;
+  const t = talk; setTimeout(() => { if (talk === t) endTalk(); }, 5000);   // closes by itself after 5 s (or earlier on a tap)
 }
 
 /* ============================== HUD ============================== */
 function drawHUD() {
   document.documentElement.lang = LANG; document.title = T("Tanah TPATA · MyINFRA", "TPATA Land · MyINFRA");
-  $("place").innerHTML = `${T("Tanah TPATA", "TPATA Land")}<small>${T(`Bual dengan pegawai modul · kumpul ${MODS.length} cop`, `Talk to module officers · collect ${MODS.length} stamps`)}</small><small>${T("Raksasa dikalahkan", "Monsters beaten")}: ${MONS.filter(m => beaten.has(m.id)).length}/${MONS.length}${beaten.has("boss") ? " · " + T("Bos ✓", "Boss ✓") : allMonsBeaten() ? " · " + T("Bos!", "Boss!") : ""}</small>`;
+  $("place").innerHTML = `${T("Tanah TPATA", "TPATA Land")}<small>${T(`Bual dengan pegawai modul · kumpul ${MODS.length} cop`, `Talk to module officers · collect ${MODS.length} stamps`)}</small><small>⭐ ${T("Mata", "Points")}: <b>${(typeof SCORE !== "undefined" ? SCORE.base + SCORE.pts : 0)}</b></small><small>${T("Raksasa dikalahkan", "Monsters beaten")}: ${MONS.filter(m => beaten.has(m.id)).length}/${MONS.length}${beaten.has("boss") ? " · " + T("Bos ✓", "Boss ✓") : allMonsBeaten() ? " · " + T("Bos!", "Boss!") : ""}</small>`;
   $("gear").textContent = T("⚙ Tetapan", "⚙ Settings");
   drawSettings();
   $("lang").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === LANG));
@@ -1044,7 +1171,7 @@ addEventListener("keydown", e => { if (e.key === "Escape") $("settings").hidden 
 /* ---------- music: music.js (town theme while exploring, battle theme in monster fights) ---------- */
 function setMusic(on) { MUSIC.set(on); }
 MUSIC.onchange = drawSettings;
-function leave() { MUSIC.stop(); location.href = "battle.html"; }
+function leave() { MUSIC.stop(); sendTotal(); setTimeout(() => location.href = "battle.html", 300); }
 
 /* ============================== monster fights ==============================
    Answer questions on the monster's module: right = 1 heart off the monster (repair monsters fill up instead),
@@ -1163,10 +1290,11 @@ function fightAnswer(i) {
   $("f-opts").querySelector(".ftimer")?.remove();
   let msg;
   if (ok) {
-    F.foe = Math.max(0, F.foe - dmg); heroPose("atk-0"); foeFrame(3); $("f-foe").classList.remove("shake"); void $("f-foe").offsetWidth; $("f-foe").classList.add("shake");
-    msg = `${crit ? T("⚡ <b>KRITIKAL!</b> ", "⚡ <b>CRITICAL!</b> ") : ""}${T("Betul!", "Correct!")} ${F.repair ? T(`${esc(m.name)} semakin pulih (+${dmg}).`, `${esc(m.name)} is getting repaired (+${dmg}).`) : T(`${esc(m.name)} terkena (-${dmg})!`, `${esc(m.name)} is hit (-${dmg})!`)} <span class="muted">${esc(F.q.why)}</span>`;
+    F.chain = crit ? (F.chain || 0) + 1 : 0; F.mult = comboMult(F.chain); F.gain = Math.min(300, crit ? Math.round(PTS.crit * F.mult) : PTS.right);
+    F.foe = Math.max(0, F.foe - dmg); addPoints(F.gain, true); heroPose("atk-0"); foeFrame(3); $("f-foe").classList.remove("shake"); void $("f-foe").offsetWidth; $("f-foe").classList.add("shake");
+    msg = `${F.mult > 1 ? `<span class="combo">🔥 COMBO ×${F.mult} · ${F.chain} ${T("kritikal berturut-turut", "criticals in a row")}</span>` : ""}${crit ? T("⚡ <b>KRITIKAL!</b> ", "⚡ <b>CRITICAL!</b> ") : ""}${T("Betul!", "Correct!")} <b>+${F.gain}</b> · ${F.repair ? T(`${esc(m.name)} semakin pulih (+${dmg}).`, `${esc(m.name)} is getting repaired (+${dmg}).`) : T(`${esc(m.name)} terkena (-${dmg})!`, `${esc(m.name)} is hit (-${dmg})!`)} <span class="muted">${esc(F.q.why)}</span>`;
   } else {
-    F.hp--; heroPose("hurt"); foeFrame(2); $("f-hero").classList.remove("shake"); void $("f-hero").offsetWidth; $("f-hero").classList.add("shake");
+    F.hp--; F.chain = 0; heroPose("hurt"); foeFrame(2); $("f-hero").classList.remove("shake"); void $("f-hero").offsetWidth; $("f-hero").classList.add("shake");
     msg = `${i < 0 ? T("Masa tamat!", "Time's up!") : T("Salah!", "Wrong!")} ${T("Jawapan betul", "The right answer")}: <b>${esc(F.q.opts[F.q.correct])}</b>. <span class="muted">${esc(F.q.why)}</span>`;
   }
   fmsg(msg); drawFightHP();
@@ -1176,6 +1304,7 @@ function fightAnswer(i) {
 }
 function fightWon() {
   const m = F.m;
+  if (m.boss && !F.finale) return bossFinale();
   heroPose("win"); foeFrame(F.repair ? 5 : 4); MUSIC.track("town");
   fmsg(m.boss ? T(`🏆 <b>${esc(m.name)}</b> tumpas! Tanah TPATA kini selamat, semua aset diurus mengikut tatacara.`, `🏆 <b>${esc(m.name)}</b> is defeated! TPATA Land is safe, and every asset is managed by the tatacara.`)
     : F.repair ? T(`🔧 <b>${esc(m.name)}</b> berjaya dibaiki sepenuhnya!`, `🔧 <b>${esc(m.name)}</b> is fully repaired!`)
@@ -1191,12 +1320,55 @@ function fightLost() {
   F.result = "lost";
   fbtns([[T("Kembali ke Tanah TPATA", "Back to TPATA Land"), "btn cyan", () => endFight("lost")]]);
 }
+/* Boss defeated: it crumbles under a chain of explosions while the screen quakes, then a white-out blast,
+   a victory fanfare and confetti, before the champion card. */
+function bossFinale() {
+  F.finale = true; const f = F, ar = $("farena"), im = $("f-foe");
+  $("f-btns").innerHTML = ""; $("f-opts").innerHTML = "";
+  fmsg(T(`💥 <b>${esc(f.m.name)}</b> mula runtuh!`, `💥 <b>${esc(f.m.name)}</b> is starting to collapse!`));
+  MUSIC.track("town"); MUSIC.stop();
+  clearInterval(f.foeAnim); im.src = `assets/monsters/${BOSS.art ? "boss" : "salah-urus"}-4.png`; heroPose("stance");
+  ar.classList.add("quake"); shake(2600, 7);
+  const spots = () => { const a = ar.getBoundingClientRect(), r = im.getBoundingClientRect(); return [r.left - a.left + (.15 + Math.random() * .7) * r.width, r.top - a.top + (.3 + Math.random() * .65) * r.height]; };   // over the body, not the empty top of the frame
+  let n = 0;
+  const chain = setInterval(() => {
+    if (F !== f) return clearInterval(chain);
+    for (let k = 0; k < 2; k++) { const [x, y] = spots(), b = document.createElement("div"); b.className = "boom" + (Math.random() < .3 ? " big" : ""); b.style.left = x + "px"; b.style.top = y + "px"; ar.appendChild(b); setTimeout(() => b.remove(), 600); }
+    if (n++ % 2 === 0) boom(false);
+    if (n === 6) fmsg(T(`💥💥 <b>${esc(f.m.name)}</b> meletup!`, `💥💥 <b>${esc(f.m.name)}</b> is exploding!`));
+  }, 170);
+  setTimeout(() => {
+    if (F !== f) return;
+    clearInterval(chain); ar.classList.remove("quake");
+    const fl = document.createElement("div"); fl.className = "whiteout"; document.body.appendChild(fl); setTimeout(() => fl.remove(), 1400);
+    boom(true); shake(1000, 16); im.classList.add("vanish");
+    for (let k = 0; k < 14; k++) { const [x, y] = spots(), b = document.createElement("div"); b.className = "boom big"; b.style.left = x + "px"; b.style.top = y + "px"; b.style.animationDelay = (k * 40) + "ms"; ar.appendChild(b); setTimeout(() => b.remove(), 1200); }
+  }, 2600);
+  setTimeout(() => {
+    if (F !== f) return;
+    MUSIC.start(); fanfare(); heroPose("win"); confetti(ar, 60);
+    fmsg(T(`🏆 <b>${esc(f.m.name)}</b> tumpas! Tanah TPATA kini selamat, semua aset diurus mengikut tatacara.`, `🏆 <b>${esc(f.m.name)}</b> is defeated! TPATA Land is safe, and every asset is managed by the tatacara.`));
+    F.result = "won";
+    fbtns([[T("🏆 Teruskan", "🏆 Continue"), "btn cyan", () => endFight("won")]]);
+  }, 3600);
+}
+function confetti(host, n) {
+  const cols = ["#f6cf3e", "#0cbcd9", "#e0483e", "#8cc63f", "#ffffff", "#c040d6"];
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement("i"); p.className = "confetto";
+    p.style.left = Math.random() * 100 + "%"; p.style.background = cols[i % cols.length];
+    p.style.animationDuration = (1.6 + Math.random() * 1.8) + "s"; p.style.animationDelay = (Math.random() * .8) + "s";
+    p.style.setProperty("--dx", (Math.random() * 160 - 80) + "px"); p.style.setProperty("--rot", (Math.random() * 900 - 450) + "deg");
+    host.appendChild(p); setTimeout(() => p.remove(), 4000);
+  }
+}
 function endFight(how) {
   const f = F; if (!f) return;
   clearInterval(f.anim); clearInterval(f.foeAnim); clearInterval(f.tick);
   F = null; $("fight").hidden = true; MUSIC.track("town"); keys.clear(); document.body.classList.remove("talking");
   if (how === "won") {
     f.o.fade = 1; beaten.add(f.m.id); saveBeaten(); drawHUD();
+    if (f.m.boss) sendTotal();
     if (f.m.boss) setTimeout(bossCard, 900);
     else if (allMonsBeaten()) setTimeout(() => { spawnBoss(true); drawHUD(); }, 900);
   }
@@ -1205,9 +1377,10 @@ function fightKey(e) {
   if (F.q && !F.q.done) { const k = "1234".indexOf(e.key) >= 0 ? "1234".indexOf(e.key) : "abcd".indexOf(e.key.toLowerCase()); if (k >= 0 && e.key.length === 1) { const b = $("f-opts").querySelector(`.opt[data-i="${k}"]`); if (b && !b.disabled) fightAnswer(k); } }
 }
 function bossCard() {
-  const c = document.createElement("div"); c.className = "cover";
+  const c = document.createElement("div"); c.className = "cover"; setTimeout(() => confetti(c, 90), 50);
   c.innerHTML = `<div class="card ink">
     <h2>${T("Juara Tanah TPATA!", "Champion of TPATA Land!")}</h2>
+    <p style="font-size:1.6rem">⭐ ${T("Jumlah mata", "Total points")}: <b>${SCORE.base + SCORE.pts}</b>${SCORE.base ? ` <small style="color:var(--muted)">(${T("pertarungan", "battle")} ${SCORE.base} + TPATA ${SCORE.pts})</small>` : ""}</p>
     <p>${T(`Anda mengalahkan kesemua ${MONS.length} raksasa dan <b>${esc(BOSS.name)}</b>. Pengurusan aset tak alih kerajaan kini sistematik, cekap dan berkesan!`, `You beat all ${MONS.length} monsters and <b>${esc(BOSS.name)}</b>. Government immovable assets are now managed systematically, efficiently and effectively!`)}</p>
     <div class="row"><button class="btn cyan" id="boss-back">${T("Kembali ke Pertarungan", "Back to the Battle")}</button><button class="btn alt" id="boss-stay">${T("Terus menjelajah", "Keep exploring")}</button></div>
   </div>`;
@@ -1260,7 +1433,7 @@ function signup(done) {
       used.push(k(out)); store.set("myinfra-rpg-names", used.slice(-3000));
       const info = { name: out, email, heard, source: heard === "Ya" ? $("su-src").value : "", dept: $("su-dept").value.trim().slice(0, 80) };
       sendSignup(info, hero);
-      done({ name: out, hero, id: Date.now() });
+      done({ name: out, hero, id: Date.now(), ...info, name: out });
     };
     setTimeout(() => $("su-name") && !keep && $("su-name").focus(), 50);
   };
@@ -1279,17 +1452,24 @@ function sendSignup(info, hero) {
   try { fetch(GOOGLE.formUrl, { method: "POST", mode: "no-cors", body: b }); } catch {}
 }
 
+// what's left to do once every stamp is collected
+function huntLine() {
+  const left = MONS.filter(m => !beaten.has(m.id)).length;
+  if (beaten.has("boss")) return T("Anda sudah mengalahkan bos terakhir. Anda <b>Juara Tanah TPATA</b>!", "You've beaten the final boss. You're the <b>Champion of TPATA Land</b>!");
+  if (!left) return T("Kesemua raksasa sudah tewas. <b>Gergasi Aset Terbiar</b> menanti di plaza air pancut!", "Every monster is beaten. <b>Gergasi Aset Terbiar</b> is waiting at the fountain plaza!");
+  return T(`Sekarang kalahkan baki <b>${left} raksasa</b> di Tanah TPATA. Selepas itu, bos terakhir akan muncul!`, `Now beat the remaining <b>${left} monster${left > 1 ? "s" : ""}</b> in TPATA Land. After that, the final boss will appear!`);
+}
 function finishCard() {
   const c = document.createElement("div"); c.className = "cover";
   c.innerHTML = `<div class="card ink">
-    <h2>${T("Tahniah! Anda Penjelajah TPATA", "Congratulations! You're a TPATA Explorer")}</h2>
-    <p>${T(`Anda telah mengenali kesemua ${MODS.length} modul asas MyINFRA:`, `You've met all ${MODS.length} basic MyINFRA modules:`)}</p>
+    <h2>${T("Tahniah! Kesemua cop dikumpul", "Congratulations! Every stamp collected")}</h2>
     <div class="stamps">${MODS.map(m => `<div class="stamp got" style="background:${m.roof};animation:none" title="${esc(NM(m))}">${m.acr}</div>`).join("")}</div>
     <p style="font-size:1.15rem">${MODS.map(m => esc(NM(m))).join(" · ")}</p>
-    <div class="row"><button class="btn cyan" id="fin-back">${T("Kembali ke Pertarungan", "Back to the Battle")}</button><button class="btn alt" id="fin-stay">${T("Terus menjelajah", "Keep exploring")}</button></div>
+    <p>${huntLine()}</p>
+    <div class="row"><button class="btn cyan" id="fin-hunt">⚔ ${T("Cari raksasa!", "Find the monsters!")}</button></div>
   </div>`;
   document.body.appendChild(c);
-  c.querySelector("#fin-back").onclick = leave; c.querySelector("#fin-stay").onclick = () => c.remove();
+  c.querySelector("#fin-hunt").onclick = () => c.remove(); c.querySelector("#fin-hunt").focus();
 }
 
 /* ============================== loop ============================== */
@@ -1401,7 +1581,9 @@ function shadow(x, y) { ctx.fillStyle = "rgba(27,37,82,.25)"; ctx.fillRect(Math.
 function draw() {
   const vw = cv.width / Z, vh = cv.height / Z;
   const lift = !$("dlg").hidden ? $("dlg").offsetHeight / 2 / Z : 0;   // while talking, show the scene above the dialogue box
-  camX = Math.max(0, Math.min(MW * TS - vw, me.x - vw / 2)); camY = Math.max(0, Math.min(MH * TS - vh, me.y - vh / 2 + lift));
+  const fx = camFocus && anim < camFocus.until ? camFocus : null, tx = fx ? fx.x : me.x, ty = fx ? fx.y : me.y;
+  camX = Math.max(0, Math.min(MW * TS - vw, tx - vw / 2)); camY = Math.max(0, Math.min(MH * TS - vh, ty - vh / 2 + lift));
+  applyShake(performance.now());
   if (vw > MW * TS) camX = (MW * TS - vw) / 2; if (vh > MH * TS) camY = (MH * TS - vh) / 2;
   ctx.fillStyle = "#2f6e3a"; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.drawImage(world, camX * R, camY * R, vw * R, vh * R, 0, 0, cv.width, cv.height);
@@ -1421,9 +1603,16 @@ function draw() {
       }
       if (o.m.boss) {
         const img = IMG[`mon-boss-${f}`] || IMG[`mon-salah-urus-${f}`];
+        let drop = 0;
+        if (o.drop) {
+          const t = (anim - o.drop) / 600;
+          if (t < 0) { ctx.restore(); return; }                                    // not arrived yet
+          if (t < 1) drop = -(1 - t) * (1 - t) * 160;
+          else if (!o.landed) { o.landed = true; o.appear = anim; shake(900, 14); boom(true); }
+        }
         if (!BOSS.art) ctx.filter = "hue-rotate(-40deg) saturate(1.6) brightness(.85)";
         shadow(o.x - 6, o.y); shadow(o.x + 6, o.y);
-        drawSprite(img, o.x, o.y + (o.fade ? -o.fade / 40 : 0), BOSS.art ? false : true, (BOSS.art && img ? 64 / img.height : 44 / 72) * Z);
+        drawSprite(img, o.x, o.y + drop + (o.fade ? -o.fade / 40 : 0), BOSS.art ? false : true, (BOSS.art && img ? 64 / img.height : 44 / 72) * Z);
         ctx.filter = "none";
       } else { shadow(o.x, o.y); drawSprite(IMG[`mon-${o.m.id}-${f}`], o.x, o.y + (o.fade ? -o.fade / 40 : 0), flip, 26 / 72 * Z); }
       ctx.restore();
@@ -1462,6 +1651,37 @@ function draw() {
     const t = got ? "✓" : active ? "!" : "?";
     ctx.fillStyle = "#1b2552"; ctx.fillText(t, x + Z, y + Z); ctx.fillStyle = got ? "#8cc63f" : "#f6cf3e"; ctx.fillText(t, x, y);
   });
+  drawMonsterArrows();
+}
+/* Off-screen monsters: an arrow on the edge of the screen points to each one (with its face), and disappears
+   as soon as the monster is on screen. The boss gets a bigger red arrow. */
+function drawMonsterArrows() {
+  const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, bob = Math.sin(anim / 180) * 4;
+  // keep clear of the HUD boxes at the top
+  const hudBottom = Math.max(...[$("place"), $("stamps")].map(e => e ? e.getBoundingClientRect().bottom : 0));
+  const top = Math.min(H * .45, hudBottom + 34), pad = 34;
+  ROAM.forEach(o => {
+    if (o.fade || (o.drop && !o.landed)) return;
+    const sx = (o.x - camX) * Z, sy = (o.y - 14 - camY) * Z;
+    if (sx > -10 && sx < W + 10 && sy > -10 && sy < H + 10) return;   // on screen: no arrow
+    const ang = Math.atan2(sy - cy, sx - cx), dx = Math.cos(ang), dy = Math.sin(ang);
+    // where the line from the centre towards the monster leaves the (inset) screen
+    const tx = dx > 0 ? (W - pad - cx) / dx : dx < 0 ? (pad - cx) / dx : Infinity;
+    const ty = dy > 0 ? (H - pad - cy) / dy : dy < 0 ? (top - cy) / dy : Infinity;
+    const t = Math.min(tx, ty), ax = cx + dx * (t - bob), ay = cy + dy * (t - bob), boss = !!o.m.boss, s = (boss ? 1.5 : 1) * Math.max(18, Z * 8);
+    ctx.save(); ctx.translate(ax, ay);
+    // monster face in a little circle, behind the arrow head
+    const img = boss ? (IMG["mon-boss-0"] || IMG["mon-salah-urus-0"]) : IMG[`mon-${o.m.id}-0`];
+    const r = s * 1.05, bx = -dx * s * 1.7, by = -dy * s * 1.7;
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = "#1b2552"; ctx.lineWidth = Math.max(2, Z);
+    ctx.beginPath(); ctx.arc(bx, by, r, 0, 6.29); ctx.fill(); ctx.stroke();
+    if (img) { ctx.save(); ctx.beginPath(); ctx.arc(bx, by, r - 2, 0, 6.29); ctx.clip(); ctx.imageSmoothingEnabled = false; ctx.drawImage(img, bx - r * 1.1, by - r * 1.15, r * 2.2, r * 2.2); ctx.restore(); }
+    // the arrow head, pointing at the monster
+    ctx.rotate(ang);
+    ctx.beginPath(); ctx.moveTo(s * .9, 0); ctx.lineTo(-s * .45, -s * .7); ctx.lineTo(-s * .15, 0); ctx.lineTo(-s * .45, s * .7); ctx.closePath();
+    ctx.fillStyle = boss ? "#e0483e" : "#f6cf3e"; ctx.fill(); ctx.stroke();
+    ctx.restore();
+  });
 }
 function loop(t) { const dt = Math.min(50, t - last || 16); last = t; anim = t; step(dt); draw(); requestAnimationFrame(loop); }
 
@@ -1472,6 +1692,7 @@ function loop(t) { const dt = Math.min(50, t - last || 16); last = t; anim = t; 
   MODS.forEach(m => NPC_ART[m.id] = dyeNPC(m));
   paintWorld();
   requestAnimationFrame(loop);
+  await hideLoading();
   // opened directly (no player from the battle, and no ?hero= test link): sign up first, then start fresh as that player
   if (!PLAYER.name && !qsHero) return signup(p => {
     try { sessionStorage.setItem("tpata-player", JSON.stringify(p)); } catch {}

@@ -56,6 +56,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   background: #fff; border: 3px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); font-size: 1.3rem; line-height: 1; cursor: pointer; }
 .mute.off { opacity: .55; }
 @media (max-width: 640px) { body:has(.ans) .mute { display: none; } }   /* phones: keep it off the answer buttons */
+.say .combo { display: block; margin-bottom: 4px; color: #b05a00; font-family: var(--pix); font-size: .6rem; }
 .say .fnext { display: block; margin-top: 6px; padding: 4px 8px; background: #e6f7fb; border: 2px dashed var(--cyan); font-size: .95em; }
 .say .fnext b { color: var(--ink); }
 .say .tut { display: block; margin-top: 6px; padding: 4px 8px; background: #fff7d1; border: 2px dashed #d9b84a; font-size: .95em; }
@@ -798,7 +799,7 @@ function jumpscare() {
   document.body.appendChild(o);
   // a screech: noise burst + falling low saw (only if the music engine has been unlocked by a tap)
   try {
-    const ac = MUSIC.ac || (MUSIC.ac = new (window.AudioContext || window.webkitAudioContext)()); ac.resume();
+    const ac = MUSIC.ctx(); ac.resume();
     const t = ac.currentTime, g = ac.createGain(); g.connect(ac.destination);
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .03); g.gain.exponentialRampToValueAtTime(.001, t + 1.1);
     const n = ac.sampleRate, buf = ac.createBuffer(1, n, n), d = buf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
@@ -972,6 +973,7 @@ function nextQ() {
   const order = shuffle([0, 1, 2, 3]);
   return { topic, q, why, opts: order.map(o => opts[o]), correct: order.indexOf(0) };
 }
+const comboMult = n => n >= 3 ? 1.5 : n === 2 ? 1.25 : 1;   // critical hits in a row -> score multiplier
 const critWin = () => CFG.critWithin + (G ? G.up.crit : 0);
 const missChance = () => G && G.mode === "endless" ? Math.min(CFG.missMax, CFG.missBase + G.beaten * CFG.missPerFoe) : 0;
 let ENCOUNTERING = false;
@@ -1154,7 +1156,7 @@ async function answer(i) {
   await sleep(650);
   if (ok && !(el <= critWin() && CFG.critNeverMiss) && Math.random() < missChance()) {
     // MISS (endless only): the answer still counts as correct and scores 100, but the attack deals no damage
-    G.correct++; G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak); G.misses = (G.misses || 0) + 1;
+    G.correct++; G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak); G.misses = (G.misses || 0) + 1; G.chain = 0;
     G.score += 100;
     { const im = $("hero-img"); im.dataset.pose = "hit"; im.src = `assets/sprites/${P.hero}-atk-0.png`; setTimeout(() => { if (im.dataset.pose === "hit") im.src = HEROES[P.hero].img("hit"); }, 140); }
     $("hero").classList.add("lunge-p");
@@ -1170,10 +1172,14 @@ async function answer(i) {
   } else if (ok) {
     const crit = el <= critWin(), dmg = (crit ? 2 : 1) + G.up.dmg;
     G.correct++; G.streak++; G.bestStreak = Math.max(G.bestStreak, G.streak); if (crit) G.crits++;
-    let pts = crit ? 200 : 100;
+    // critical hits in a row build a combo: 2nd = x1.25, 3rd+ = x1.5 (capped at 300 per answer, the Sheet's limit)
+    G.chain = crit ? (G.chain || 0) + 1 : 0;
+    const mult = comboMult(G.chain);
+    let pts = crit ? Math.round(200 * mult) : 100;
     if (f.kind === "repair") f.hp = Math.min(f.max, f.hp + dmg); else f.hp = Math.max(0, f.hp - dmg);
     const done = f.kind === "repair" ? f.hp >= f.max : f.hp <= 0;
-    if (done) pts += 100;                       // finishing bonus (max 300 per correct answer)
+    if (done) pts += 100;                       // finishing bonus
+    pts = Math.min(300, pts);                   // max 300 per correct answer
     G.score += pts;
     { const im = $("hero-img"); im.dataset.pose = "hit"; im.src = `assets/sprites/${P.hero}-atk-0.png`; setTimeout(() => { if (im.dataset.pose === "hit") im.src = HEROES[P.hero].img("hit"); }, 140); }
     $("hero").classList.add("lunge-p");
@@ -1184,15 +1190,16 @@ async function answer(i) {
     else { foeEl.classList.add("shake", "flash"); floatText(`${crit ? T("KRITIKAL! ", "CRITICAL! ") : ""}-${dmg} ❤`, "foe", crit ? "crit" : ""); }
     $("foe-hearts").innerHTML = heartsHTML(f.hp, f.max, f.kind);
     $("score").textContent = G.score + " " + PTS();
-    say(f.kind === "repair"
+    if (mult > 1) setTimeout(() => floatText(`🔥 COMBO ×${mult}`, "hero", "crit"), 350);
+    say((mult > 1 ? `<span class="combo">🔥 COMBO ×${mult} · ${G.chain} ${T("kritikal berturut-turut", "criticals in a row")} · +${pts}</span> ` : "") + (f.kind === "repair"
       ? `${crit ? T("⚡ <b>KRITIKAL!</b> ", "⚡ <b>CRITICAL!</b> ") : ""}${T(`Betul! ${heroName} membaiki <b>${esc(f.name)}</b>`, `Correct! ${heroName} repairs <b>${esc(f.name)}</b>`)} (+${dmg}). <span class="muted">${esc(Q.why)}</span>`
-      : `${crit ? T("⚡ <b>KRITIKAL!</b> ", "⚡ <b>CRITICAL!</b> ") : ""}${T(`Betul! ${heroName} menyerang <b>${esc(f.name)}</b>`, `Correct! ${heroName} attacks <b>${esc(f.name)}</b>`)} (-${dmg}). <span class="muted">${esc(Q.why)}</span>`);
+      : `${crit ? T("⚡ <b>KRITIKAL!</b> ", "⚡ <b>CRITICAL!</b> ") : ""}${T(`Betul! ${heroName} menyerang <b>${esc(f.name)}</b>`, `Correct! ${heroName} attacks <b>${esc(f.name)}</b>`)} (-${dmg}). <span class="muted">${esc(Q.why)}</span>`));
     await sleep(crit ? 2300 : 2000);
     $("hero").classList.remove("lunge-p"); foeEl.classList.remove("shake", "flash"); setHero("idle");
     if (!done) setFoe("idle");
     if (done) return foeDown();
   } else {
-    G.wrong++; G.streak = 0;
+    G.wrong++; G.streak = 0; G.chain = 0;
     const atk = pick(tx(f, "atk"));
     if (G.up.shield > 0) {
       G.up.shield--;
@@ -1338,9 +1345,15 @@ function readyScene(won) {
   scene(lines, { tag: T("Anda sudah bersedia!", "You're ready!"), last: T("🗺 Ke Tanah TPATA ›", "🗺 To TPATA Land ›"), done: goTPATA });
 }
 function goTPATA() {
-  recordResult();
-  try { sessionStorage.setItem("tpata-player", JSON.stringify({ name: P.name, hero: P.hero, id: Date.now() })); } catch {}
-  setTimeout(() => location.href = "tpata.html", 400);   // give the score a moment to send
+  // the battle score travels to TPATA Land and is sent from there as ONE total (battle + TPATA points) to the RPG board.
+  // (the main-battle score was already sent to the shared quiz board by sendMain)
+  G.sent = true; recordResult();
+  try { sessionStorage.setItem("tpata-player", JSON.stringify({ name: P.name, hero: P.hero, id: Date.now(),
+    score: G.score, correct: G.correct, email: P.email || "", heard: P.heard || "", source: P.source || "", dept: P.dept || "" })); } catch {}
+  const fade = document.createElement("div");
+  fade.style.cssText = "position:fixed;inset:0;z-index:300;background:#1b2552;opacity:0;transition:opacity .4s";
+  document.body.appendChild(fade); requestAnimationFrame(() => fade.style.opacity = 1);
+  setTimeout(() => location.href = "tpata.html", 450);
 }
 async function scoreboard() {
   clearInterval(tick); MUSIC.track("town");
@@ -1403,8 +1416,9 @@ async function leaderboard(tab) {
         <h3>🏆 ${T("Leaderboard", "Leaderboard")} <span class="net" id="net">· ${T("memuatkan…", "loading…")}</span></h3>
         <div class="row" style="justify-content:center;gap:8px;margin:4px 0 10px">
           <button class="smallbtn" id="tab-main" aria-pressed="${tab === "main"}">${T("Utama · kuiz + pertarungan", "Main · quiz + battle")}</button>
-          <button class="smallbtn" id="tab-endless" aria-pressed="${tab === "endless"}">♾ ${T("Mod Tanpa Henti", "Endless Mode")}</button>
+          <button class="smallbtn" id="tab-endless" aria-pressed="${tab === "endless"}">♾ ${T("Pertarungan · Tanpa Henti · TPATA", "Battle · Endless · TPATA")}</button>
         </div>
+        <div class="field" style="margin:0 0 8px"><input id="lb-q" type="search" placeholder="🔍 ${T("Cari nama…", "Search a name…")}" autocomplete="off" aria-label="${T("Cari nama", "Search a name")}"></div>
         <div id="lbwrap"><p class="note">${T("Memuatkan leaderboard…", "Loading the leaderboard…")}</p></div>
       </div>
       <div class="row"><button class="btn cyan" id="lb-back">‹ ${T("Kembali", "Back")}</button><button class="btn alt" id="lb-go">${T("Mula bermain", "Play")} ›</button></div>
@@ -1429,10 +1443,18 @@ async function leaderboard(tab) {
     list = (store.get(BOARD_KEY) || []).slice().sort((a, b) => b.s - a.s); where = T("peranti ini sahaja (luar talian)", "this device only (offline)");
   }
   $("net").textContent = "· " + where;
-  $("lbwrap").innerHTML = list.length
-    ? `<table class="lb">${list.slice(0, 10).map((e, i) => row(e, i, x => x.b != null && tab !== "main" && x.c == null ? `${x.b} ${T("raksasa", "monsters")}` : `${x.c ?? 0} ${T("betul", "correct")}`)).join("")}</table>
-       <p class="note" style="margin:8px 0 0">${T("Markah baharu muncul dalam beberapa minit.", "New scores appear within a few minutes.")}</p>`
-    : `<p class="note">${T("Belum ada markah. Jadilah yang pertama!", "No scores yet. Be the first!")}</p>`;
+  // top 10 by default; typing a name searches EVERY entry and keeps each one's real position
+  const ranked = list.map((e, i) => ({ ...e, rank: i + 1 }));
+  const mid = x => x.b != null && tab !== "main" && x.c == null ? `${x.b} ${T("raksasa", "monsters")}` : `${x.c ?? 0} ${T("betul", "correct")}`;
+  const render = () => {
+    const q = ($("lb-q").value || "").trim().toLowerCase();
+    const rows = q ? ranked.filter(e => disp(e.n).toLowerCase().includes(q)).slice(0, 50) : ranked.slice(0, 10);
+    $("lbwrap").innerHTML = !list.length ? `<p class="note">${T("Belum ada markah. Jadilah yang pertama!", "No scores yet. Be the first!")}</p>`
+      : !rows.length ? `<p class="note">${T(`Tiada nama sepadan dengan "${esc(q)}".`, `No name matches "${esc(q)}".`)}</p>`
+      : `<table class="lb">${rows.map(e => `<tr class="${q ? "me" : ""}"><td class="rk">${e.rank}</td><td class="nm">${esc(disp(e.n))}</td><td class="mn">${mid(e)}</td><td class="sc">${e.s}</td></tr>`).join("")}</table>
+         <p class="note" style="margin:8px 0 0">${q ? T(`${rows.length} padanan daripada ${list.length} peserta.`, `${rows.length} match(es) out of ${list.length} players.`) : T("Markah baharu muncul dalam beberapa minit. Taip nama untuk mencari kedudukan anda.", "New scores appear within a few minutes. Type a name to find your position.")}</p>`;
+  };
+  $("lb-q").oninput = render; render();
 }
 async function fetchCentral() {
   if (!GOOGLE.boardCsv || !/^https?:$/.test(location.protocol)) return null;
