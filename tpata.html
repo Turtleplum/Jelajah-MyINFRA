@@ -83,9 +83,14 @@ body.talking .pad, body.talking .abtn, body.talking .joy { display: none; }
 #gear, #mute { font-size: .6rem; padding: .8em .9em .7em; }
 /* phones: compact HUD so the map stays visible */
 @media (max-width: 600px) {
-  .place { font-size: .5rem; padding: 6px 8px; max-width: 46vw; } .place small { font-size: .9rem; line-height: 1.05; }
-  .stamps { gap: 3px; padding: 5px; max-width: 52vw; } .stamp { width: 30px; height: 30px; font-size: .3rem; border-width: 2px; }
-  #gear, #mute { font-size: .5rem; padding: .7em .7em .6em; }
+  .place { font-size: .5rem; padding: 6px 8px; max-width: 44vw; } .place small { font-size: .95rem; line-height: 1.05; }
+  .place small:first-of-type { display: none; }            /* keep just the title + monster counter */
+  .stamps { gap: 2px; padding: 4px; max-width: none; flex-wrap: nowrap; } .stamp { width: 30px; height: 30px; font-size: .28rem; border-width: 2px; }
+  #gear { font-size: .5rem; padding: .8em .7em .7em; } #mute { font-size: .9rem; padding: .25em .55em .15em; }
+  /* settings: label above its buttons so nothing runs off the side */
+  .set { padding: 18px 14px; } .srow { flex-direction: column; align-items: flex-start; gap: 6px; font-size: 1.2rem; }
+  .srow .lang { width: 100%; } .srow .lang button { flex: 1; font-size: .5rem; }
+  .sum li { font-size: 1.15rem; } .sum-h span { font-size: 1.1rem; }
   .hint { font-size: .45rem; bottom: 170px; white-space: normal; max-width: 80vw; text-align: center; }
   .dlg { grid-template-columns: 1fr; } .dlg .face { display: none; } .opts { grid-template-columns: 1fr; }
 }
@@ -735,7 +740,7 @@ function showSummary() {
     <div class="sum-h"><b>${esc(m.acr)}</b><span>${esc(m.full || "")}</span></div>
     <ul>${(LANG === "en" ? SUM[m.id].en : SUM[m.id].ms).map(t => `<li>${t}</li>`).join("")}</ul>
     ${foes.length ? `<div class="sum-f">${T("Raksasa berkaitan", "Related monsters")}: ${foes.map(esc).join(", ")}</div>` : ""}
-    ${talk.quiz ? `<div class="sum-n">${T("Sedia? Tekan Enter / klik untuk soalan.", "Ready? Press Enter / click for the question.")}</div>` : ""}
+    ${talk.quiz ? `<div class="sum-n">${TOUCH ? T("Sedia? Ketik untuk soalan.", "Ready? Tap for the question.") : T("Sedia? Tekan Enter / klik untuk soalan.", "Ready? Press Enter / click for the question.")}</div>` : ""}
   </div>`;
   $("who").textContent = T(`Ringkasan modul ${m.acr}`, `${m.acr} module summary`);
   $("txt").innerHTML = talk.cur; $("more").hidden = false;
@@ -810,6 +815,7 @@ function drawSettings() {
   $("set-mus-l").textContent = T("Muzik", "Music");
   $("tapseg").children[0].textContent = T("Hidup", "On"); $("tapseg").children[1].textContent = T("Mati", "Off");
   $("musseg").children[0].textContent = T("Hidup", "On"); $("musseg").children[1].textContent = T("Mati", "Off");
+  $("set-note").hidden = TOUCH;
   $("set-note").textContent = T("Papan kekunci: anak panah / WASD untuk berjalan, Enter untuk berbual.", "Keyboard: arrows / WASD to walk, Enter to talk.");
   $("set-close").textContent = T("Tutup", "Close"); $("exit").textContent = T("Keluar dari Tanah TPATA", "Leave TPATA Land");
   $("lang").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === LANG));
@@ -983,7 +989,8 @@ function drawSprite(img, x, y, flip, scale) {
 function shadow(x, y) { ctx.fillStyle = "rgba(27,37,82,.25)"; ctx.fillRect(Math.round((x - camX - 7) * Z), Math.round((y - camY - 2) * Z), 14 * Z, 3 * Z); }
 function draw() {
   const vw = cv.width / Z, vh = cv.height / Z;
-  camX = Math.max(0, Math.min(MW * TS - vw, me.x - vw / 2)); camY = Math.max(0, Math.min(MH * TS - vh, me.y - vh / 2));
+  const lift = !$("dlg").hidden ? $("dlg").offsetHeight / 2 / Z : 0;   // while talking, show the scene above the dialogue box
+  camX = Math.max(0, Math.min(MW * TS - vw, me.x - vw / 2)); camY = Math.max(0, Math.min(MH * TS - vh, me.y - vh / 2 + lift));
   if (vw > MW * TS) camX = (MW * TS - vw) / 2; if (vh > MH * TS) camY = (MH * TS - vh) / 2;
   ctx.fillStyle = "#2f6e3a"; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.drawImage(world, camX * R, camY * R, vw * R, vh * R, 0, 0, cv.width, cv.height);
