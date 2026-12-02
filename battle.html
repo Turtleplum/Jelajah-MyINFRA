@@ -321,6 +321,9 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; }
 
 /* ================= PIXEL THEME ================= */
 .app > .panel { margin-block: auto; }
+.app > .lbview { width: min(100%, 760px); margin: auto; }            /* leaderboard screen: centred on the page */
+.lbview .board h3 { text-align: center; }
+.lbview > .row { justify-content: center; }
 .lore { width: min(100%, 860px); margin-block: auto; }
 .lore-stage { display: flex; justify-content: space-around; align-items: flex-end; min-height: 170px; }
 .lore-stage { min-height: 0; padding-top: 6px; }
@@ -1395,10 +1398,10 @@ async function leaderboard(tab) {
   clearInterval(tick); MUSIC.track("town");
   $app.className = "app";
   $app.innerHTML = `
-    <section class="res">
+    <section class="res lbview">
       <div class="board ink">
         <h3>🏆 ${T("Leaderboard", "Leaderboard")} <span class="net" id="net">· ${T("memuatkan…", "loading…")}</span></h3>
-        <div class="row" style="justify-content:flex-start;gap:8px;margin:4px 0 10px">
+        <div class="row" style="justify-content:center;gap:8px;margin:4px 0 10px">
           <button class="smallbtn" id="tab-main" aria-pressed="${tab === "main"}">${T("Utama · kuiz + pertarungan", "Main · quiz + battle")}</button>
           <button class="smallbtn" id="tab-endless" aria-pressed="${tab === "endless"}">♾ ${T("Mod Tanpa Henti", "Endless Mode")}</button>
         </div>
