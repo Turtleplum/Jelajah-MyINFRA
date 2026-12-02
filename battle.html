@@ -507,6 +507,13 @@ const GOOGLE = {
   boardCsv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQs-uoZlzqvXH-wCxP5-RGwH-uVMHxRXYZKn-y2MAGY1ABPUmU0-Ss0oddGxbLqqx9z2hJZW6_f_7_U/pub?gid=1461378880&single=true&output=csv",   // "Papan RPG" tab published as CSV
   event: "Roadshow MyINFRA 2026 · RPG"
 };
+/* The quiz's main leaderboard ("Papan" tab), shared with the battle: the MAIN-battle score of every battle player is
+   sent there with the quiz's event name, so everyone is ranked together. Endless Mode stays on the RPG board only. */
+const SHARED = {
+  boardCsv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQs-uoZlzqvXH-wCxP5-RGwH-uVMHxRXYZKn-y2MAGY1ABPUmU0-Ss0oddGxbLqqx9z2hJZW6_f_7_U/pub?gid=176256613&single=true&output=csv",
+  event: "Roadshow MyINFRA 2026",            // replaced by the Sheet's own event name (Papan!G2) once the board has loaded
+  pendingKey: "myinfra-intro-pending"         // same key as the quiz, so this device's board shows the score straight away
+};
 
 // Monsters of poor immovable-asset management (TPATA). Placeholder art until the real sprites are designed.
 const FOES = [
@@ -639,11 +646,12 @@ const store = {
 };
 /* ---------- language: "ms" (Bahasa Melayu, default) or "en"; toggled on the title screen, remembered on this device.
    MyINFRA terms (module names, DPA, Bangunan/Jalan, monster & item names) stay the same in both languages. */
-let LANG = store.get("myinfra-rpg-lang") === "en" ? "en" : "ms";
+let LANG = store.get("myinfra-lang") === "en" ? "en" : "ms";
 const T = (ms, en) => LANG === "en" ? en : ms;
 const tx = (o, k) => (LANG === "en" && o[k + "En"]) || o[k];
-function setLang(l) { LANG = l; store.set("myinfra-rpg-lang", l); document.documentElement.lang = l; }
-document.documentElement.lang = LANG;
+function setLang(l) { LANG = l; store.set("myinfra-lang", l); document.documentElement.lang = l; setTitle(); }
+function setTitle() { document.title = T("Pertarungan MyINFRA bersama AMy & AMyIN", "MyINFRA Battle with AMy & AMyIN"); }
+document.documentElement.lang = LANG; setTitle();
 const IS_PHONE = matchMedia("(max-width: 900px) and (pointer: coarse)").matches;
 const HEART = [".##...##.", "#oo#.#oo#", "#owo#ooo#", "#ooooooo#", ".#ooooo#.", "..#ooo#..", "...#o#...", "....#...."];
 function heartsHTML(n, max, kind) {
@@ -1171,6 +1179,7 @@ async function heroDown() {
 /* ---------- after the main battle ---------- */
 function mainResult(won, ran) {
   clearInterval(tick);
+  sendMain();
   $app.className = "app";
   const h = HEROES[P.hero];
   $app.innerHTML = `
@@ -1248,7 +1257,7 @@ async function scoreboard() {
         <div class="stat"><span>${T("Rentetan terbaik", "Best streak")}</span><b>${G.bestStreak}</b></div>
       </div>
       <div class="board ink">
-        <h3>${T("10 Teratas", "Top 10")} <span class="net" id="net">· ${T("peranti ini", "this device")}</span></h3>
+        <h3>${T("Papan Pendahulu", "Leaderboard")} <span class="net" id="net">· ${T("10 teratas di peranti ini", "top 10 on this device")}</span></h3>
         <div id="lbwrap"><table class="lb">${top.map((e, i) => `<tr class="${e.t === entry.t ? "me" : ""}"><td class="rk">${i + 1}</td><td class="nm">${esc(disp(e.n))}</td><td class="mn">${e.b} ${T("raksasa", "monsters")}</td><td class="sc">${e.s}</td></tr>`).join("")}</table></div>
       </div>
       <div class="row"><button class="btn cyan" id="nextp">${T("Pemain seterusnya", "Next player")}</button></div>
@@ -1288,11 +1297,12 @@ async function fetchCentral() {
   } catch { return null; } finally { clearTimeout(tm); }
 }
 async function showCentral(entry) {
+  // the shared quiz + battle leaderboard, where this player's MAIN-battle score is ranked
+  entry = G.mainEntry || entry;
   const now = Date.now();
-  const pend = (store.get(PENDING_KEY) || []).filter(e => now - e.t < 15 * 60 * 1000);
-  if (!pend.some(e => e.t === entry.t)) pend.push(entry);
-  store.set(PENDING_KEY, pend);
-  const C = await fetchCentral();
+  const pend = (store.get(SHARED.pendingKey) || []).filter(e => now - e.t < 15 * 60 * 1000);
+  sharedCache = null;
+  const C = await fetchShared();
   const wrap = $("lbwrap"); if (!C || !wrap) return;
   // add own recent scores that the published sheet doesn't show yet
   const extra = pend.filter(p => !C.list.some(e => e.n === p.n && e.s === p.s));
@@ -1301,8 +1311,38 @@ async function showCentral(entry) {
   const total = C.total + extra.length;
   wrap.innerHTML = `<table class="lb">${all.slice(0, 10).map((e, i) => `<tr class="${i + 1 === me ? "me" : ""}"><td class="rk">${i + 1}</td><td class="nm">${esc(disp(e.n))}</td><td class="mn">${e.c} ${T("betul", "correct")}</td><td class="sc">${e.s}</td></tr>`).join("")}</table>
     <p class="note" style="margin:8px 0 0">${T("Markah dari peranti lain muncul dalam beberapa minit.", "Scores from other devices appear within a few minutes.")}</p>`;
-  $("net").textContent = `· ${T("semua peserta", "all players")} (${total})`;
-  if (me) $("rankline").innerHTML = T(`tempat <b>#${me}</b> daripada ${total} peserta`, `<b>#${me}</b> of ${total} players`);
+  $("net").textContent = `· ${T("kuiz + pertarungan", "quiz + battle")} · ${total} ${T("peserta", "players")}`;
+  if (me) $("rankline").innerHTML = T(`pertarungan utama (${entry.s} mata): tempat <b>#${me}</b> daripada ${total} peserta`, `main battle (${entry.s} pts): <b>#${me}</b> of ${total} players`);
+}
+// main-battle result -> shared quiz leaderboard (once per game)
+async function sendMain() {
+  if (G.mainSent || !GOOGLE.formUrl) return; G.mainSent = true;
+  G.mainEntry = { n: P.name, s: G.score, c: G.correct, p: Math.round(G.correct / 5 * 100), t: Date.now(), src: "battle" };
+  try { const pend = (store.get(SHARED.pendingKey) || []).filter(e => Date.now() - e.t < 15 * 60 * 1000); pend.push(G.mainEntry); store.set(SHARED.pendingKey, pend.slice(-50)); } catch {}
+  const C = await fetchShared(); if (C && C.event) SHARED.event = C.event;
+  const f = GOOGLE.fields, b = new URLSearchParams();
+  b.append(f.name, P.name); b.append(f.score, String(G.score)); b.append(f.correct, String(G.correct));
+  b.append(f.device, (IS_PHONE ? "telefon" : "laptop") + " · Pertarungan · " + HEROES[P.hero].name + (LANG === "en" ? " · EN" : "")); b.append(f.event, SHARED.event);
+  if (P.email) b.append(f.email, P.email);
+  if (P.heard) b.append(f.heard, P.heard);
+  if (P.source) b.append(f.source, P.source);
+  if (P.dept) b.append(f.dept, P.dept);
+  try { await fetch(GOOGLE.formUrl, { method: "POST", mode: "no-cors", body: b }); } catch {}
+}
+let sharedCache = null;
+async function fetchShared() {
+  if (!/^https?:$/.test(location.protocol)) return null;
+  if (sharedCache && Date.now() - sharedCache.at < 20000) return sharedCache;
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch(SHARED.boardCsv + "&_=" + Date.now(), { cache: "no-store", signal: ctl.signal });
+    if (!r.ok) return null;
+    const rows = parseCSV(await r.text());
+    // Papan: A Nama · B Markah · C Betul · E Jumlah (row 2) · G Acara (row 2)
+    const list = rows.slice(1).filter(c => (c[0] || "").trim() && isFinite(+c[1]) && c[1] !== "")
+      .map(c => ({ n: c[0].trim().slice(0, 24), s: Math.round(+c[1]), c: Math.round(+c[2] || 0) }));
+    return (sharedCache = { list, total: parseInt((rows[1] || [])[4], 10) || list.length, event: ((rows[1] || [])[6] || "").trim(), at: Date.now() });
+  } catch { return null; } finally { clearTimeout(tm); }
 }
 async function sendScore() {
   if (!GOOGLE.formUrl || !G.correct && !G.score) return;

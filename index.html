@@ -719,8 +719,9 @@ const store = {
    MyINFRA terms (module names "ACR – Malay name", DPA, Bangunan/Jalan, Roda Hadiah…) stay the same in both languages. */
 let LANG = store.get("myinfra-lang") === "en" ? "en" : "ms";
 const T = (ms, en) => LANG === "en" ? en : ms;
-function setLang(l) { LANG = l; store.set("myinfra-lang", l); document.documentElement.lang = l; }
-document.documentElement.lang = LANG;
+function setLang(l) { LANG = l; store.set("myinfra-lang", l); document.documentElement.lang = l; setTitle(); }
+function setTitle() { document.title = T("Jelajah MyINFRA bersama AMy & AMyIN", "Explore MyINFRA with AMy & AMyIN"); }
+document.documentElement.lang = LANG; setTitle();
 const LOGOS = `<img class="logo light" src="assets/logo-light.svg" alt="MyINFRA"><img class="logo dark" src="assets/logo-dark.svg" alt="MyINFRA">`;
 
 const SAY_MS = {
@@ -1104,7 +1105,7 @@ async function refreshBoard() {
     const rows = parseCSV(await r.text());
     // Papan tab: A Nama, B Markah, C Betul, D Masa, E Jumlah peserta (row 2), G Acara (row 2)
     NET.base = rows.slice(1).filter(c => (c[0] || "").trim() !== "" && (c[1] || "") !== "" && isFinite(+c[1]))
-      .map(c => ({ n: c[0].trim().slice(0, 24), s: Math.round(+c[1]), p: Math.round((+c[2] || 0) / ROUNDS * 100) }));
+      .map(c => ({ n: c[0].trim().slice(0, 24), s: Math.round(+c[1]), c: Math.round(+c[2] || 0), p: Math.round((+c[2] || 0) / ROUNDS * 100) }));
     NET.total = parseInt((rows[1] || [])[4], 10) || NET.base.length;
     NET.event = ((rows[1] || [])[6] || "").trim() || GOOGLE.event;
     // Papan column I: every name that has played this event (optional; see PANDUAN-SETUP.md)
@@ -1156,7 +1157,7 @@ function boardHTML(route, me) {
   const list = currentList(route);
   if (!list.length) return `<p class="empty">${T("Belum ada markah lagi. Jadilah yang pertama!", "No scores yet. Be the first!")}</p>`;
   const isMe = e => me && me.t && e.t === me.t;
-  return `<table class="lb">${list.map((e, i) => `<tr class="${isMe(e) ? "me" : ""}"><td class="rk">${i + 1}</td><td class="nm">${esc(e.n)}</td><td class="pc">${e.p}%</td><td class="sc">${e.s}</td></tr>`).join("")}</table>`;
+  return `<table class="lb">${list.map((e, i) => `<tr class="${isMe(e) ? "me" : ""}"><td class="rk">${i + 1}</td><td class="nm">${esc(e.n)}</td><td class="pc">${e.c != null ? e.c : Math.round((e.p || 0) * ROUNDS / 100)} ✓</td><td class="sc">${e.s}</td></tr>`).join("")}</table>`;
 }
 function boardWidget(route, me) {
   const w = document.createElement("section"); w.className = "board"; w.id = "board";

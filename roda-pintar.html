@@ -397,7 +397,7 @@ function win(title,msg,gold){
 }
 function result(i,near){
   const s=SEG[i];
-  if(s.excl)return win("🎁 HADIAH EKSKLUSIF!",`<span class="prize">Anda menang pen, bag & coklat! 🖊️👜🍫</span>Sila tuntut hadiah anda di kaunter MyINFRA.`,true);
+  if(s.excl)return win("🎁 HADIAH EKSKLUSIF!",`Sila tuntut hadiah anda di kaunter MyINFRA.`,true);
   if(near){aww();pose("down");}
   const pre=near?`<div class="msg lose">Aduh! Hampir-hampir dapat Hadiah Eksklusif! 😱</div>`:"";
   setTimeout(()=>{
@@ -406,10 +406,10 @@ function result(i,near){
       return show(`<div class="tag">BONUS</div>${pre}<div class="big win">🔄 PUTAR SEKALI LAGI!</div><div class="msg">Anda mendapat satu putaran percuma!</div><button class="btn" onclick="next()">PUTAR LAGI!</button>`);}
     if(s.type==="tagline"){tone(520,.2,"square",.15);pose("speech");
       return show(`<div class="tag">CABARAN TAGLINE</div>${pre}<div class="big lose">📣 Jerit dengan lantang!</div><div class="q">“Digitalisasi Aset, Nadi Solusi Teras!”</div><div class="msg">Jerit tagline ini untuk menuntut hadiah anda.</div><button class="btn alt" onclick="tagDone()">BERJAYA MENJERIT! ✔</button>`);}
-    win("🎀 HADIAH SAGUHATI",`<span class="prize">Anda dapat pen & coklat! 🖊️🍫</span>`+(near?"Hampir sangat dengan Hadiah Eksklusif! ":"")+"Sila tuntut hadiah anda di kaunter MyINFRA.");
+    win("🎀 HADIAH SAGUHATI",+near?"Hampir sangat dengan Hadiah Eksklusif! ":""+"Sila tuntut hadiah anda di kaunter MyINFRA.");
   },near?700:0);
 }
-window.tagDone=()=>win("SUARA ANDA HEBAT!",`<span class="prize">Anda dapat pen, bag & coklat! 🖊️👜🍫</span>Sila tuntut hadiah anda di kaunter MyINFRA.`);
+window.tagDone=()=>win("SUARA ANDA HEBAT!",`Sila tuntut hadiah anda di kaunter MyINFRA.`);
 function quiz(c,pre=""){
   pose("thinking");
   const q=nextQ(c),opts=shuffle([{t:q[1],ok:1},{t:q[2]},{t:q[3]}]);
@@ -420,8 +420,8 @@ function quiz(c,pre=""){
     card.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.dataset.ok==="1")x.classList.add("ok");});
     if(!ok)b.classList.add("bad");
     document.getElementById("res").innerHTML=ok
-      ?`<div class="big win">TAHNIAH! JAWAPAN BETUL!</div><div class="msg"><span class="prize">Anda dapat bag & coklat! 👜🍫</span></div>${NEXT}`
-      :`<div class="msg"><span class="lose">Jawapan betul:</span> ${q[1]}</div><div class="msg"><span class="prize">Anda dapat pen & coklat! 🖊️🍫</span>Terima kasih kerana mencuba!</div>${NEXT}`;
+      ?`<div class="big win">TAHNIAH! JAWAPAN BETUL!</div><div class="msg"></div>${NEXT}`
+      :`<div class="msg"><span class="lose">Jawapan betul:</span> ${q[1]}</div><div class="msg">Terima kasih kerana mencuba!</div>${NEXT}`;
     if(ok){chime();confetti();pose("up");}else{sad();pose("down");}
     card.scrollTo({top:card.scrollHeight,behavior:"smooth"});
   });
