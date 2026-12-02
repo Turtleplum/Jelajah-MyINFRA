@@ -29,6 +29,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stamps { display: flex; gap: 6px; padding: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 60vw; }
 .stamp { width: 52px; height: 52px; display: grid; place-items: center; border: 3px dashed #9aa5bd; font-family: var(--pix); font-size: .45rem; color: #9aa5bd; background: #fff; }
 .stamp.got { border: 3px solid var(--ink); color: #fff; text-shadow: 1px 1px 0 var(--ink); transform: rotate(-6deg); animation: thunk .35s steps(3); }
+.stamp { position: relative; }
+.stamp.trained::after { content: "⚔"; position: absolute; right: -8px; bottom: -8px; width: 20px; height: 20px; display: grid; place-items: center; background: var(--yellow); color: var(--ink); border: 2px solid var(--ink); border-radius: 50%; font-size: 11px; text-shadow: none; }
 @keyframes thunk { 0% { transform: scale(1.8) rotate(-20deg); opacity: 0; } 100% { transform: rotate(-6deg); opacity: 1; } }
 .topbtns { display: flex; gap: 8px; align-items: center; }
 .lang { display: inline-flex; border: 3px solid var(--ink); background: #fff; box-shadow: 3px 3px 0 var(--ink); }
@@ -417,15 +419,21 @@ const GUIDE_LINES = {
   ms: ["Selamat datang ke <b>Tanah TPATA</b>, {nama}!",
        "<b>TPATA</b> ialah Tatacara Pengurusan Aset Tak Alih Kerajaan: garis panduan standard untuk mengurus aset secara <b>sistematik, cekap dan berkesan</b> sepanjang kitaran hayatnya.",
        "Setiap bangunan di sini ialah satu peringkat TPATA dalam MyINFRA. Tujuannya: <b>tadbir urus kukuh</b> dan <b>prestasi aset meningkat</b>.",
-       "Berbual dengan pegawai di pintu setiap bangunan. Jawab soalan mereka untuk dapat <b>cop modul</b>.",
-       "Hati-hati! Setiap kali anda mendapat cop, <b>raksasa modul itu akan muncul</b>. Bual dengannya untuk bertarung.",
-       "Kalahkan kesemua raksasa, dan <b>bos terakhir</b> akan keluar. Selamat menjelajah!"],
+       "Tetapi bila aset tidak didaftar, tidak disenggara atau hilang tanpa laporan… lahirlah <b>raksasa salah urus aset</b>!",
+       "Si Tak Berdaftar, Raja Salah Urus, Si Tak Beroperasi, Hantu Hilang Jejak… Hanya pengetahuan MyINFRA yang dapat mengalahkan mereka.",
+       "⚠ Dan sekarang… <b>Gergasi Aset Terbiar</b>, raja segala raksasa, sedang menuju ke Tanah TPATA!",
+       "Untuk menentangnya, pergi ke <b>setiap bangunan</b>: belajar modul dengan pegawainya dan dapatkan <b>cop modul</b>.",
+       "Selepas itu, <b>berlatih di bangunan yang sama</b>: pegawai akan melepaskan raksasa modul itu untuk anda lawan.",
+       "Selesaikan kelima-lima latihan. Bila semuanya selesai, <b>bos akan tiba</b>. Cepat, {nama}!"],
   en: ["Welcome to <b>TPATA Land</b>, {nama}!",
        "<b>TPATA</b> is the Tatacara Pengurusan Aset Tak Alih Kerajaan: the standard guideline for managing assets <b>systematically, efficiently and effectively</b> across their life cycle.",
        "Every building here is one TPATA stage in MyINFRA. The aim: <b>strong governance</b> and <b>better asset performance</b>.",
-       "Talk to the officer at each building's door. Answer their question to earn a <b>module stamp</b>.",
-       "Careful! Every time you earn a stamp, <b>that module's monster appears</b>. Talk to it to fight.",
-       "Beat every monster, and the <b>final boss</b> will come out. Enjoy exploring!"]
+       "But when assets go unregistered, unmaintained or lost without a report… <b>asset mismanagement monsters</b> are born!",
+       "Si Tak Berdaftar, Raja Salah Urus, Si Tak Beroperasi, Hantu Hilang Jejak… Only MyINFRA knowledge can defeat them.",
+       "⚠ And now… <b>Gergasi Aset Terbiar</b>, king of all the monsters, is heading for TPATA Land!",
+       "To stand against it, go to <b>every building</b>: learn the module from its officer and earn the <b>module stamp</b>.",
+       "Then <b>train at the same building</b>: the officer releases that module's monster for you to fight.",
+       "Finish all five trainings. When they're done, <b>the boss will arrive</b>. Hurry, {nama}!"]
 };
 const SIGN_LINES = {
   ms: ["<b>TANAH TPATA</b> · Atas: PPA · OPA · PNA. Bawah: PPUN · PKH. Pintu keluar di selatan."],
@@ -497,9 +505,9 @@ const LOADING = { done: 0, total: 1, t0: performance.now() };
   LOADING.walk = setInterval(() => { im.src = `assets/sprites/${h}-tw-${dir}-${f = (f + 1) % 4}.png`; }, 160); im.src = `assets/sprites/${h}-tw-${dir}-0.png`;
   const tips = [T("<b>TPATA</b> = Tatacara Pengurusan Aset Tak Alih Kerajaan.", "<b>TPATA</b> = Tatacara Pengurusan Aset Tak Alih Kerajaan."),
     T("Bual dengan pegawai setiap modul untuk mendapat <b>cop</b>.", "Talk to each module's officer to earn a <b>stamp</b>."),
-    T("Setiap cop memanggil keluar <b>raksasa</b> modul itu!", "Every stamp calls out that module's <b>monster</b>!"),
+    T("Selepas cop, <b>berlatih</b> di bangunan yang sama melawan raksasa modulnya.", "After the stamp, <b>train</b> at the same building against its module's monster."),
     T("Jawab dalam 5 saat pertama untuk serangan <b>KRITIKAL ⚡</b>.", "Answer in the first 5 seconds for a <b>CRITICAL ⚡</b> hit."),
-    T("Kalahkan kesemua raksasa… dan <b>bos terakhir</b> akan muncul.", "Beat every monster… and the <b>final boss</b> will appear.")];
+    T("Selesaikan 5 latihan… sebelum <b>Gergasi Aset Terbiar</b> tiba!", "Finish 5 trainings… before <b>Gergasi Aset Terbiar</b> arrives!")];
   let k = 0; const tip = () => { $("ld-tip").innerHTML = "💡 " + tips[k++ % tips.length]; }; tip(); LOADING.tips = setInterval(tip, 2600);
   document.querySelector("#loading .ld-title").textContent = T("Menuju ke Tanah TPATA…", "Heading to TPATA Land…");
 })();
@@ -801,18 +809,32 @@ const me = { x: SPAWN.x, y: SPAWN.y, dir: "up", moving: false, t: 0 };
 // monsters in the world: wander, can be talked to, vanish once beaten (beaten ones are remembered for this visit)
 const beaten = new Set((() => { try { return JSON.parse(sessionStorage.getItem("tpata-beaten-" + (PLAYER.id || "solo"))) || []; } catch { return []; } })());
 const saveBeaten = () => { try { sessionStorage.setItem("tpata-beaten-" + (PLAYER.id || "solo"), JSON.stringify([...beaten])); } catch {} };
-const unlocked = m => m.mod ? stamps.has(m.mod) : stamps.size >= MODS.length;
+const unlocked = m => false;                                // monsters no longer roam: each one is fought as a building's training
+/* Training: after a module's stamp, its officer starts a training fight against that module's monster.
+   All five done -> the boss arrives. */
+const TRAINER = { ppa: "tak-berdaftar", opa: "tak-beroperasi", pna: "data-lapuk", ppun: ["bangunan-bocor", "jalan-retak"], pkh: "hilang-jejak" };
+const TKEY = () => "tpata-trained-" + (PLAYER.id || "solo");
+const trained = new Set((() => { try { return JSON.parse(sessionStorage.getItem(TKEY())) || []; } catch { return []; } })());
+const saveTrained = () => { try { sessionStorage.setItem(TKEY(), JSON.stringify([...trained])); } catch {} };
+const allTrained = () => MODS.every(m => trained.has(m.id));
+function startTraining(mod) {
+  if (F || trained.has(mod.id)) return;
+  const t = TRAINER[mod.id], id = Array.isArray(t) ? t[Math.floor(Math.random() * t.length)] : t;
+  const base = MONS.find(x => x.id === id);
+  startFight({ kind: "mon", fade: 0, m: { ...base, trainOf: mod.id, topics: [mod.id] } });
+}
 const makeMon = m => { const [x0, y0, x1, y1] = m.area; return { kind: "mon", m, x: (x0 + x1) / 2 * TS, y: (y0 + y1) / 2 * TS + 8, tx: null, ty: null, wait: Math.random() * 1500, face: 1, fade: 0 }; };
 const ROAM = [];                                          // filled below, once the stamps are loaded
 // called after a stamp is earned: monsters whose module is now known come out (with a puff of smoke)
-function releaseMonsters() {
+function releaseMonsters() { return; }                     // (old roaming-monster release, no longer used)
+function releaseMonstersOld() {
   const fresh = MONS.filter(m => !beaten.has(m.id) && unlocked(m) && !ROAM.some(o => o.m === m));
   fresh.forEach(m => { const o = makeMon(m); o.appear = anim; ROAM.push(o); });
   if (fresh.length) setTimeout(() => toast(T(`⚠ ${fresh.map(m => `<b>${esc(m.name)}</b>`).join(" & ")} telah muncul! Cari dan lawan!`,
                                                `⚠ ${fresh.map(m => `<b>${esc(m.name)}</b>`).join(" & ")} ${fresh.length > 1 ? "have" : "has"} appeared! Find and fight ${fresh.length > 1 ? "them" : "it"}.`), 5000), 300);
   drawHUD();
 }
-const allMonsBeaten = () => MONS.every(m => beaten.has(m.id));
+const allMonsBeaten = () => allTrained();                  // (the boss now comes after the five trainings)
 // the boss stands on the plaza south of the fountain once every monster is beaten
 function spawnBoss(announce) {
   if (beaten.has("boss") || ROAM.some(o => o.m.boss)) return;
@@ -822,7 +844,7 @@ function spawnBoss(announce) {
     // the boss crashes down from the sky onto the plaza: rumble first, camera swings over, then a ground-shaking landing
     o.drop = anim + 700; camFocus = { x: o.x, y: o.y - 20, until: anim + 3400 };
     shake(800, 4); boom(false);
-    toast(T("⚠ Semua raksasa tewas… tetapi <b>Gergasi Aset Terbiar</b> muncul di plaza air pancut!", "⚠ Every monster is beaten… but <b>Gergasi Aset Terbiar</b> has appeared at the fountain plaza!"), 6000);
+    toast(T("⚠ Kesemua latihan selesai… dan <b>Gergasi Aset Terbiar</b> sudah tiba di plaza air pancut! Lawan ia!", "⚠ Every training is done… and <b>Gergasi Aset Terbiar</b> has arrived at the fountain plaza! Fight it!"), 6000);
   }
 }
 if (allMonsBeaten()) spawnBoss(false);
@@ -986,15 +1008,18 @@ function startTalk(n) {
   let lines;
   if (n.kind === "mon") return monsterTalk(n);
   if (n.kind === "sign") lines = SIGN_LINES[LANG];
-  else if (n.kind === "guide") lines = stamps.size >= MODS.length
-    ? [T(`Hebat, {nama}! Anda sudah kumpul kesemua ${MODS.length} cop modul.`, `Amazing, {nama}! You've collected all ${MODS.length} module stamps.`), huntLine()]
-    : metGuide ? [T(`Anda ada ${stamps.size} daripada ${MODS.length} cop. Teruskan, cari pegawai yang belum anda temui!`, `You have ${stamps.size} of ${MODS.length} stamps. Keep going and find the officers you haven't met!`)] : GUIDE_LINES[LANG];
-  else lines = stamps.has(n.m.id)
-    ? [T(`Anda sudah ada cop ${n.m.acr}. Ingat: ${NM(n.m)}!`, `You already have the ${n.m.acr} stamp. Remember: ${NM(n.m)}!`)]
+  else if (n.kind === "guide") lines = !metGuide ? GUIDE_LINES[LANG] : [huntLine()];
+  else lines = trained.has(n.m.id)
+    ? [T(`Latihan ${n.m.acr} sudah selesai. Ingat: ${NM(n.m)}! ${allTrained() ? "Bos sudah tiba, pergi ke plaza air pancut!" : `Teruskan ke bangunan lain (${trained.size}/${MODS.length} latihan).`}`,
+         `${n.m.acr} training is done. Remember: ${NM(n.m)}! ${allTrained() ? "The boss is here, go to the fountain plaza!" : `Move on to the other buildings (${trained.size}/${MODS.length} trainings).`}`)]
+    : stamps.has(n.m.id)
+    ? [T(`Anda sudah ada cop ${n.m.acr}. Sedia untuk <b>latihan</b>? Raksasa modul ini menanti!`, `You already have the ${n.m.acr} stamp. Ready for <b>training</b>? This module's monster is waiting!`)]
     : (LANG === "en" ? n.m.en : n.m.ms).slice();
   const firstMeet = n.kind === "guide" && !metGuide;   // the arrival briefing doesn't offer the swap; later chats do
   if (n.kind === "guide") metGuide = true;
+  const trainNow = n.kind === "mod" && stamps.has(n.m.id) && !trained.has(n.m.id);
   talk = { npc: n, lines: lines.map(l => l.replace(/\{nama\}/g, esc(disp(PLAYER.name) || T("kawan", "friend")))), i: 0, quiz: n.kind === "mod" && !stamps.has(n.m.id), summary: n.kind === "mod", swap: n.kind === "guide" && !firstMeet };
+  if (trainNow) { talk.summary = false; talk.onEnd = () => startTraining(n.m); }
   document.body.classList.add("talking"); keys.clear();
   $("dlg").hidden = false; $("hint").hidden = true;
   $("face").innerHTML = ""; $("face").appendChild(faceCanvas(n)); $("face").hidden = n.kind === "sign";
@@ -1049,7 +1074,7 @@ function endTalk() {
   clearInterval(typing); typing = null;                    // stop any text still typing out
   const done = talk && talk.onEnd;
   talk = null; if (done) done(); $("dlg").hidden = true; document.body.classList.remove("talking");
-  if (stamps.size >= MODS.length && !ses.get(SKEY + "-done")) { ses.set(SKEY + "-done", true); finishCard(); }
+  // (the old "all stamps collected" card is gone: each stamp leads straight into that building's training)
 }
 function showSummary() {
   const m = talk.npc.m; talk.summed = true;
@@ -1116,8 +1141,9 @@ function choose(i) {
   const ok = i === talk.correct, m = talk.npc.m;
   $("opts").querySelectorAll(".opt").forEach((b, j) => { b.disabled = true; if (j === talk.correct) b.classList.add("right"); else if (j === i) b.classList.add("wrong"); });
   if (ok) {
-    stamps.add(m.id); saveStamps(); drawStamps(m.id); releaseMonsters();
-    $("txt").innerHTML = `${T("Betul!", "Correct!")} ${esc(talk.why)} <b>${T(`Cop ${m.acr} diterima!`, `${m.acr} stamp received!`)}</b>`;
+    stamps.add(m.id); saveStamps(); drawStamps(m.id);
+    $("txt").innerHTML = `${T("Betul!", "Correct!")} ${esc(talk.why)} <b>${T(`Cop ${m.acr} diterima!`, `${m.acr} stamp received!`)}</b> ${T("Sekarang, <b>latihan</b>: lawan raksasa modul ini!", "Now for <b>training</b>: fight this module's monster!")}`;
+    talk.onEnd = () => startTraining(m);
   } else {
     $("txt").innerHTML = `${T("Belum tepat.", "Not quite.")} ${esc(talk.why)} ${T("Cakap dengan saya lagi untuk cuba semula.", "Talk to me again to try once more.")}`;
   }
@@ -1129,14 +1155,14 @@ function choose(i) {
 /* ============================== HUD ============================== */
 function drawHUD() {
   document.documentElement.lang = LANG; document.title = T("Tanah TPATA · MyINFRA", "TPATA Land · MyINFRA");
-  $("place").innerHTML = `${T("Tanah TPATA", "TPATA Land")}<small>${T(`Bual dengan pegawai modul · kumpul ${MODS.length} cop`, `Talk to module officers · collect ${MODS.length} stamps`)}</small><small>⭐ ${T("Mata", "Points")}: <b>${(typeof SCORE !== "undefined" ? SCORE.base + SCORE.pts : 0)}</b></small><small>${T("Raksasa dikalahkan", "Monsters beaten")}: ${MONS.filter(m => beaten.has(m.id)).length}/${MONS.length}${beaten.has("boss") ? " · " + T("Bos ✓", "Boss ✓") : allMonsBeaten() ? " · " + T("Bos!", "Boss!") : ""}</small>`;
+  $("place").innerHTML = `${T("Tanah TPATA", "TPATA Land")}<small>${T(`Belajar & berlatih di ${MODS.length} bangunan`, `Learn & train at ${MODS.length} buildings`)}</small><small>⭐ ${T("Mata", "Points")}: <b>${(typeof SCORE !== "undefined" ? SCORE.base + SCORE.pts : 0)}</b></small><small>🎓 ${T("Latihan", "Training")}: ${typeof trained !== "undefined" ? trained.size : 0}/${MODS.length} · ${beaten.has("boss") ? T("Bos ✓", "Boss ✓") : typeof trained !== "undefined" && allTrained() ? T("⚠ Bos sudah tiba!", "⚠ The boss is here!") : T("⚠ Bos semakin hampir", "⚠ Boss approaching")}</small>`;
   $("gear").textContent = T("⚙ Tetapan", "⚙ Settings");
   drawSettings();
   $("lang").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l === LANG));
   drawStamps();
 }
 function drawStamps(fresh) {
-  $("stamps").innerHTML = MODS.map(m => `<div class="stamp${stamps.has(m.id) ? " got" : ""}" style="${stamps.has(m.id) ? `background:${m.roof}` : ""};${fresh && fresh !== m.id ? "animation:none" : ""}" title="${esc(NM(m))}">${m.acr}</div>`).join("");
+  $("stamps").innerHTML = MODS.map(m => `<div class="stamp${stamps.has(m.id) ? " got" : ""}${typeof trained !== "undefined" && trained.has(m.id) ? " trained" : ""}" style="${stamps.has(m.id) ? `background:${m.roof}` : ""};${fresh && fresh !== m.id ? "animation:none" : ""}" title="${esc(NM(m))}">${m.acr}</div>`).join("");
 }
 $("lang").querySelectorAll("button").forEach(b => b.onclick = () => { LANG = b.dataset.l; store.set("myinfra-lang", LANG); drawHUD(); });
 $("exit").onclick = leave;
@@ -1182,7 +1208,7 @@ const heroSrc = pose => `assets/sprites/${PLAYER.hero}-${pose}.png`;
 function heartsRow(n, max, cls) { let h = ""; for (let i = 0; i < max; i++) h += `<i class="${i < n ? cls : "off"}">♥</i>`; return h; }
 function fightQuestions(m) {
   const all = (window.TPQ || []).filter(q => q.ok !== false);
-  const pool = m.boss ? all : all.filter(q => (FIGHT_TOPICS[m.id] || []).includes(q.topic));
+  const pool = m.boss ? all : all.filter(q => (m.topics || FIGHT_TOPICS[m.id] || []).includes(q.topic));
   return shuffle(pool.length ? pool : all);
 }
 function startFight(o) {
@@ -1314,7 +1340,7 @@ function fightWon() {
 }
 function fightLost() {
   heroPose("hurt"); foeFrame(5); MUSIC.track("town");
-  const mod = F.m.mod && MODS.find(x => x.id === F.m.mod);
+  const mod = MODS.find(x => x.id === (F.m.trainOf || F.m.mod));
   fmsg(T(`💫 Anda kehabisan hati… <b>${esc(F.m.name)}</b> masih berkeliaran. ${mod ? `Ulang kaji di bangunan ${mod.acr}, kemudian` : "Ulang kaji dengan pegawai modul, kemudian"} cuba lagi!`,
          `💫 You're out of hearts… <b>${esc(F.m.name)}</b> is still on the loose. ${mod ? `Revise at the ${mod.acr} building, then` : "Revise with the module officers, then"} try again!`));
   F.result = "lost";
@@ -1366,11 +1392,17 @@ function endFight(how) {
   const f = F; if (!f) return;
   clearInterval(f.anim); clearInterval(f.foeAnim); clearInterval(f.tick);
   F = null; $("fight").hidden = true; MUSIC.track("town"); keys.clear(); document.body.classList.remove("talking");
-  if (how === "won") {
+  if (how === "won" && f.m.trainOf) {
+    const mod = MODS.find(x => x.id === f.m.trainOf);
+    trained.add(mod.id); saveTrained(); drawStamps(); drawHUD();
+    if (allTrained()) setTimeout(() => { spawnBoss(true); drawHUD(); }, 900);
+    else toast(T(`🎓 Latihan ${mod.acr} selesai! (${trained.size}/${MODS.length}) Bos semakin hampir…`, `🎓 ${mod.acr} training complete! (${trained.size}/${MODS.length}) The boss is getting closer…`), 4000);
+  } else if (how === "won") {
     f.o.fade = 1; beaten.add(f.m.id); saveBeaten(); drawHUD();
     if (f.m.boss) sendTotal();
     if (f.m.boss) setTimeout(bossCard, 900);
-    else if (allMonsBeaten()) setTimeout(() => { spawnBoss(true); drawHUD(); }, 900);
+  } else if (f.m.trainOf) {
+    toast(T("Latihan belum selesai. Bual dengan pegawai itu lagi untuk mencuba semula.", "Training not finished. Talk to that officer again to retry."), 3500);
   }
 }
 function fightKey(e) {
@@ -1454,10 +1486,10 @@ function sendSignup(info, hero) {
 
 // what's left to do once every stamp is collected
 function huntLine() {
-  const left = MONS.filter(m => !beaten.has(m.id)).length;
   if (beaten.has("boss")) return T("Anda sudah mengalahkan bos terakhir. Anda <b>Juara Tanah TPATA</b>!", "You've beaten the final boss. You're the <b>Champion of TPATA Land</b>!");
-  if (!left) return T("Kesemua raksasa sudah tewas. <b>Gergasi Aset Terbiar</b> menanti di plaza air pancut!", "Every monster is beaten. <b>Gergasi Aset Terbiar</b> is waiting at the fountain plaza!");
-  return T(`Sekarang kalahkan baki <b>${left} raksasa</b> di Tanah TPATA. Selepas itu, bos terakhir akan muncul!`, `Now beat the remaining <b>${left} monster${left > 1 ? "s" : ""}</b> in TPATA Land. After that, the final boss will appear!`);
+  if (allTrained()) return T("Kesemua latihan selesai. <b>Gergasi Aset Terbiar</b> sudah tiba di plaza air pancut. Kalahkannya!", "Every training is done. <b>Gergasi Aset Terbiar</b> has arrived at the fountain plaza. Beat it!");
+  const left = MODS.filter(m => !trained.has(m.id)).map(m => m.acr);
+  return T(`⚠ Bos semakin hampir! Latihan selesai: <b>${trained.size}/${MODS.length}</b>. Masih perlu: <b>${left.join(", ")}</b>.`, `⚠ The boss is getting closer! Trainings done: <b>${trained.size}/${MODS.length}</b>. Still to do: <b>${left.join(", ")}</b>.`);
 }
 function finishCard() {
   const c = document.createElement("div"); c.className = "cover";
@@ -1644,11 +1676,11 @@ function draw() {
   // "!" over the officer you can talk to; stamped officers get a ✓
   const n = !talk && nearNPC();
   [...NPCS, ...ROAM.filter(o => !o.fade)].forEach(o => {
-    const got = o.kind === "mod" && stamps.has(o.m.id), active = o === n;
+    const got = o.kind === "mod" && trained.has(o.m.id), active = o === n, needTrain = o.kind === "mod" && stamps.has(o.m.id) && !trained.has(o.m.id);
     if (!got && !active && o.kind !== "mod") return;
     const bob = Math.round(Math.sin(anim / 200) * 1.5), x = Math.round((o.x - camX) * Z), y = Math.round((o.y - camY - 40 + bob) * Z);
     ctx.font = `${8 * Z}px "Press Start 2P"`; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
-    const t = got ? "✓" : active ? "!" : "?";
+    const t = got ? "✓" : needTrain ? "⚔" : active ? "!" : "?";
     ctx.fillStyle = "#1b2552"; ctx.fillText(t, x + Z, y + Z); ctx.fillStyle = got ? "#8cc63f" : "#f6cf3e"; ctx.fillText(t, x, y);
   });
   drawMonsterArrows();

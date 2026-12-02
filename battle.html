@@ -71,6 +71,17 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 @keyframes scarezoom { from { transform: scale(.05); } to { transform: scale(1); } }
 @keyframes scareshake { 0% { translate: -14px 6px; } 100% { translate: 14px -6px; } }
 @keyframes scareflash { 0%, 40% { background: #b3001b; } 20%, 60%, 100% { background: #000; } }
+/* tutorial spotlight */
+.coach { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+.coach .block, .coach .bub { pointer-events: auto; }
+.coach .block { position: fixed; inset: 0; }
+.coach.act .spot { animation: coachpulse 1s steps(2) infinite; }
+@keyframes coachpulse { 50% { box-shadow: 0 0 0 9999px rgba(11, 18, 51, .72), 0 0 0 8px #f6cf3e; } }
+.coach .spot { position: fixed; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(11, 18, 51, .72), 0 0 0 4px #f6cf3e; transition: left .25s, top .25s, width .25s, height .25s; pointer-events: none; }
+.coach .bub { position: fixed; width: min(440px, calc(100vw - 20px)); padding: 12px 14px; background: #fff; }
+.coach .bub p { margin: 0 0 10px; font-size: 1.3rem; line-height: 1.25; }
+.coach .bub b { color: var(--cyan-ink); font-weight: 400; }
+.coach .row { align-items: center; gap: 8px; }
 .smallbtn { background: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: 4px 10px; font-weight: 700; font-size: .85rem; box-shadow: 2px 2px 0 var(--ink); }
 
 /* ---------- Title ---------- */
@@ -489,6 +500,36 @@ footer { font-size: 1.05rem; }
   .s-battle .info { max-width: 47%; padding: 5px 7px 6px; }
   .s-battle .info .nm { white-space: normal; font-size: .5rem; line-height: 1.4; }
 }
+/* ================= SAME FIGHT LAYOUT AS TPATA LAND =================
+   Plates in the arena's top corners (name + hearts), the message + topic line under the arena,
+   a centred row of Lawan / Item / Lari, and the question with its timer bar and 2x2 answers. */
+.s-battle .info { background: #fff; border: 3px solid var(--ink); border-radius: 0; box-shadow: 2px 2px 0 var(--ink); padding: 4px 8px 6px; gap: 2px; max-width: 46%; width: auto; }
+.s-battle .info.p { top: 6px; left: 6px; right: auto; bottom: auto; transform: none; align-items: flex-start; text-align: left; }
+.s-battle .info.e { top: 6px; right: 6px; left: auto; bottom: auto; transform: none; align-items: flex-end; text-align: right; }
+.s-battle .info .kind { display: none; }
+.s-battle .info .nm { font-size: clamp(.5rem, .4rem + .35vw, .8rem); white-space: nowrap; }
+.s-battle .info .hearts { justify-content: inherit; gap: 3px; }
+.s-battle .info.p .hearts { justify-content: flex-start; } .s-battle .info.e .hearts { justify-content: flex-end; }
+.s-battle .info .hearts svg { width: clamp(16px, 1.7vw, 26px); }
+.s-battle .hero { left: 4%; } .s-battle .foe { right: 6%; }
+.s-battle .cmd { display: flex; flex-direction: column; gap: 10px; width: min(1100px, 100%); align-self: center; }
+.s-battle .say, .s-battle .menu, .s-battle .qpanel, .s-battle .items { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 0 4px; }
+.s-battle .say { min-height: 0; gap: 0; } .s-battle .say::after { display: none; }
+.s-battle .say p { font-size: clamp(1.2rem, 1rem + .6vw, 1.55rem); color: var(--ink); }
+.s-battle .say .fnext { background: #fff7d1; border: 3px dashed #d9b84a; padding: 4px 10px; margin-top: 8px; }
+.s-battle .menu { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.s-battle .menu .btn, .s-battle .menu .btn.fight { font-size: clamp(.6rem, .5rem + .3vw, .8rem); padding: .9em 1.3em .8em; min-width: 9em; grid-column: auto; text-shadow: none; }
+.s-battle .menu .btn.fight { background: var(--cyan); color: #fff; text-shadow: 2px 2px 0 var(--ink); }
+.s-battle .menu .btn.red { background: #fff; color: var(--ink); }
+.s-battle .menu .btn:not(.fight):not(.red) { background: var(--yellow); }
+.s-battle .qpanel { gap: 8px; }
+.s-battle .qtop { order: 0; } .s-battle .qq { order: 1; } .s-battle .tbar { order: 2; } .s-battle .tlegend { order: 3; } .s-battle .answers { order: 4; }
+.s-battle .ans { min-height: 44px; padding: 8px 10px; }
+.s-battle .items { gap: 8px; }
+@media (max-width: 760px) {
+  .s-battle .info { max-width: 47%; }
+  .s-battle .menu .btn, .s-battle .menu .btn.fight { min-width: 0; flex: 1 1 28%; padding: .9em .6em .8em; }
+}
 /* hero pick on phones: two cards side by side that fit the screen; the sprite scales down with its card */
 .picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 640px) {
@@ -656,7 +697,95 @@ const TUT = [
   ["Jawapan salah atau masa tamat = anda hilang 1 hati. Buka <b>🎒 ITEM</b>: Kopi O pulihkan hati, Petunjuk SOP buang 2 pilihan salah.", "A wrong answer or time out = you lose 1 heart. Open <b>🎒 ITEMS</b>: Kopi O restores a heart, Petunjuk SOP removes 2 wrong choices."],
   ["Bagus! Kalahkan raksasa ini untuk menamatkan latihan. Selepas itu, Tanah TPATA menanti!", "Nice! Beat this monster to finish the training. After that, TPATA Land awaits!"]
 ];
+/* HANDS-ON TUTORIAL (training battle, once per game). A spotlight + speech bubble guide the player, and on "do it" steps
+   the player has to press the real button (everything else is blocked). The clock freezes inside the yellow zone so the
+   player can see what a critical hit is, then answers while it is still frozen. "Langkau tutorial" ends it at any time. */
+let GUIDE_UI = null;
+function guide(st) {
+  return new Promise((resolve, reject) => {
+    if (!G || G.tutOff) return reject("off");
+    const el = document.querySelector(st.el); if (!el) return resolve();
+    let o = GUIDE_UI;
+    if (!o) {
+      o = GUIDE_UI = document.createElement("div"); o.className = "coach";
+      o.innerHTML = `<div class="block"></div><div class="spot"></div><div class="bub ink"><p></p><div class="row"><span class="note"></span><span style="flex:1"></span>
+        <button class="smallbtn" data-a="skip">${T("Langkau tutorial", "Skip tutorial")}</button><button class="btn cyan" data-a="next"></button></div></div>`;
+      document.body.appendChild(o);
+    }
+    o.classList.toggle("act", !!st.act);
+    const spot = o.querySelector(".spot"), bub = o.querySelector(".bub"), nextB = bub.querySelector('[data-a="next"]'), block = o.querySelector(".block");
+    const place = () => {
+      const t = document.querySelector(st.el); if (!t) return;
+      const r = t.getBoundingClientRect(), p = 6, x0 = r.left - p, y0 = r.top - p, x1 = r.right + p, y1 = r.bottom + p;
+      Object.assign(spot.style, { left: x0 + "px", top: y0 + "px", width: x1 - x0 + "px", height: y1 - y0 + "px" });
+      // on "do it" steps the spotlighted button stays clickable: the click-blocker has a hole cut where it is
+      block.style.clipPath = st.act ? `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x0}px ${y0}px, ${x0}px ${y1}px, ${x1}px ${y1}px, ${x1}px ${y0}px, ${x0}px ${y0}px)` : "none";
+      const bw = bub.offsetWidth, bh = bub.offsetHeight, below = r.bottom + 16 + bh < innerHeight;
+      bub.style.left = Math.max(10, Math.min(innerWidth - bw - 10, r.left + r.width / 2 - bw / 2)) + "px";
+      bub.style.top = (below ? r.bottom + 16 : Math.max(10, r.top - 16 - bh)) + "px";
+    };
+    bub.querySelector("p").innerHTML = st.text;
+    bub.querySelector(".note").textContent = st.act ? "👆 " + T("Cuba sekarang", "Your turn") : "";
+    nextB.hidden = !!st.act; nextB.textContent = st.btn || T("Seterusnya ›", "Next ›");
+    el.scrollIntoView({ block: "nearest" });
+    requestAnimationFrame(place); addEventListener("resize", place);
+    const done = v => { removeEventListener("resize", place); nextB.onclick = null; t && t.removeEventListener("click", onAct, true); resolve(v); };
+    let t = null; const onAct = () => done("acted");
+    if (st.act) { t = el; el.addEventListener("click", onAct, { capture: true, once: true }); }
+    else { nextB.onclick = () => done("next"); setTimeout(() => nextB.focus({ preventScroll: true }), 30); }
+    o.querySelector('[data-a="skip"]').onclick = () => { removeEventListener("resize", place); endTutorial(); reject("off"); };
+  });
+}
+function hideGuide() { if (GUIDE_UI) { GUIDE_UI.remove(); GUIDE_UI = null; } }
+function endTutorial() {
+  hideGuide();
+  if (!G) return;
+  G.tutOff = true; G.tutHold = 0;
+  if (G.tutPaused != null) resumeClock();               // never leave the clock frozen
+}
+const waitFor = (fn, ms = 30000) => new Promise((res, rej) => {
+  const g = G, t0 = Date.now();
+  const iv = setInterval(() => {
+    if (G !== g || !G || G.tutOff) { clearInterval(iv); return rej("off"); }
+    if (fn()) { clearInterval(iv); res(); } else if (Date.now() - t0 > ms) { clearInterval(iv); rej("timeout"); }
+  }, 100);
+});
+async function runTutorial() {
+  const g = G;
+  try {
+    await waitFor(() => $("m-fight"));
+    await guide({ el: ".info.p", text: T("❤ <b>Hati anda.</b> Jawapan salah atau masa tamat = hilang 1 hati. Habis hati, pertarungan tamat.", "❤ <b>Your hearts.</b> A wrong answer or time out = lose 1 heart. Run out and the battle is over.") });
+    await guide({ el: "#info-e", text: T("👾 <b>Raksasa & hatinya.</b> Setiap jawapan betul menyerangnya. Habiskan hatinya untuk menang!", "👾 <b>The monster & its hearts.</b> Every right answer attacks it. Empty its hearts to win!") });
+    await guide({ el: ".say .fnext", text: T("📋 Raksasa memberitahu <b>topik soalan seterusnya</b>, supaya anda boleh bersedia.", "📋 The monster tells you the <b>topic of the next question</b>, so you can get ready.") });
+    // 1. attack
+    G.tutHold = 1.6;                                     // the clock will freeze 1.6 s into the question
+    await guide({ el: "#m-fight", act: true, text: T("⚔ Mari menyerang! Tekan butang <b>LAWAN</b>.", "⚔ Let's attack! Press the <b>FIGHT</b> button.") });
+    hideGuide();
+    await waitFor(() => G.tutPaused != null);
+    // 2. critical hit, with the clock frozen inside the yellow zone
+    await guide({ el: ".tbar", text: T(`⏸ <b>Masa dihentikan seketika.</b> Nampak <b>zon kuning</b>? Ia ialah ${critWin()} saat pertama. Jawapan betul di dalamnya = serangan <b>KRITIKAL ⚡</b>, 2 hati sekali gus!`, `⏸ <b>The clock is paused for a moment.</b> See the <b>yellow zone</b>? It's the first ${critWin()} seconds. A right answer inside it = a <b>CRITICAL ⚡</b> hit, 2 hearts at once!`) });
+    await guide({ el: ".answers", act: true, text: T("Anda masih dalam zon kuning. <b>Pilih jawapan yang betul sekarang!</b>", "You're still in the yellow zone. <b>Pick the right answer now!</b>") });
+    hideGuide();
+    await waitFor(() => $("m-item") && !document.querySelector(".ans"));
+    // 3. items
+    await guide({ el: "#m-item", act: true, text: T(`${G.crits ? "⚡ Hebat, kritikal! " : ""}Sekarang cuba <b>ITEM</b>. Tekan 🎒 ITEM.`, `${G.crits ? "⚡ Great, a critical! " : ""}Now try an <b>ITEM</b>. Press 🎒 ITEMS.`) });
+    await waitFor(() => document.querySelector('.item[data-k="sop"]'));
+    await guide({ el: '.item[data-k="sop"]', act: true, text: T("Kopi O Pejabat = +1 hati · Masa Lebih = +10 saat. Untuk latihan ini, pilih <b>Petunjuk SOP</b>: soalan seterusnya hanya ada 2 pilihan.", "Kopi O Pejabat = +1 heart · Masa Lebih = +10 seconds. For this practice, pick <b>Petunjuk SOP</b>: the next question has only 2 choices.") });
+    hideGuide();
+    await waitFor(() => $("m-fight") && !document.querySelector(".items"));
+    G.tutHold = .4;
+    await guide({ el: "#m-fight", act: true, text: T("Item <b>tidak</b> menggunakan giliran anda. Tekan <b>LAWAN</b> dan lihat kesannya!", "Items do <b>not</b> use up your turn. Press <b>FIGHT</b> and see what it did!") });
+    hideGuide();
+    await waitFor(() => G.tutPaused != null);
+    await guide({ el: ".answers", text: T("Nampak? <b>Hanya 2 pilihan</b> tinggal. Mulai sekarang masa berjalan seperti biasa. Kritikal berturut-turut = <b>COMBO</b> mata!", "See? <b>Only 2 choices</b> left. From now on the clock runs as normal. Criticals in a row = a points <b>COMBO</b>!"), btn: T("Mula! ⏱", "Go! ⏱") });
+    hideGuide(); resumeClock();
+    await waitFor(() => $("m-run") && !document.querySelector(".ans"), 60000);
+    await guide({ el: "#m-run", text: T("🏃 <b>LARI</b> keluar daripada pertarungan. <b>Tutorial selesai!</b> Kalahkan raksasa ini sendiri. Semoga berjaya!", "🏃 <b>RUN</b> leaves the battle. <b>Tutorial complete!</b> Beat this monster on your own. Good luck!"), btn: T("Faham!", "Got it!") });
+    hideGuide(); if (G === g) G.tutOff = true;
+  } catch (e) { hideGuide(); if (G === g && G) { G.tutHold = 0; if (G.tutPaused != null) resumeClock(); } }
+}
 function tutTip() {
+  return "";                                       // replaced by the step-by-step tutorial (coach) below
   if (!G || G.mode !== "main" || (G.tut || 0) >= TUT.length) return "";
   const k = G.tut || 0, [ms, en] = TUT[k]; G.tut = k + 1;
   return `<span class="tut">🎓 ${T("Tutorial", "Tutorial")}: ${T(ms, en)}</span>`;
@@ -917,12 +1046,11 @@ const LORE = [
             "There are also KWGN – Kewangan, PGSN – Pengurusan and PKH – Pelupusan, Kehilangan & Hapus Kira for assets at the end of their life."],
   ["g",   "Pengguna diberi akses mengikut peranan, dan maklumat aset mesti sentiasa dikemas kini supaya tepat.",
             "Users get access according to their roles, and asset information must always be kept up to date so it stays accurate."],
-  ["g",     "Tetapi bila aset tidak didaftar, tidak disenggara atau hilang tanpa laporan… lahirlah raksasa salah urus aset!",
-            "But when assets go unregistered, unmaintained or lost without a report… asset mismanagement monsters are born!"],
-  ["g",   "Si Tak Berdaftar, Raja Salah Urus, Si Tak Beroperasi, Hantu Hilang Jejak… Hanya pengetahuan MyINFRA yang dapat mengalahkan mereka. Sedia, {nama}?",
-            "Si Tak Berdaftar, Raja Salah Urus, Si Tak Beroperasi, Hantu Hilang Jejak… Only MyINFRA knowledge can defeat them. Ready, {nama}?"],
-  ["p",     "Sedia! Jom kalahkan mereka!",
-            "Ready! Let's beat them!"]
+  // (the lines about the monsters now open TPATA Land, where the monsters live)
+  ["g",     "Sekarang, mari cuba satu latihan ringkas untuk menguji apa yang anda tahu. Sedia, {nama}?",
+            "Now let's try a short training round to test what you know. Ready, {nama}?"],
+  ["p",     "Sedia!",
+            "Ready!"]
 ];
 function lore() {
   scene(LORE, { tag: T("Kisah MyINFRA", "The MyINFRA Story"), last: T("Ke Medan Tempur ›", "To Battle ›"), done: newGame });
@@ -1002,6 +1130,7 @@ function nextFoe() {
     heroJump();
     const verb = G.foe.kind === "repair" ? T("perlu dibaiki", "needs repair") : T("muncul", "appears");
     say(`<b>${esc(G.foe.name.toUpperCase())}</b> ${verb}! ${esc(tx(G.foe, "intro"))}` + nextLine() + tutTip(), true);
+    if (G.mode === "main" && !G.tutMenu && !G.tutOff) { G.tutMenu = true; setTimeout(() => G === g && runTutorial(), 900); }
   };
   encounter(show);
 }
@@ -1139,11 +1268,18 @@ function fight() {
     <div class="answers">${Q.opts.map((o, i) => `<button class="ans${hide.has(i) ? " gone" : ""}" data-i="${i}" ${hide.has(i) ? "disabled" : ""}><span class="k">${LETTERS[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>
   </div>`;
   document.querySelectorAll(".ans").forEach(b => b.onclick = () => answer(+b.dataset.i));
-  G.t0 = Date.now(); G.len = len; G.locked = false;
-  const bar = $("tbar"), secs = $("secs");
+  startClock(len);
+}
+// the tutorial can freeze the clock (G.tutHold = seconds) and resume it later
+function resumeClock() { if (!G || G.tutPaused == null) return; const from = G.tutPaused; G.tutPaused = null; startClock(G.len, from); }
+function startClock(len, from) {
+  if (!G) return;
+  G.t0 = Date.now() - (from || 0) * 1000; G.len = len; G.locked = false;
+  const bar = $("tbar"), secs = $("secs"); if (!bar) return;
   clearInterval(tick);
   tick = setInterval(() => {
     const el = (Date.now() - G.t0) / 1000, left = Math.max(0, len - el);
+    if (G.tutHold && el >= G.tutHold) { G.tutHold = 0; G.tutPaused = el; clearInterval(tick); }   // tutorial: freeze here
     bar.style.transform = `scaleX(${left / len})`;
     secs.textContent = Math.ceil(left);
     secs.className = "secs" + (el <= critWin() ? " crit" : left <= 5 ? " low" : "");
@@ -1154,7 +1290,8 @@ function fight() {
 
 async function answer(i) {
   if (G.locked) return; G.locked = true; clearInterval(tick);
-  const Q = G.q, ok = i === Q.correct, el = (Date.now() - G.t0) / 1000;
+  const Q = G.q, ok = i === Q.correct, el = G.tutPaused != null ? G.tutPaused : (Date.now() - G.t0) / 1000;   // frozen clock (tutorial) keeps its time
+  G.tutPaused = null;
   document.querySelectorAll(".ans").forEach((b, j) => {
     b.disabled = true;
     if (j === Q.correct) b.classList.add("right"); else if (j === i) b.classList.add("wrong"); else b.classList.add("dim");
@@ -1347,7 +1484,7 @@ function readyScene(won) {
     ["g", "<b>Tanah TPATA</b>! TPATA ialah Tatacara Pengurusan Aset Tak Alih Kerajaan, dan setiap bangunan di sana ialah satu modul.", "<b>TPATA Land</b>! TPATA is the Tatacara Pengurusan Aset Tak Alih Kerajaan, and every building there is one module."],
     ["g", "Bual dengan pegawai setiap modul, dengar ringkasan mereka dan jawab soalan untuk mendapat <b>cop modul</b>.", "Talk to each module's officer, hear their summary and answer a question to earn the <b>module stamp</b>."],
     ["p", "Dan raksasa salah urus aset?", "And the asset mismanagement monsters?"],
-    ["g", "Setiap cop akan memanggil keluar raksasa modul itu. Kalahkan kesemuanya… dan <b>bos terakhir</b> akan muncul!", "Every stamp calls out that module's monster. Beat them all… and the <b>final boss</b> will appear!"],
+    ["g", "Selepas mendapat cop, anda <b>berlatih</b> di bangunan itu melawan raksasa modulnya. Cepat, <b>bos terakhir</b> sedang menuju ke sana!", "After earning a stamp, you <b>train</b> at that building against its module's monster. Hurry, the <b>final boss</b> is on its way!"],
     ["p", "Saya sudah bersedia!", "I'm ready!"]
   ];
   scene(lines, { tag: T("Anda sudah bersedia!", "You're ready!"), last: T("🗺 Ke Tanah TPATA ›", "🗺 To TPATA Land ›"), done: goTPATA });
@@ -1539,7 +1676,7 @@ async function sendScore() {
 
 /* ---------- keyboard: 1–4 / A–D answer, Enter = Lawan ---------- */
 document.addEventListener("keydown", e => {
-  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || document.querySelector(".coach:not(.act)")) return;
   if (document.querySelector(".ans:not(:disabled)")) {
     const k = "abcd".indexOf(e.key.toLowerCase()) >= 0 && e.key.length === 1 ? "abcd".indexOf(e.key.toLowerCase()) : "1234".indexOf(e.key);
     const btn = k >= 0 && document.querySelector(`.ans[data-i="${k}"]:not(:disabled)`);
