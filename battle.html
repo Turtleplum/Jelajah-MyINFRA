@@ -280,6 +280,12 @@ footer { text-align: center; color: var(--muted); font-size: .8rem; }
 .peek.r:hover { translate: 96% -50%; }
 @keyframes peekbob { 50% { margin-top: -5px; } }
 @media (max-width: 1180px) { .peek.l, .peek.r { display: none; } }
+/* phones: leave room above the card for the peeking monsters so they don't cover the BM/EN + full-screen buttons */
+@media (max-width: 640px) {
+  .twrap { margin-top: 58px; }
+  .peek img { width: 64px; }
+  .topbar { position: relative; z-index: 5; }
+}
 .tp-mon:hover img { transform: scale(1.12) rotate(-4deg); }
 @keyframes bob { 50% { translate: 0 -8px; } }
 .tp-hero::after { content: ""; position: absolute; left: -60px; bottom: -6px; width: 120px; height: 12px; background: rgba(27,37,82,.22);
@@ -458,6 +464,14 @@ footer { font-size: 1.05rem; }
   .s-battle .info.e { right: 3%; bottom: auto; top: 3%; transform: none; }
   .s-battle .info { max-width: 47%; padding: 5px 7px 6px; }
   .s-battle .info .nm { white-space: normal; font-size: .5rem; line-height: 1.4; }
+}
+/* hero pick on phones: two cards side by side that fit the screen; the sprite scales down with its card */
+.picks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 640px) {
+  .picks { gap: 10px; }
+  .pick { padding: 10px 4px; }
+  .pick img { width: 100%; height: 136px; max-width: 100%; object-fit: cover; object-position: center bottom; }   /* crop the empty sides of the wide sprite canvas */
+  .pick span { font-size: 1rem; }
 }
 </style>
 
