@@ -100,6 +100,10 @@ body.slowmo .mascot{transform:scale(1.04) translateY(-4px)}
 .win{color:var(--ink)}
 .lose{color:#0784a0}
 .msg{font-size:clamp(1rem,2.8vh,1.5rem);margin:1vh 0 2.2vh;line-height:1.4}
+.res-row>div{flex:1 1 auto;min-width:0}
+.res-row img{flex:0 1 auto;min-width:0;max-width:24%;object-fit:contain}
+.prize{display:block;width:fit-content;max-width:100%;margin:0 auto 1.2vh;transform:rotate(-1.5deg);font-family:var(--comic);font-weight:400;letter-spacing:.05em;
+  font-size:clamp(1.5rem,4.6vh,2.6rem);line-height:1.1;background:#fff;border:3px solid var(--ink);border-radius:12px 16px 11px 15px;box-shadow:4px 4px 0 var(--ink);padding:.2em .7em .1em}
 .res-row{display:flex;align-items:center;justify-content:center;gap:2vw}
 .res-row img{height:clamp(110px,24vh,230px);width:auto;filter:drop-shadow(0 0 1.5px rgba(27,37,82,.6))}
 .btn{font-family:var(--comic);font-size:clamp(1.3rem,3.6vh,2rem);letter-spacing:.07em;color:var(--ink);background:var(--tag);border:3.5px solid var(--ink);
@@ -110,6 +114,7 @@ body.slowmo .mascot{transform:scale(1.04) translateY(-4px)}
 
 @media (max-aspect-ratio:1/1){
   .mascot{display:none}
+  .res-row img{display:none}
   header{position:relative;top:auto;left:auto;margin-top:14px;max-width:100%;padding:12px 16px 8px}
   header img{height:clamp(34px,11vw,60px)}
 }
@@ -152,7 +157,6 @@ const SLOWMO_MS = 3800;      // tempoh gerak perlahan sebelum/merentasi Hadiah E
 const SEG=[
  {t:["★ HADIAH ★","EKSKLUSIF"],c:"#f6cf3e",fg:"#1b2552",type:"win",excl:true},
  {t:["SOALAN KILAT","Kenali Aset"],c:"#0CBCD9",fg:"#fff",type:"quiz",cat:0},
- {t:["CENDERAHATI","Misteri"],c:"#212F63",fg:"#fff",type:"win"},
  {t:["SOALAN KILAT","Visi MyINFRA"],c:"#A7CF3A",fg:"#1b2552",type:"quiz",cat:1},
  {t:["PUTAR","Sekali Lagi!"],c:"#ffffff",fg:"#1b2552",type:"bonus"},
  {t:["SOALAN KILAT","Integriti Aset"],c:"#0CBCD9",fg:"#fff",type:"quiz",cat:2},
@@ -393,20 +397,19 @@ function win(title,msg,gold){
 }
 function result(i,near){
   const s=SEG[i];
-  if(s.excl)return win("🎁 HADIAH EKSKLUSIF!","Luar biasa! Anda antara yang terpilih. Sila tuntut hadiah eksklusif anda di kaunter MyINFRA.",true);
+  if(s.excl)return win("🎁 HADIAH EKSKLUSIF!",`<span class="prize">Anda menang pen, bag & coklat! 🖊️👜🍫</span>Sila tuntut hadiah anda di kaunter MyINFRA.`,true);
   if(near){aww();pose("down");}
   const pre=near?`<div class="msg lose">Aduh! Hampir-hampir dapat Hadiah Eksklusif! 😱</div>`:"";
   setTimeout(()=>{
     if(s.type==="quiz")return quiz(s.cat,pre);
-    if(s.type==="win")return win("🎉 CENDERAHATI MISTERI!",(near?"Hampir dapat Eksklusif — tapi tetap menang! ":"")+"Tahniah! Sila tuntut hadiah anda di kaunter MyINFRA.");
     if(s.type==="bonus"){tone(660,.15,"square",.15);tone(880,.25,"square",.15,.15);pose("affirm");
       return show(`<div class="tag">BONUS</div>${pre}<div class="big win">🔄 PUTAR SEKALI LAGI!</div><div class="msg">Anda mendapat satu putaran percuma!</div><button class="btn" onclick="next()">PUTAR LAGI!</button>`);}
     if(s.type==="tagline"){tone(520,.2,"square",.15);pose("speech");
       return show(`<div class="tag">CABARAN TAGLINE</div>${pre}<div class="big lose">📣 Jerit dengan lantang!</div><div class="q">“Digitalisasi Aset, Nadi Solusi Teras!”</div><div class="msg">Jerit tagline ini untuk menuntut hadiah anda.</div><button class="btn alt" onclick="tagDone()">BERJAYA MENJERIT! ✔</button>`);}
-    win("🎀 HADIAH SAGUHATI",(near?"Hampir sangat dengan Hadiah Eksklusif! ":"")+"Terima kasih kerana mengambil bahagian! Sila tuntut hadiah saguhati anda.");
+    win("🎀 HADIAH SAGUHATI",`<span class="prize">Anda dapat pen & coklat! 🖊️🍫</span>`+(near?"Hampir sangat dengan Hadiah Eksklusif! ":"")+"Sila tuntut hadiah anda di kaunter MyINFRA.");
   },near?700:0);
 }
-window.tagDone=()=>win("TAHNIAH! ANDA MENANG!","Suara anda hebat! Sila tuntut hadiah anda di kaunter.");
+window.tagDone=()=>win("SUARA ANDA HEBAT!",`<span class="prize">Anda dapat pen, bag & coklat! 🖊️👜🍫</span>Sila tuntut hadiah anda di kaunter MyINFRA.`);
 function quiz(c,pre=""){
   pose("thinking");
   const q=nextQ(c),opts=shuffle([{t:q[1],ok:1},{t:q[2]},{t:q[3]}]);
@@ -417,8 +420,8 @@ function quiz(c,pre=""){
     card.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.dataset.ok==="1")x.classList.add("ok");});
     if(!ok)b.classList.add("bad");
     document.getElementById("res").innerHTML=ok
-      ?`<div class="big win">TAHNIAH! ANDA MENANG!</div>${NEXT}`
-      :`<div class="msg"><span class="lose">Jawapan betul:</span> ${q[1]}</div><div class="msg">Terima kasih kerana mencuba! Sila tuntut hadiah saguhati.</div>${NEXT}`;
+      ?`<div class="big win">TAHNIAH! JAWAPAN BETUL!</div><div class="msg"><span class="prize">Anda dapat bag & coklat! 👜🍫</span></div>${NEXT}`
+      :`<div class="msg"><span class="lose">Jawapan betul:</span> ${q[1]}</div><div class="msg"><span class="prize">Anda dapat pen & coklat! 🖊️🍫</span>Terima kasih kerana mencuba!</div>${NEXT}`;
     if(ok){chime();confetti();pose("up");}else{sad();pose("down");}
     card.scrollTo({top:card.scrollHeight,behavior:"smooth"});
   });
