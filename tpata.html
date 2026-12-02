@@ -771,7 +771,7 @@ let typing = null;
 // portraits use the officer's standing frame (symmetric, so the head sits in the middle of the frame)
 function faceCanvas(npc) {
   const c = document.createElement("canvas");
-  const src = npc.kind === "mod" ? (IMG[`npc-${npc.m.id}-0`] || NPC_ART[npc.m.id]) : npc.kind === "guide" ? IMG[`${GUIDE}-stand`] : npc.kind === "mon" ? (IMG[`mon-${npc.m.id}-0`] || IMG["mon-salah-urus-0"]) : null;
+  const src = npc.kind === "mod" ? (IMG[`npc-${npc.m.id}-0`] || NPC_ART[npc.m.id]) : npc.kind === "guide" ? IMG[`${GUIDE}-stand`] : npc.kind === "hero" ? IMG[`${PLAYER.hero}-stand`] : npc.kind === "mon" ? (IMG[`mon-${npc.m.id}-0`] || IMG["mon-salah-urus-0"]) : null;
   if (!src) { c.width = 1; c.height = 1; return c; }
   if (npc.kind === "mon") {   // monsters are small: show the whole sprite, a bit bigger
     c.width = src.width * 1.35; c.height = src.height * 1.35; const x = c.getContext("2d"); x.imageSmoothingEnabled = false;
@@ -900,8 +900,16 @@ function choose(i) {
   if (talk && talk.mode === "swap" && !talk.answered) {
     talk.answered = true; clearInterval(typing); typing = null;
     $("opts").querySelectorAll(".opt").forEach((b, j) => { b.disabled = true; if (j === i) b.classList.add("right"); });
-    if (i === 0) { swapHero(); $("txt").innerHTML = T(`Baik! Sekarang anda bermain sebagai <b>${HERO_NAME[PLAYER.hero]}</b>. Saya, ${HERO_NAME[GUIDE]}, akan menunggu di sini.`, `Done! You're now playing as <b>${HERO_NAME[PLAYER.hero]}</b>. I'm ${HERO_NAME[GUIDE]}, and I'll wait here.`); }
+    if (i === 0) {
+      swapHero();
+      // affirmation from the hero you now play as
+      $("face").innerHTML = ""; $("face").appendChild(faceCanvas({ kind: "hero" })); $("face").hidden = false;
+      $("who").textContent = `${HERO_NAME[PLAYER.hero]} ${T("(anda)", "(you)")}`;
+      $("txt").innerHTML = T(`✨ Anda kini ialah <b>${HERO_NAME[PLAYER.hero]}</b>! Jom teruskan menjelajah Tanah TPATA. ${HERO_NAME[GUIDE]} akan menunggu di sini sebagai pemandu.`,
+                             `✨ You are now <b>${HERO_NAME[PLAYER.hero]}</b>! Let's keep exploring TPATA Land. ${HERO_NAME[GUIDE]} will wait here as the guide.`);
+    }
     else $("txt").innerHTML = T("Baiklah, teruskan menjelajah!", "Alright, keep exploring!");
+    $("opts").innerHTML = ""; talk.opts = null;            // the answer is given: show just the reply
     $("more").hidden = false; talk.after = endTalk;
     const t = talk; setTimeout(() => { if (talk === t) endTalk(); }, 5000);   // closes by itself after 5 s (or earlier on a tap)
     return;
