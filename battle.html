@@ -51,6 +51,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .hearts svg { width: 1.15em; height: 1.15em; display: block; }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .wordmark { height: 40px; width: auto; display: block; }
+/* music on/off, floating on every screen */
+.mute { position: fixed; left: 12px; bottom: 12px; z-index: 55; width: 44px; height: 44px; border-radius: 50%; padding: 0;
+  background: #fff; border: 3px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.mute.off { opacity: .55; }
+@media (max-width: 640px) { body:has(.ans) .mute { display: none; } }   /* phones: keep it off the answer buttons */
 .smallbtn { background: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: 4px 10px; font-weight: 700; font-size: .85rem; box-shadow: 2px 2px 0 var(--ink); }
 
 /* ---------- Title ---------- */
@@ -1369,6 +1374,50 @@ document.addEventListener("keydown", e => {
 let lastInput = Date.now();
 ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => lastInput = Date.now(), { passive: true }));
 setInterval(() => { if (G && Date.now() - lastInput > 120000 && !document.querySelector(".ans:not(:disabled)")) { P = null; title(); } }, 5000);
+
+/* ---------- music: the same chiptune theme as TPATA Land (WebAudio, no audio files).
+   Starts on the first tap/key (browser autoplay rule); on/off is shared with TPATA Land ("tpata-music"). ---------- */
+const MUSIC = { on: store.get("tpata-music") !== false, ac: null, out: null, timer: null, step: 0, next: 0 };
+const MEL = [76,0,79,0,81,79,76,0, 74,0,76,0,72,0,0,0, 76,0,79,0,84,81,79,0, 81,0,79,0,76,0,0,0,
+             77,0,81,0,84,81,77,0, 76,0,79,0,76,72,74,0, 72,0,74,76,79,0,76,74, 72,0,0,0,67,0,71,0];
+const ROOTS = [48, 43, 48, 41, 41, 48, 43, 48];                // C G C F F C G C
+const EIGHTH = 60 / 112 / 2;
+const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+function blip(freq, t, dur, type, vol) {
+  const o = MUSIC.ac.createOscillator(), g = MUSIC.ac.createGain();
+  o.type = type; o.frequency.value = freq; o.connect(g); g.connect(MUSIC.out);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+  o.start(t); o.stop(t + dur + .02);
+}
+function schedule() {
+  while (MUSIC.next < MUSIC.ac.currentTime + .15) {
+    const i = MUSIC.step % MEL.length, bar = Math.floor(i / 8), b = i % 8, root = ROOTS[bar];
+    if (MEL[i]) blip(midi(MEL[i]), MUSIC.next, EIGHTH * 1.7, "square", .045);
+    if (b % 2 === 0) blip(midi(root + [0, 12, 7, 12][b / 2]), MUSIC.next, EIGHTH * 1.6, "triangle", .11);
+    if (b === 2 || b === 6) blip(midi(root + 28), MUSIC.next, EIGHTH * .9, "square", .012);
+    MUSIC.next += EIGHTH; MUSIC.step++;
+  }
+}
+function startMusic() {
+  if (!MUSIC.on) return;
+  try {
+    if (!MUSIC.ac) { MUSIC.ac = new (window.AudioContext || window.webkitAudioContext)(); MUSIC.out = MUSIC.ac.createGain(); MUSIC.out.gain.value = .9; MUSIC.out.connect(MUSIC.ac.destination); }
+    MUSIC.ac.resume();
+    if (!MUSIC.timer) { MUSIC.next = MUSIC.ac.currentTime + .05; MUSIC.timer = setInterval(schedule, 30); }
+  } catch {}
+}
+function stopMusic() { clearInterval(MUSIC.timer); MUSIC.timer = null; if (MUSIC.ac) MUSIC.ac.suspend(); }
+const muteBtn = document.createElement("button");
+muteBtn.className = "mute"; document.body.appendChild(muteBtn);
+function drawMute() {
+  muteBtn.textContent = MUSIC.on ? "♪" : "♪̸"; muteBtn.classList.toggle("off", !MUSIC.on);
+  muteBtn.title = muteBtn.ariaLabel = MUSIC.on ? T("Senyapkan muzik", "Mute music") : T("Hidupkan muzik", "Play music");
+}
+function setMusic(on) { MUSIC.on = on; store.set("tpata-music", on); on ? startMusic() : stopMusic(); drawMute(); }
+muteBtn.onclick = e => { e.stopPropagation(); setMusic(!MUSIC.on); };
+drawMute();
+["pointerdown", "keydown"].forEach(ev => addEventListener(ev, () => { drawMute(); if (MUSIC.on && !MUSIC.timer) startMusic(); }, { passive: true }));
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopMusic(); else if (MUSIC.on && MUSIC.ac) startMusic(); });
 
 title();
 </script>
