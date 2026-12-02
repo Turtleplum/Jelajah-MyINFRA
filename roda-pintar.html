@@ -155,7 +155,6 @@ const SLOWMO_MS = 3800;      // tempoh gerak perlahan sebelum/merentasi Hadiah E
 
 // ============ DATA ============
 const SEG=[
- {t:["★ HADIAH ★","EKSKLUSIF"],c:"#f6cf3e",fg:"#1b2552",type:"win",excl:true},
  {t:["SOALAN KILAT","Kenali Aset"],c:"#0CBCD9",fg:"#fff",type:"quiz",cat:0},
  {t:["SOALAN KILAT","Visi MyINFRA"],c:"#A7CF3A",fg:"#1b2552",type:"quiz",cat:1},
  {t:["PUTAR","Sekali Lagi!"],c:"#ffffff",fg:"#1b2552",type:"bonus"},
@@ -163,7 +162,7 @@ const SEG=[
  {t:["CABARAN","Tagline!"],c:"#212F63",fg:"#fff",type:"tagline"},
  {t:["HADIAH","Saguhati"],c:"#A7CF3A",fg:"#1b2552",type:"consol"}
 ];
-const EXCL=SEG.findIndex(s=>s.excl);
+const EXCL=SEG.findIndex(s=>s.excl), HAS_EXCL=EXCL>=0; // Hadiah Eksklusif dibuang → tiada gerak perlahan
 const CATS=["Kenali Aset","Visi MyINFRA","Integriti Aset"];
 const Q=[[
  ["Manakah antara berikut merupakan contoh Aset Tak Alih di bawah fokus MyINFRA?","Bangunan, jalan raya, dan jambatan","Komputer riba dan projektor","Kenderaan rasmi pejabat"],
@@ -297,7 +296,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 function pickTarget(){
   const f=new URLSearchParams(location.search).get("paksa"); // ujian sahaja: ?paksa=0
   if(f!==null&&SEG[+f])return +f;
-  const rest=(100-EXCL_PCT)/(N-1);
+  const rest=HAS_EXCL?(100-EXCL_PCT)/(N-1):100/N;
   let r=Math.random()*100;
   for(let i=0;i<N;i++){r-=(i===EXCL?EXCL_PCT:rest);if(r<=0)return i;}
   return N-1;
@@ -313,15 +312,15 @@ function spin(dir=1,speed=rnd(.022,.03)){ // speed: rad/ms
   const small=()=>rnd(.04,.12),large=()=>rnd(.88,.96);
   let f=rnd(.18,.82),near=false;
   const before=mod(EXCL+dir,N),after=mod(EXCL-dir,N);   // slice passed just before / just after the exclusive one
-  if(target===before&&Math.random()<NEAR_MISS){f=dir>0?small():large();near=true;}       // stops just short
-  if(target===after&&Math.random()<NEAR_MISS){f=dir>0?large():small();near=true;}        // creeps just past
+  if(HAS_EXCL&&target===before&&Math.random()<NEAR_MISS){f=dir>0?small():large();near=true;}       // stops just short
+  if(HAS_EXCL&&target===after&&Math.random()<NEAR_MISS){f=dir>0?large():small();near=true;}        // creeps just past
   if(target===EXCL)f=rnd(.35,.65);
   const xEnd=target+f, desired=mod(PTR_ANG-xEnd*A,TAU);
   const turns=3+Math.round((speed-.012)/(.07-.012)*5);
   const D=turns*TAU+mod(dir*(desired-rot),TAU);
   // slow motion if the exclusive slice crosses the pointer in the last stretch, or the wheel stops right next to it
   const s=1.6*A; let slow=near||target===EXCL;
-  for(let r=0;r<=s*.6&&!slow;r+=A*.02) if(Math.floor(mod(xEnd+dir*r/A,N))===EXCL) slow=true;
+  for(let r=0;HAS_EXCL&&r<=s*.6&&!slow;r+=A*.02) if(Math.floor(mod(xEnd+dir*r/A,N))===EXCL) slow=true;
   // build motion: phase 1 (fast, decelerating) → phase 2 (slow-mo crawl, constant decel)
   const n=3, T2=slow?SLOWMO_MS:0, v1=slow?2*s/T2:0, D1=slow?D-s:D;
   let T1=D1*n/(speed+v1*(n-1)); T1=Math.min(Math.max(T1,slow?2800:3200),slow?7500:8000);
