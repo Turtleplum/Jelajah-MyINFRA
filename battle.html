@@ -56,6 +56,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   background: #fff; border: 3px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); font-size: 1.3rem; line-height: 1; cursor: pointer; }
 .mute.off { opacity: .55; }
 @media (max-width: 640px) { body:has(.ans) .mute { display: none; } }   /* phones: keep it off the answer buttons */
+.say .fnext { display: block; margin-top: 6px; padding: 4px 8px; background: #e6f7fb; border: 2px dashed var(--cyan); font-size: .95em; }
+.say .fnext b { color: var(--ink); }
 .say .tut { display: block; margin-top: 6px; padding: 4px 8px; background: #fff7d1; border: 2px dashed #d9b84a; font-size: .95em; }
 .say .tut b { color: var(--ink); }
 /* easter-egg jumpscare */
@@ -227,6 +229,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .board h3 { margin: 0 0 8px; font-family: var(--comic); font-weight: 400; letter-spacing: .06em; font-size: 1.6rem; }
 .board h3 .net { font-family: var(--body); font-size: .85rem; letter-spacing: 0; text-transform: none; color: var(--muted); font-weight: 600; }
 .lb { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.smallbtn[aria-pressed="true"] { background: var(--cyan); color: #fff; }
 .lb td { padding: 7px 6px; border-top: 1.5px solid #c3cbd9; }
 .lb td.rk { width: 2.4em; font-family: var(--comic); font-size: 1.2rem; color: var(--muted); }
 .lb tr:nth-child(1) td.rk { color: #c7920a; } .lb tr:nth-child(2) td.rk { color: #8f9aab; } .lb tr:nth-child(3) td.rk { color: #b87333; }
@@ -641,7 +644,7 @@ function setHero(pose) { const im = $("hero-img"); if (!im) return; im.style.tra
 Object.entries(HEROES).forEach(([id, h]) => { for (let i = 0; i < 4; i++) new Image().src = `assets/sprites/${id}-idle-${i}.png`; ["hit", "hurt", "win", "think"].forEach(p => new Image().src = `assets/sprites/${id}-${p}.png`); });
 const LETTERS = ["A", "B", "C", "D"];
 const PTS = () => T("mata", "pts");
-const ASK = () => T("Apa tindakan anda?", "What will you do?") + tutTip();
+const ASK = () => T("Apa tindakan anda?", "What will you do?") + nextLine() + tutTip();
 /* The main battle is a short tutorial: simple MyINFRA questions, with a tip under the prompt the first few times. */
 const TUT = [
   ["Tekan <b>⚔ LAWAN</b> untuk menjawab soalan. Jawapan betul = serangan ke atas raksasa.", "Press <b>⚔ FIGHT</b> to answer a question. A right answer = an attack on the monster."],
@@ -744,11 +747,13 @@ function title() {
           <div class="rule"><span class="ico">🗺️</span><b>${T("Tanah TPATA", "TPATA Land")}</b><span>${T("Lepas latihan ini, jelajah modul TPATA dan lawan raksasanya!", "After this training, explore the TPATA modules and fight their monsters!")}</span></div>
         </div>
         <button class="btn cyan" id="go" style="font-size:2.2rem;padding:.25em 2.2em .15em">${T("Mula!", "Start!")}</button>
+        <button class="btn alt" id="board">🏆 ${T("Leaderboard", "Leaderboard")}</button>
       </div>
       </div>
     </section>
     <footer>${T("Prototaip · soalan daripada bank soalan MyINFRA", "Prototype · questions from the MyINFRA question bank")}</footer>`;
   $("go").onclick = setup;
+  $("board").onclick = () => leaderboard("main");
   document.querySelectorAll(".lang button").forEach(b => b.onclick = () => { if (b.dataset.l !== LANG) { setLang(b.dataset.l); title(); } });
   titleFX();
   $("fs").onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch {} };
@@ -960,9 +965,9 @@ function nextQ() {
   }
   const bank = LANG === "en" && window.QBANK_EN ? window.QBANK_EN : window.QBANK;   // same order in both banks
   const pk = G.pool.pop();
-  const [topic, q, opts, why] = typeof pk === "string" ? ["tpata", ...window.TPQ[+pk.slice(1)][LANG === "en" ? "en" : "ms"]] : bank[pk];
+  const [topic, q, opts, why] = typeof pk === "string" ? [window.TPQ[+pk.slice(1)].topic, ...window.TPQ[+pk.slice(1)][LANG === "en" ? "en" : "ms"]] : bank[pk];
   const order = shuffle([0, 1, 2, 3]);
-  return { q, why, opts: order.map(o => opts[o]), correct: order.indexOf(0) };
+  return { topic, q, why, opts: order.map(o => opts[o]), correct: order.indexOf(0) };
 }
 const critWin = () => CFG.critWithin + (G ? G.up.crit : 0);
 const missChance = () => G && G.mode === "endless" ? Math.min(CFG.missMax, CFG.missBase + G.beaten * CFG.missPerFoe) : 0;
@@ -983,7 +988,7 @@ function nextFoe() {
     const fe = $("foe"); if (fe) fe.animate([{ transform: "translateX(70%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 650, easing: "steps(6)" });
     heroJump();
     const verb = G.foe.kind === "repair" ? T("perlu dibaiki", "needs repair") : T("muncul", "appears");
-    say(`<b>${esc(G.foe.name.toUpperCase())}</b> ${verb}! ${esc(tx(G.foe, "intro"))}` + tutTip(), true);
+    say(`<b>${esc(G.foe.name.toUpperCase())}</b> ${verb}! ${esc(tx(G.foe, "intro"))}` + nextLine() + tutTip(), true);
   };
   encounter(show);
 }
@@ -1091,14 +1096,30 @@ async function run() {
   }
 }
 
+// topic names for the "… will ask about …" line (bank topics in BM / EN, and the reviewed TPATA topics)
+const TOPIC_NAME = { pengenalan: ["Pengenalan MyINFRA", "MyINFRA basics"], intro: ["Pengenalan MyINFRA", "MyINFRA basics"],
+  modul: ["Modul MyINFRA", "MyINFRA modules"], module: ["Modul MyINFRA", "MyINFRA modules"],
+  amalan: ["Amalan baik pengurusan aset", "Good asset management practice"], practice: ["Amalan baik pengurusan aset", "Good asset management practice"],
+  myinfra: ["MyINFRA", "MyINFRA"], pspa: ["PSPA(O) & kitaran hayat aset", "PSPA(O) & the asset life cycle"], tpata: ["TPATA", "TPATA"],
+  ppa: ["Penerimaan & Pendaftaran", "Penerimaan & Pendaftaran"], opa: ["OPA – Operasi & Penyenggaraan", "OPA – Operasi & Penyenggaraan"],
+  pna: ["PNA – Penilaian", "PNA – Penilaian"], ppun: ["PPUN – Pemulihan / Pemuliharaan / Ubah Suai / Naik Taraf", "PPUN – Pemulihan / Pemuliharaan / Ubah Suai / Naik Taraf"],
+  pkh: ["PKH – Pelupusan, Kehilangan & Hapus Kira", "PKH – Pelupusan, Kehilangan & Hapus Kira"], pelanggan: ["Pengurusan Pelanggan", "Pengurusan Pelanggan (customer management)"],
+  kewangan: ["Kewangan", "Kewangan (finance)"], audit: ["Audit Dalaman", "Audit Dalaman (internal audit)"], jpak: ["JPAK", "JPAK"] };
+const topicName = t => (TOPIC_NAME[t] || [t, t])[LANG === "en" ? 1 : 0];
+// the next question is picked before the menu shows, so the monster can say what it will ask about
+function nextLine() {
+  if (!G || !G.foe) return "";
+  if (!G.qNext) G.qNext = nextQ();
+  return `<span class="fnext">📋 ${T(`<b>${esc(G.foe.name)}</b> akan bertanya soalan tentang <b>${esc(topicName(G.qNext.topic))}</b>. Bersedia?`, `<b>${esc(G.foe.name)}</b> will ask a question about <b>${esc(topicName(G.qNext.topic))}</b>. Ready?`)}</span>`;
+}
 function fight() {
-  const Q = nextQ(); G.q = Q;
+  const Q = G.qNext || nextQ(); G.qNext = null; G.q = Q;
   const len = G.timerLen + G.extra; G.extra = 0;
   const hide = new Set();
   if (G.hint) { G.hint = false; shuffle([0, 1, 2, 3].filter(i => i !== Q.correct)).slice(0, 2).forEach(i => hide.add(i)); }
   const critPct = Math.min(100, critWin() / len * 100);
   $("cmd").innerHTML = `<div class="qpanel ink">
-    <div class="qtop"><span class="kick" style="color:var(--muted)">${T("Soalan", "Question")} · ${G.foe.kind === "repair" ? T("jawab betul untuk membaiki", "answer correctly to repair") : T("jawab betul untuk menyerang", "answer correctly to attack")}</span><span class="secs crit" id="secs">${len}</span></div>
+    <div class="qtop"><span class="kick" style="color:var(--muted)">${T("Soalan", "Question")} · ${esc(topicName(Q.topic))}${G.foe.kind === "repair" ? " · " + T("jawab betul untuk membaiki", "answer correctly to repair") : ""}</span><span class="secs crit" id="secs">${len}</span></div>
     <p class="qq">${esc(Q.q)}</p>
     <div class="tbar"><span class="critzone" style="width:${critPct}%"></span><i id="tbar"></i></div>
     <span class="tlegend">${T(`Kawasan kuning = ${critWin()} saat pertama · jawab di sini untuk serangan KRITIKAL ⚡`, `Yellow zone = first ${critWin()} seconds · answer here for a CRITICAL hit ⚡`)}${missChance() ? T(` · serangan biasa ${Math.round(missChance() * 100)}% boleh terlepas`, ` · normal attacks have a ${Math.round(missChance() * 100)}% chance to miss`) : ""}</span>
@@ -1342,7 +1363,7 @@ async function scoreboard() {
         <div class="stat"><span>${T("Rentetan terbaik", "Best streak")}</span><b>${G.bestStreak}</b></div>
       </div>
       <div class="board ink">
-        <h3>${T("Papan Pendahulu", "Leaderboard")} <span class="net" id="net">· ${T("10 teratas di peranti ini", "top 10 on this device")}</span></h3>
+        <h3>${T("Leaderboard", "Leaderboard")} <span class="net" id="net">· ${T("10 teratas di peranti ini", "top 10 on this device")}</span></h3>
         <div id="lbwrap"><table class="lb">${top.map((e, i) => `<tr class="${e.t === entry.t ? "me" : ""}"><td class="rk">${i + 1}</td><td class="nm">${esc(disp(e.n))}</td><td class="mn">${e.b} ${T("raksasa", "monsters")}</td><td class="sc">${e.s}</td></tr>`).join("")}</table></div>
       </div>
       <div class="row"><button class="btn cyan" id="nextp">${T("Pemain seterusnya", "Next player")}</button></div>
@@ -1367,6 +1388,48 @@ function parseCSV(text) {
   }
   if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
   return rows;
+}
+/* Leaderboard screen from the title: "main" = the shared quiz + battle board (Papan), "endless" = the Endless Mode board (Papan RPG).
+   Own recent scores that the published Sheet doesn't show yet are added from this device. Offline (file://) shows this device's scores. */
+async function leaderboard(tab) {
+  clearInterval(tick); MUSIC.track("town");
+  $app.className = "app";
+  $app.innerHTML = `
+    <section class="res">
+      <div class="board ink">
+        <h3>🏆 ${T("Leaderboard", "Leaderboard")} <span class="net" id="net">· ${T("memuatkan…", "loading…")}</span></h3>
+        <div class="row" style="justify-content:flex-start;gap:8px;margin:4px 0 10px">
+          <button class="smallbtn" id="tab-main" aria-pressed="${tab === "main"}">${T("Utama · kuiz + pertarungan", "Main · quiz + battle")}</button>
+          <button class="smallbtn" id="tab-endless" aria-pressed="${tab === "endless"}">♾ ${T("Mod Tanpa Henti", "Endless Mode")}</button>
+        </div>
+        <div id="lbwrap"><p class="note">${T("Memuatkan leaderboard…", "Loading the leaderboard…")}</p></div>
+      </div>
+      <div class="row"><button class="btn cyan" id="lb-back">‹ ${T("Kembali", "Back")}</button><button class="btn alt" id="lb-go">${T("Mula bermain", "Play")} ›</button></div>
+    </section>`;
+  $("tab-main").onclick = () => leaderboard("main"); $("tab-endless").onclick = () => leaderboard("endless");
+  $("lb-back").onclick = title; $("lb-go").onclick = setup; $("lb-back").focus();
+  const now = Date.now(), row = (e, i, mid) => `<tr><td class="rk">${i + 1}</td><td class="nm">${esc(disp(e.n))}</td><td class="mn">${mid(e)}</td><td class="sc">${e.s}</td></tr>`;
+  let list = null, total = 0, where = "";
+  if (tab === "main") {
+    sharedCache = null; const C = await fetchShared();
+    if (C) {
+      const pend = (store.get(SHARED.pendingKey) || []).filter(e => now - e.t < 15 * 60 * 1000 && !C.list.some(x => x.n === e.n && x.s === e.s));
+      list = C.list.concat(pend.map(e => ({ n: e.n, s: e.s, c: e.c != null ? e.c : Math.round((e.p || 0) / 20) }))).sort((a, b) => b.s - a.s);
+      total = C.total + pend.length; where = `${T("kuiz + pertarungan", "quiz + battle")} · ${total} ${T("peserta", "players")}`;
+    }
+  } else {
+    const C = await fetchCentral();
+    if (C) { list = C.list.slice().sort((a, b) => b.s - a.s); total = C.total; where = `${T("semua peserta", "all players")} · ${total}`; }
+  }
+  if (!$("lbwrap")) return;                       // left the screen while loading
+  if (!list) {                                    // offline: this device's battle scores
+    list = (store.get(BOARD_KEY) || []).slice().sort((a, b) => b.s - a.s); where = T("peranti ini sahaja (luar talian)", "this device only (offline)");
+  }
+  $("net").textContent = "· " + where;
+  $("lbwrap").innerHTML = list.length
+    ? `<table class="lb">${list.slice(0, 10).map((e, i) => row(e, i, x => x.b != null && tab !== "main" && x.c == null ? `${x.b} ${T("raksasa", "monsters")}` : `${x.c ?? 0} ${T("betul", "correct")}`)).join("")}</table>
+       <p class="note" style="margin:8px 0 0">${T("Markah baharu muncul dalam beberapa minit.", "New scores appear within a few minutes.")}</p>`
+    : `<p class="note">${T("Belum ada markah. Jadilah yang pertama!", "No scores yet. Be the first!")}</p>`;
 }
 async function fetchCentral() {
   if (!GOOGLE.boardCsv || !/^https?:$/.test(location.protocol)) return null;

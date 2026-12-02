@@ -116,6 +116,20 @@ body.talking .pad, body.talking .abtn, body.talking .joy { display: none; }
 .fmsg { font-size: clamp(1.2rem, 1rem + .6vw, 1.55rem); min-height: 2.2em; }
 .fmsg b { font-weight: 400; color: var(--cyan-ink); } .fmsg .muted { color: var(--muted); }
 .fbtns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.fbtns .btn { min-width: 9em; }
+.fnext { display: block; margin-top: 6px; padding: 4px 10px; background: #fff7d1; border: 3px dashed #d9b84a; font-size: .92em; }
+.ftimer { position: relative; height: 22px; border: 3px solid var(--ink); background: #fff; margin-bottom: 8px; overflow: hidden; }
+.ftimer .cz { position: absolute; left: 0; top: 0; bottom: 0; background: #fff0a8; }
+.ftimer i { position: absolute; inset: 0; background: var(--cyan); opacity: .55; transform-origin: left; }
+.ftimer i.low { background: var(--red); }
+.ftimer b { position: absolute; right: 6px; top: 50%; translate: 0 -50%; font-family: var(--pix); font-size: .55rem; font-weight: 400; }
+.ftimer b.crit { color: #b07a00; }
+.fitems { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fitem { text-align: left; background: #fff; border: 4px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); padding: 8px 10px; font-family: var(--term); font-size: 1.2rem; line-height: 1.1; display: flex; flex-direction: column; gap: 2px; }
+.fitem b { font-family: var(--pix); font-size: .55rem; font-weight: 400; } .fitem .n { color: var(--cyan-ink); }
+.fitem:disabled { opacity: .45; cursor: default; } .fitem:hover:not(:disabled) { background: #fff7d1; }
+.opt.gone { visibility: hidden; }
+@media (max-width: 600px) { .fitems { grid-template-columns: 1fr; } }
 .fight .opts { margin-top: 0; }
 @keyframes hitshake { 0%,100% { translate: 0 0; } 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
 .shake { animation: hitshake .3s steps(4); }
@@ -331,7 +345,21 @@ const MONS = [
 const BOSS = { id: "boss", name: "Gergasi Aset Terbiar", boss: true, mod: null, area: [17, 16, 28, 17],
   ms: "Aset tidak didaftar, tidak disenggara, tidak dinilai, hilang tanpa laporan… semuanya kekuatan saya! HAHAHA!",
   en: "Unregistered, unmaintained, unassessed, lost without a report… all of it makes me stronger! HAHAHA!" };
-const FIGHT = { hp: 3, foeHp: 4, bossMul: 2.5 };          // hero hearts, monster hearts, boss = 2.5 x monster
+const FIGHT = { hp: 3, foeHp: 4, bossMul: 2.5,           // hero hearts, monster hearts, boss = 2.5 x monster
+  timer: 25, crit: 5,                                       // same rules as battle.html: 25 s per question, answer within 5 s = KRITIKAL (2 hearts)
+  items: 1, bossItems: 2 };                                 // each item per fight (the boss fight gets 2 of each)
+const ITEMS = {
+  kopi: { name: "Kopi O Pejabat", ms: "Pulihkan 1 hati.", en: "Restore 1 heart." },
+  sop:  { name: "Petunjuk SOP",   ms: "Soalan seterusnya hanya ada 2 pilihan.", en: "The next question has only 2 choices." },
+  masa: { name: "Masa Lebih",     ms: "+10 saat untuk soalan seterusnya.", en: "+10 seconds for the next question." }
+};
+// topic names shown before each question ("… will ask about …"); module names stay "ACR – Malay name" in both languages
+const TOPIC_NAME = { myinfra: ["MyINFRA", "MyINFRA"], pspa: ["PSPA(O) & kitaran hayat aset", "PSPA(O) & the asset life cycle"], tpata: ["TPATA", "TPATA"],
+  ppa: ["PPA – Penerimaan & Pendaftaran", "PPA – Penerimaan & Pendaftaran"], opa: ["OPA – Operasi & Penyenggaraan", "OPA – Operasi & Penyenggaraan"],
+  pna: ["PNA – Penilaian", "PNA – Penilaian"], ppun: ["PPUN – Pemulihan / Pemuliharaan / Ubah Suai / Naik Taraf", "PPUN – Pemulihan / Pemuliharaan / Ubah Suai / Naik Taraf"],
+  pkh: ["PKH – Pelupusan, Kehilangan & Hapus Kira", "PKH – Pelupusan, Kehilangan & Hapus Kira"], pelanggan: ["Pengurusan Pelanggan", "Pengurusan Pelanggan (customer management)"],
+  kewangan: ["Kewangan", "Kewangan (finance)"], audit: ["Audit Dalaman", "Audit Dalaman (internal audit)"], jpak: ["JPAK", "JPAK"] };
+const topicName = t => (TOPIC_NAME[t] || [t, t])[LANG === "en" ? 1 : 0];
 // questions each monster asks (topics in questions-tpata.js); the boss asks from everything
 const FIGHT_TOPICS = {
   "tak-berdaftar": ["ppa"], "tak-beroperasi": ["opa"], "bangunan-bocor": ["ppun", "pna"], "jalan-retak": ["ppun", "pna"],
@@ -1031,8 +1059,8 @@ function fightQuestions(m) {
   return shuffle(pool.length ? pool : all);
 }
 function startFight(o) {
-  const m = o.m, max = m.boss ? bossHp() : FIGHT.foeHp;
-  F = { o, m, hp: FIGHT.hp, foe: max, max, repair: REPAIR.has(m.id), qs: fightQuestions(m), qi: 0, timers: [] };
+  const m = o.m, max = m.boss ? bossHp() : FIGHT.foeHp, n = m.boss ? FIGHT.bossItems : FIGHT.items;
+  F = { o, m, hp: FIGHT.hp, foe: max, max, repair: REPAIR.has(m.id), qs: fightQuestions(m), qi: 0, next: null, hint: false, extra: 0, items: { kopi: n, sop: n, masa: n } };
   keys.clear(); cancelPath(); MUSIC.track("battle"); $("hint").hidden = true; document.body.classList.add("talking");
   const fl = document.createElement("div"); fl.className = "fflash"; document.body.appendChild(fl); setTimeout(() => fl.remove(), 700);
   const ar = $("farena"); ar.className = "farena" + (m.boss ? " boss" : "") + (MON_BG[m.id] ? " " + MON_BG[m.id] : "");
@@ -1041,10 +1069,9 @@ function startFight(o) {
   heroPose("stance"); foeFrame(0); drawFightHP();
   setTimeout(() => { $("fight").hidden = false; }, 250);
   const verb = F.repair ? T("perlu dibaiki", "needs repairing") : T("mahu bertarung", "wants to fight");
-  fmsg(`<b>${esc(m.name.toUpperCase())}</b> ${verb}! ` + (F.repair
+  fightMenu(`<b>${esc(m.name.toUpperCase())}</b> ${verb}! ` + (F.repair
     ? T(`Jawab betul untuk membaikinya (${max} hati). Salah jawab, anda hilang 1 hati.`, `Answer correctly to repair it (${max} hearts). A wrong answer costs you 1 heart.`)
     : T(`Jawab betul untuk menyerang (${max} hati). Salah jawab, anda hilang 1 hati.`, `Answer correctly to attack (${max} hearts). A wrong answer costs you 1 heart.`)));
-  fbtns([[T("⚔ Lawan!", "⚔ Fight!"), "btn cyan", fightAsk], [T("Lari", "Run"), "btn alt", () => endFight("run")]]);
 }
 function heroPose(p) {
   clearInterval(F && F.anim);
@@ -1068,33 +1095,84 @@ function drawFightHP() {
 const fmsg = html => { $("f-msg").innerHTML = html; };
 function fbtns(list) {
   $("f-btns").innerHTML = ""; $("f-opts").innerHTML = "";
-  list.forEach(([label, cls, fn], i) => { const b = document.createElement("button"); b.className = cls; b.textContent = label; b.onclick = fn; $("f-btns").appendChild(b); if (!i) setTimeout(() => b.focus({ preventScroll: true }), 30); });
+  list.forEach(([label, cls, fn, off], i) => { const b = document.createElement("button"); b.className = cls; b.textContent = label; b.onclick = fn; b.disabled = !!off; $("f-btns").appendChild(b); if (!i) setTimeout(() => b.focus({ preventScroll: true }), 30); });
+}
+// the next question is picked BEFORE the menu, so the monster can say what it will ask about
+function queueQ() {
+  if (F.next) return F.next;
+  if (F.qi >= F.qs.length) { F.qs = shuffle(F.qs); F.qi = 0; }
+  return (F.next = F.qs[F.qi++]);
+}
+function nextLine() {
+  const q = queueQ();
+  return `<span class="fnext">📋 ${T(`<b>${esc(F.m.name)}</b> akan bertanya soalan tentang <b>${esc(topicName(q.topic))}</b>. Bersedia?`, `<b>${esc(F.m.name)}</b> will ask a question about <b>${esc(topicName(q.topic))}</b>. Ready?`)}</span>`;
+}
+// Lawan / Item / Lari, like battle.html
+function fightMenu(html) {
+  heroPose("stance"); foeFrame(0);
+  fmsg((html ? html + " " : "") + nextLine());
+  const any = Object.values(F.items).some(n => n > 0);
+  fbtns([[T("⚔ Lawan", "⚔ Fight"), "btn cyan", fightAsk], [`🎒 ${T("Item", "Items")}`, "btn", fightItems, !any], [`🏃 ${T("Lari", "Run")}`, "btn alt", () => endFight("run")]]);
+}
+function fightItems() {
+  const full = F.hp >= FIGHT.hp;
+  fmsg(T("Pilih item untuk digunakan. Item tidak menggunakan giliran anda.", "Choose an item to use. Items don't use up your turn."));
+  $("f-btns").innerHTML = "";
+  $("f-opts").innerHTML = `<div class="fitems">${Object.entries(ITEMS).map(([k, it]) => {
+    const off = !F.items[k] || (k === "kopi" && full);
+    return `<button class="fitem" data-k="${k}" ${off ? "disabled" : ""}><b>${it.name} <span class="n">×${F.items[k]}</span></b><span>${T(it.ms, it.en)}${k === "kopi" && full ? T(" (hati sudah penuh)", " (hearts already full)") : ""}</span></button>`;
+  }).join("")}</div>`;
+  $("f-opts").querySelectorAll(".fitem").forEach(b => b.onclick = () => fightUseItem(b.dataset.k));
+  const back = document.createElement("button"); back.className = "btn alt"; back.textContent = "‹ " + T("Kembali", "Back"); back.onclick = () => fightMenu("");
+  $("f-btns").appendChild(back);
+}
+function fightUseItem(k) {
+  F.items[k]--;
+  if (k === "kopi") { F.hp = Math.min(FIGHT.hp, F.hp + 1); drawFightHP(); fightMenu(T(`${HERO_NAME[PLAYER.hero]} minum <b>Kopi O Pejabat</b>. Hati dipulihkan!`, `${HERO_NAME[PLAYER.hero]} drinks a <b>Kopi O Pejabat</b>. Heart restored!`)); }
+  if (k === "sop")  { F.hint = true;  fightMenu(T("<b>Petunjuk SOP</b> diguna: soalan seterusnya hanya ada 2 pilihan.", "<b>Petunjuk SOP</b> used: the next question has only 2 choices.")); }
+  if (k === "masa") { F.extra += 10; fightMenu(T("<b>Masa Lebih</b> diguna: +10 saat untuk soalan seterusnya.", "<b>Masa Lebih</b> used: +10 seconds for the next question.")); }
 }
 function fightAsk() {
-  if (F.qi >= F.qs.length) { F.qs = shuffle(F.qs); F.qi = 0; }
-  const q = F.qs[F.qi++], [text, opts, why] = q[LANG === "en" ? "en" : "ms"], order = shuffle([0, 1, 2, 3]);
+  const q = queueQ(); F.next = null;
+  const [text, opts, why] = q[LANG === "en" ? "en" : "ms"], order = shuffle([0, 1, 2, 3]);
   F.q = { why, opts: order.map(i => opts[i]), correct: order.indexOf(0), done: false };
-  fmsg(`<b>${T("Soalan", "Question")}:</b> ${esc(text)}`);
+  const hide = new Set();
+  if (F.hint) { F.hint = false; shuffle([0, 1, 2, 3].filter(i => i !== F.q.correct)).slice(0, 2).forEach(i => hide.add(i)); }
+  const len = FIGHT.timer + F.extra; F.extra = 0;
+  fmsg(`<b>${T("Soalan", "Question")} · ${esc(topicName(q.topic))}:</b> ${esc(text)}`);
   $("f-btns").innerHTML = "";
-  $("f-opts").innerHTML = `<div class="opts">${F.q.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${"ABCD"[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>`;
+  $("f-opts").innerHTML = `<div class="ftimer" title="${T(`Kawasan kuning = ${FIGHT.crit} saat pertama: serangan KRITIKAL`, `Yellow zone = first ${FIGHT.crit} seconds: CRITICAL hit`)}"><span class="cz" style="width:${FIGHT.crit / len * 100}%"></span><i id="f-tbar"></i><b id="f-secs">${len}</b></div>
+    <div class="opts">${F.q.opts.map((o, i) => `<button class="opt${hide.has(i) ? " gone" : ""}" data-i="${i}" ${hide.has(i) ? "disabled" : ""}><span class="k">${"ABCD"[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>`;
   $("f-opts").querySelectorAll(".opt").forEach(b => b.onclick = () => fightAnswer(+b.dataset.i));
+  F.t0 = Date.now(); F.len = len;
+  clearInterval(F.tick);
+  F.tick = setInterval(() => {
+    if (!F) return;
+    const el = (Date.now() - F.t0) / 1000, left = Math.max(0, len - el), bar = $("f-tbar"), secs = $("f-secs");
+    if (!bar) return;
+    bar.style.transform = `scaleX(${left / len})`; bar.classList.toggle("low", left <= 5);
+    secs.textContent = el <= FIGHT.crit ? `⚡ ${Math.ceil(left)}` : Math.ceil(left); secs.className = el <= FIGHT.crit ? "crit" : "";
+    if (left <= 0) fightAnswer(-1);
+  }, 100);
 }
 function fightAnswer(i) {
   if (!F || !F.q || F.q.done) return;
-  F.q.done = true;
-  const ok = i === F.q.correct, m = F.m;
+  F.q.done = true; clearInterval(F.tick);
+  const ok = i === F.q.correct, m = F.m, crit = ok && (Date.now() - F.t0) / 1000 <= FIGHT.crit, dmg = crit ? 2 : 1;
   $("f-opts").querySelectorAll(".opt").forEach((b, j) => { b.disabled = true; if (j === F.q.correct) b.classList.add("right"); else if (j === i) b.classList.add("wrong"); });
+  $("f-opts").querySelector(".ftimer")?.remove();
+  let msg;
   if (ok) {
-    F.foe--; heroPose("atk-0"); foeFrame(3); $("f-foe").classList.remove("shake"); void $("f-foe").offsetWidth; $("f-foe").classList.add("shake");
-    fmsg(`${T("Betul!", "Correct!")} ${F.repair ? T(`${esc(m.name)} semakin pulih.`, `${esc(m.name)} is getting repaired.`) : T(`${esc(m.name)} terkena!`, `${esc(m.name)} is hit!`)} <span class="muted">${esc(F.q.why)}</span>`);
+    F.foe = Math.max(0, F.foe - dmg); heroPose("atk-0"); foeFrame(3); $("f-foe").classList.remove("shake"); void $("f-foe").offsetWidth; $("f-foe").classList.add("shake");
+    msg = `${crit ? T("⚡ <b>KRITIKAL!</b> ", "⚡ <b>CRITICAL!</b> ") : ""}${T("Betul!", "Correct!")} ${F.repair ? T(`${esc(m.name)} semakin pulih (+${dmg}).`, `${esc(m.name)} is getting repaired (+${dmg}).`) : T(`${esc(m.name)} terkena (-${dmg})!`, `${esc(m.name)} is hit (-${dmg})!`)} <span class="muted">${esc(F.q.why)}</span>`;
   } else {
     F.hp--; heroPose("hurt"); foeFrame(2); $("f-hero").classList.remove("shake"); void $("f-hero").offsetWidth; $("f-hero").classList.add("shake");
-    fmsg(`${T("Salah!", "Wrong!")} ${T("Jawapan betul", "The right answer")}: <b>${esc(F.q.opts[F.q.correct])}</b>. <span class="muted">${esc(F.q.why)}</span>`);
+    msg = `${i < 0 ? T("Masa tamat!", "Time's up!") : T("Salah!", "Wrong!")} ${T("Jawapan betul", "The right answer")}: <b>${esc(F.q.opts[F.q.correct])}</b>. <span class="muted">${esc(F.q.why)}</span>`;
   }
-  drawFightHP();
+  fmsg(msg); drawFightHP();
   if (F.foe <= 0) return fbtns([[T("Teruskan ▶", "Continue ▶"), "btn cyan", fightWon]]);
   if (F.hp <= 0) return fbtns([[T("Teruskan ▶", "Continue ▶"), "btn cyan", fightLost]]);
-  fbtns([[T("Soalan seterusnya ▶", "Next question ▶"), "btn cyan", () => { heroPose("stance"); foeFrame(0); fightAsk(); }]]);
+  fbtns([[T("Teruskan ▶", "Continue ▶"), "btn cyan", () => fightMenu(T("Apa tindakan anda?", "What will you do?"))]]);
 }
 function fightWon() {
   const m = F.m;
@@ -1115,7 +1193,7 @@ function fightLost() {
 }
 function endFight(how) {
   const f = F; if (!f) return;
-  clearInterval(f.anim); clearInterval(f.foeAnim);
+  clearInterval(f.anim); clearInterval(f.foeAnim); clearInterval(f.tick);
   F = null; $("fight").hidden = true; MUSIC.track("town"); keys.clear(); document.body.classList.remove("talking");
   if (how === "won") {
     f.o.fade = 1; beaten.add(f.m.id); saveBeaten(); drawHUD();
@@ -1124,7 +1202,7 @@ function endFight(how) {
   }
 }
 function fightKey(e) {
-  if (F.q && !F.q.done) { const k = "1234".indexOf(e.key) >= 0 ? "1234".indexOf(e.key) : "abcd".indexOf(e.key.toLowerCase()); if (k >= 0 && e.key.length === 1) fightAnswer(k); }
+  if (F.q && !F.q.done) { const k = "1234".indexOf(e.key) >= 0 ? "1234".indexOf(e.key) : "abcd".indexOf(e.key.toLowerCase()); if (k >= 0 && e.key.length === 1) { const b = $("f-opts").querySelector(`.opt[data-i="${k}"]`); if (b && !b.disabled) fightAnswer(k); } }
 }
 function bossCard() {
   const c = document.createElement("div"); c.className = "cover";
